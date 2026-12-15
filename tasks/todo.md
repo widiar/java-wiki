@@ -394,7 +394,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T21
 
-- [ ] **Sisipkan blok lewat perintah garis miring** — Buat registrasi blok untuk mode baca dan edit serta menu Sisipkan dengan pintasan garis miring.
+- [x] **Sisipkan blok lewat perintah garis miring** — Buat registrasi blok untuk mode baca dan edit serta menu Sisipkan dengan pintasan garis miring.
 
 Prasyarat T20. Ukuran M. Berkas utama `U/editor/blocks.ts`, `U/editor/Insert.vue`, `U/wiki/Page.vue`, `J/wiki/DocumentValidator.java`, `E/blocks.spec.ts`.
 
@@ -406,6 +406,8 @@ Prasyarat T20. Ukuran M. Berkas utama `U/editor/blocks.ts`, `U/editor/Insert.vue
 
 - [ ] `npm --prefix frontend run test:e2e -- blocks.spec.ts`
 - [ ] Gunakan keyboard untuk menyisipkan tiap blok dan buka ulang.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 7 setelah T19–T21
 

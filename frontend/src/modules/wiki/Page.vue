@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-import StarterKit from '@tiptap/starter-kit'
+import { blocks, extensions } from '../editor/blocks'
 import Toolbar from '../editor/Toolbar.vue'
-import { Color, TextStyle } from '@tiptap/extension-text-style'
-import Highlight from '@tiptap/extension-highlight'
 import { api, message } from './api'
 
 export type WikiPage = { id: number; title: string; content: string; author: string; modified: string }
@@ -25,8 +23,18 @@ const editing = ref(false)
 const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
+const inserting = ref(false)
 const editor = useEditor({
-  extensions: [StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }), TextStyle, Color, Highlight],
+  extensions,
+  editorProps: {
+    handleKeyDown(view, event) {
+      if (event.key === '/' && view.editable && view.state.selection.$from.parent.content.size === 0) {
+        inserting.value = true
+        return true
+      }
+      return false
+    },
+  },
   content: JSON.parse(props.page.content),
   editable: false,
   onUpdate: () => { dirty.value = true },
@@ -70,7 +78,15 @@ async function save() {
     <p v-if="error" role="alert">{{ error }}</p>
     <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Judul" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
-    <Toolbar v-if="editing && editor && !busy" :editor="editor" />
+    <Toolbar v-if="editing && editor && !busy" :editor="editor">
+      <button :aria-expanded="inserting" @click="inserting = !inserting">Sisipkan /</button>
+    </Toolbar>
+    <div v-if="inserting && editing && editor && !busy" class="tools" @keydown.esc="inserting = false">
+      <button v-for="block in blocks" :key="block.type" @click="block.insert(editor); editor.commands.focus(); inserting = false">
+        {{ block.label }}
+      </button>
+      <button @click="inserting = false">Batal</button>
+    </div>
     <EditorContent :editor="editor" />
   </article>
 </template>
@@ -81,4 +97,8 @@ async function save() {
 .workspace input.page-title { margin: 1rem 0; font-size: 2rem; font-weight: 700; width: 100%; }
 .tiptap { line-height: 1.75; min-height: 12rem; }
 .tiptap[contenteditable=true] { padding: 1rem; border: 1px solid var(--line); border-radius: .6rem; }
+.tiptap [data-callout], .tiptap blockquote { background: var(--tint); border-left: 4px solid var(--accent); padding: .4rem 1rem; margin: 1rem 0; }
+.tiptap ul[data-type=taskList] { list-style: none; padding-left: .5rem; }
+.tiptap ul[data-type=taskList] > li { display: flex; gap: .5rem; }
+.tiptap li p { margin: 0; }
 </style>
