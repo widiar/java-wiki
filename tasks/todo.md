@@ -65,7 +65,7 @@ Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.htm
 
 ### T04
 
-- [ ] **Uji migrasi PostgreSQL terisolasi** — Jalankan Flyway pada database uji kosong dan tabel akun lokal.
+- [x] **Uji migrasi PostgreSQL terisolasi** — Jalankan Flyway pada database uji kosong dan tabel akun lokal.
 
 Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `R/application-test.yml`, `M/V1__accounts.sql`, `T/MigrationTest.java`.
 
@@ -75,8 +75,10 @@ Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `R/application-test.yml`, `M/V1
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=MigrationTest test`
+- [x] `mvn -Dtest=MigrationTest test`
 - [ ] Mulai dua kali dan periksa tabel riwayat migrasi serta skema tujuan.
+
+Database wiki-dms dibuat kosong pada postgres-stagging-db, public. Build dan uji konfigurasi lulus. [MigrationProbe](../docs/local.md) menunggu pengguna.
 
 ### T05
 
