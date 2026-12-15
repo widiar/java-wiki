@@ -318,7 +318,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T17
 
-- [ ] **Simpan teks Tiptap** — Pasang Tiptap Vue dan hubungkan paragraf ke aksi Simpan di halaman.
+- [x] **Simpan teks Tiptap** — Pasang Tiptap Vue dan hubungkan paragraf ke aksi Simpan di halaman.
 
 Prasyarat T10, T12. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `U/wiki/Page.vue`, `J/wiki/PageApi.java`, `T/SaveTest.java`.
 
@@ -330,6 +330,8 @@ Prasyarat T10, T12. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.jso
 
 - [ ] `mvn -Dtest=SaveTest test`
 - [ ] Muat ulang dari akun kedua dan periksa satu isi halaman di database uji.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T18
 

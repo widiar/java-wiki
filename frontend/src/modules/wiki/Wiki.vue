@@ -22,6 +22,12 @@ const destination = ref<number | null>(null)
 const trash = ref(false)
 let request = 0
 
+function saved(page: Document) {
+  current.value = page
+  const entry = pages.value.find(item => item.id === page.id)
+  if (entry) entry.title = page.title
+}
+
 function selectPage(id: number) {
   location.hash = 'page-' + id
 }
@@ -115,7 +121,7 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
         <button type="submit">Pindah ke sini</button>
         <button type="button" @click="moving = false">Batal</button>
       </form>
-      <Page :key="current.id" :page="current" />
+      <Page :key="current.id" :page="current" @saved="saved" />
     </template>
     <template v-else>
       <h1>Selamat datang, {{ username }}</h1>
