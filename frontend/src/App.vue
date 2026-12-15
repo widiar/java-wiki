@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import Shell from './modules/platform/Shell.vue'
 import Login from './modules/identity/Login.vue'
 import { currentUser, submit } from './modules/identity/session'
 
@@ -42,12 +43,11 @@ onUnmounted(() => document.removeEventListener('visibilitychange', checkTab))
   <main v-if="failed" role="alert">Server tidak dapat dijangkau. <button @click="refresh">Coba lagi</button></main>
   <main v-else-if="user === undefined" role="status">Memeriksa sesi…</main>
   <Login v-else-if="user === null" @authenticated="refresh" />
-  <main v-else>
+  <Shell v-else :username="user" @logout="logout">
     <h1>Selamat datang, {{ user }}</h1>
     <p>Ruang dokumentasi tim</p>
-    <button @click="logout">Keluar</button>
     <p v-if="logoutError" role="alert">Gagal keluar. Coba lagi.</p>
-  </main>
+  </Shell>
 </template>
 
 <style>

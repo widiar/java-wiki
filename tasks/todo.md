@@ -158,7 +158,7 @@ Lint, typecheck dan Vitest lulus sesudah npm ci. Playwright mendeteksi login.spe
 
 ### T09
 
-- [ ] **Pilih tema dan navigasi** — Buat kerangka Vue dengan sidebar, breadcrumb, kontrol tema dan slot isi.
+- [x] **Pilih tema dan navigasi** — Buat kerangka Vue dengan sidebar, breadcrumb, kontrol tema dan slot isi.
 
 Prasyarat T08. Ukuran M. Berkas utama `F/src/main.ts`, `U/platform/Shell.vue`, `U/platform/theme.css`, `F/tests/unit/theme.test.ts`, `E/theme.spec.ts`.
 
@@ -170,6 +170,8 @@ Prasyarat T08. Ukuran M. Berkas utama `F/src/main.ts`, `U/platform/Shell.vue`, `
 
 - [ ] `npm --prefix frontend run test:e2e -- theme.spec.ts`
 - [ ] Uji kedua tema, kontras, tab dan muat ulang.
+
+Vitest menguji tema, penyimpanan preferensi dan panel. Build, lint dan typecheck lulus. Verifikasi keyboard di browser menunggu pengguna.
 
 ### Review 3 setelah T07–T09
 

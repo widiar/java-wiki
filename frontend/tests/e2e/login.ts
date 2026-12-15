@@ -1,0 +1,11 @@
+import type { Page } from '@playwright/test'
+
+export async function login(page: Page) {
+  const username = process.env.DMS_TEST_USER
+  const password = process.env.DMS_TEST_PASSWORD
+  if (!username || !password) throw new Error('Siapkan DMS_TEST_USER dan DMS_TEST_PASSWORD untuk akun uji.')
+  await page.goto('/')
+  await page.getByLabel('Nama pengguna').fill(username)
+  await page.getByLabel('Kata sandi').fill(password)
+  await page.getByRole('button', { name: 'Masuk' }).click()
+}
