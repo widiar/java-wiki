@@ -200,7 +200,7 @@ Uji penyimpanan langsung di direktori sementara lulus untuk ketiga format. Tidak
 
 ### T11
 
-- [ ] **Buat ruang kerja** — Setelah hak pembuatan disepakati, tampilkan ruang yang dibuat dari sidebar.
+- [x] **Buat ruang kerja** — Setelah hak pembuatan disepakati, tampilkan ruang yang dibuat dari sidebar.
 
 Prasyarat T09. Ukuran M. Berkas utama `M/V3__spaces.sql`, `J/wiki/SpaceApi.java`, `U/wiki/Spaces.vue`, `U/platform/Shell.vue`, `E/space.spec.ts`.
 
@@ -212,6 +212,8 @@ Prasyarat T09. Ukuran M. Berkas utama `M/V3__spaces.sql`, `J/wiki/SpaceApi.java`
 
 - [ ] `npm --prefix frontend run test:e2e -- space.spec.ts`
 - [ ] Buka dari dua sesi dan uji nama kosong serta aturan hak buat.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T12
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import Spaces from './modules/wiki/Spaces.vue'
 import Shell from './modules/platform/Shell.vue'
 import Login from './modules/identity/Login.vue'
 import { currentUser, submit } from './modules/identity/session'
@@ -44,6 +45,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', checkTab))
   <main v-else-if="user === undefined" role="status">Memeriksa sesi…</main>
   <Login v-else-if="user === null" @authenticated="refresh" />
   <Shell v-else :username="user" @logout="logout">
+    <template #sidebar><Spaces /></template>
     <h1>Selamat datang, {{ user }}</h1>
     <p>Ruang dokumentasi tim</p>
     <p v-if="logoutError" role="alert">Gagal keluar. Coba lagi.</p>
