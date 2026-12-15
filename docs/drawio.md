@@ -1,6 +1,6 @@
 # Evaluasi draw.io lokal untuk DMS
 
-**Hasil T03** Pengemasan terpisah dan verifikasi integritas lulus. Kelayakan editor offline masih terbuka sampai uji browser oleh pengguna selesai. Jangan distribusikan JAR evaluasi.
+**Hasil T03** Verifikasi integritas dan uji offline editor lulus. Sejak T26, aset tersedia di JAR development lokal. Halaman diagnosis hanya tersedia dalam profil evaluasi. Jangan distribusikan JAR evaluasi.
 
 ## Kandidat dan batas distribusi
 
@@ -15,10 +15,10 @@ Dari root, gunakan WAR yang sudah ada di cache HDD. Jika belum ada, unduh dari [
 ```bash
 war=/mnt/data/ai/cache/downloads/draw-32.8.8.war
 mvn -B clean verify
-mvn -B -Ddrawio.war="$war" clean verify
+mvn -B -Pdiagram-evaluation -Ddrawio.war="$war" clean verify
 ```
 
-Build pertama menghasilkan `target/dms.jar` tanpa halaman uji dan editor. Build kedua menghasilkan `target/diagram-evaluation/dms.jar`. Jalankan dalam urutan ini karena clean biasa membersihkan seluruh target. Build biasa tidak memerlukan WAR. Jangan gunakan profil evaluasi untuk rilis.
+Build pertama menghasilkan `target/dms.jar` dengan editor tanpa halaman uji. Build kedua menghasilkan `target/diagram-evaluation/dms.jar`. Jalankan dalam urutan ini karena clean biasa membersihkan seluruh target. Build biasa mengunduh WAR terkunci ke ~/.m2/drawio bila belum ada. Jangan gunakan profil evaluasi untuk rilis.
 
 ## Pemeriksaan oleh pengguna
 
@@ -28,7 +28,7 @@ Jalankan hanya JAR evaluasi dengan data sintetis. Gunakan browser profil baru, n
 java -jar target/diagram-evaluation/dms.jar --spring.profiles.active=local --server.address=127.0.0.1
 ```
 
-1. Buka [halaman uji](http://127.0.0.1:8080/diagram.html). Pastikan editor dimuat, bahasa Indonesia dan font tampil. Catat permintaan gagal atau ke origin lain, termasuk yang diblokir.
+1. Masuk dulu lewat halaman utama dengan akun lokal uji. Buka [halaman uji](http://127.0.0.1:8080/diagram.html). Pastikan editor dimuat, bahasa Indonesia dan font tampil. Catat permintaan gagal atau ke origin lain, termasuk yang diblokir.
 2. Tambah dua bentuk berlabel dan hubungkan. Pilih Simpan. Pastikan pratinjau menampilkan bentuk, garis, dan teks yang sama. Unduh XML dan PNG sebagai bukti lokal.
 3. Pilih **Buka ulang XML**. Pastikan bentuk dan garis bisa diedit. Ubah satu label lalu simpan lagi. Periksa PNG terbaru. Data uji hanya ada di memori tab.
 4. Catat versi browser, status tiap langkah serta URL aset bermasalah tanpa data sensitif. Kelulusan mensyaratkan tidak ada permintaan ke luar origin aplikasi. Hentikan JAR dengan Ctrl+C.
@@ -37,9 +37,11 @@ java -jar target/diagram-evaluation/dms.jar --spring.profiles.active=local --ser
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Build biasa dan evaluasi | Masing-masing 4 tes lulus, termasuk pemeriksaan isi JAR |
+| Build biasa dan evaluasi | Pengemasan aset lulus. Halaman diagnosis dikecualikan dari JAR biasa |
 | Input dengan checksum salah | Ditolak sebelum ekstraksi |
 | Aset | Bootstrap, JS, CSS, bahasa id, font Architects Daughter dan berkas lisensi ditemukan |
 | Simulasi pesan tanpa server | Pesan origin dan jendela berbeda diabaikan. Alur init, save, export dan kirim ulang XML lulus dengan data tiruan |
-| Buat diagram, ekspor PNG asli dan buka ulang XML tanpa internet | Belum dijalankan pengguna |
-| Bahasa, font dan permintaan jaringan saat runtime | Belum dijalankan pengguna |
+| Buat diagram, ekspor PNG asli dan buka ulang XML tanpa internet | Dua bentuk berlabel DMS0 dan DMS1, PNG 372 × 62, kedua label terbaca lagi setelah muat XML |
+| Bahasa, font dan permintaan jaringan saat runtime | Chromium headless memuat dia_id.txt dan menu Indonesia. 29 permintaan lokal, nol eksternal atau aset gagal. Tampilan font belum diperiksa visual |
+
+Uji terisolasi membaca hasil ekstraksi JAR evaluasi dari disk melalui intersepsi Playwright dengan service worker diblokir dan tanpa server. Simpan dipicu dengan Ctrl+S. Uji ini tidak menjalankan DMS atau memverifikasi integrasi sesi dan database.

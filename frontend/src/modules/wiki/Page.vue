@@ -3,6 +3,7 @@ import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks, extensions } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
+import DiagramDialog from '../diagram/DiagramDialog.vue'
 import TeamsDialog from '../teams-link/TeamsDialog.vue'
 import { TeamsLink } from '../teams-link/teams'
 import Toolbar from '../editor/Toolbar.vue'
@@ -27,6 +28,7 @@ const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
 const inserting = ref(false)
+const diagram = ref<{ xml: string; pos?: number }>()
 const teams = ref<{ url: string; label: string; pos?: number }>()
 function openTeams() {
   inserting.value = false
@@ -134,8 +136,10 @@ async function save() {
         {{ block.label }}
       </button>
       <button @click="openTeams">File Teams</button>
+      <button @click="diagram = { xml: '' }; inserting = false">Diagram</button>
       <button @click="inserting = false">Batal</button>
     </div>
+    <DiagramDialog v-if="diagram" :xml="diagram.xml" @cancel="diagram = undefined" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <EditorContent :editor="editor" />
   </article>

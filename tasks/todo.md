@@ -48,7 +48,7 @@ Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.htm
 **Kriteria penerimaan**
 
 - [x] Catat tag, checksum, lisensi, aset dan batas distribusi dalam [catatan evaluasi](../docs/drawio.md).
-- [ ] Catat bukti buat → ekspor PNG → buka XML tanpa internet dari browser pengguna sebelum T26.
+- [x] Uji browser headless draw.io terisolasi sesuai izin pengguna. Dua bentuk bertahan setelah ekspor dan buka ulang XML.
 
 **Verifikasi**
 
@@ -495,7 +495,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T26
 
-- [ ] **Buka draw.io dari halaman** — Setelah bukti A2 lolos, paketkan aset terkunci dan buka dialog lokal dari menu.
+- [x] **Buka draw.io dari halaman** — Setelah bukti A2 lolos, paketkan aset terkunci dan buka dialog lokal dari menu.
 
 Prasyarat T03, T21. Ukuran M. Berkas utama `pom.xml`, `U/diagram/DiagramDialog.vue`, `U/editor/blocks.ts`, `E/diagram-open.spec.ts`, `docs/drawio.md`.
 
@@ -507,6 +507,8 @@ Prasyarat T03, T21. Ukuran M. Berkas utama `pom.xml`, `U/diagram/DiagramDialog.v
 
 - [ ] `npm --prefix frontend run test:e2e -- diagram-open.spec.ts`
 - [ ] Buka dari JAR tanpa internet dan batalkan. Uji pesan dari jendela lain.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T27
 

@@ -1,0 +1,6 @@
+draw.io v32.8.8 — https://github.com/jgraph/drawio/tree/v32.8.8
+Copyright JGraph Holdings Ltd / draw.io Ltd and draw.io AG.
+Static subset extracted from the official WAR for local evaluation in DMS.
+Source license: LICENSE (Apache 2.0).
+See img/LICENSE, shapes/LICENSE, stencils/LICENSE and templates/LICENSE for
+additional terms including Creative Commons Attribution 4.0 for templates.

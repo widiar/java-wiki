@@ -15,9 +15,9 @@ class FrontendJarIT {
     void jarContainsIndonesianPageAndItsLocalAssets() throws Exception {
         String root = "BOOT-INF/classes/static";
         try (var jar = new JarFile(System.getProperty("dms.jar"))) {
-            boolean evaluation = System.getProperty("drawio.war") != null;
+            boolean evaluation = System.getProperty("dms.jar").contains("/diagram-evaluation/");
             var editor = jar.stream().anyMatch(entry -> entry.getName().startsWith(root + "/drawio/"));
-            assertEquals(evaluation, editor);
+            assertTrue(editor);
             assertEquals(evaluation, jar.getJarEntry(root + "/diagram.html") != null);
             var index = jar.getJarEntry(root + "/index.html");
             assertNotNull(index, "Missing frontend entry point");

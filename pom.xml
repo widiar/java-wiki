@@ -14,6 +14,7 @@
     <version>0.1.0-SNAPSHOT</version>
 
     <properties>
+        <drawio.war>${user.home}/.m2/drawio/draw-32.8.8.war</drawio.war>
         <java.version>25</java.version>
     </properties>
 
@@ -127,45 +128,49 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>bundle-drawio</id>
+                        <phase>process-resources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <mkdir dir="${user.home}/.m2/drawio"/>
+                                <get src="https://github.com/jgraph/drawio/releases/download/v32.8.8/draw.war"
+                                     dest="${drawio.war}" skipexisting="true"/>
+                                <checksum file="${drawio.war}" algorithm="SHA-256"
+                                          property="cc6328e611ed6c5ccb9d8573ddbe07c5c3f0b4f6a37dde02eb01ff81e121ef98"
+                                          verifyproperty="drawio.valid"/>
+                                <fail message="Expected the official draw.io v32.8.8 WAR">
+                                    <condition><not><istrue value="${drawio.valid}"/></not></condition>
+                                </fail>
+                                <unzip src="${drawio.war}" dest="${project.build.outputDirectory}/static/drawio">
+                                    <patternset includes="index.html,js/**,styles/**,resources/**,images/**,img/**,shapes/**,stencils/**,templates/**,mxgraph/**,math4/**,favicon.ico"/>
+                                </unzip>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
     <profiles>
         <profile>
             <id>diagram-evaluation</id>
-            <activation>
-                <property><name>drawio.war</name></property>
-            </activation>
             <build>
                 <directory>${project.basedir}/target/diagram-evaluation</directory>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-antrun-plugin</artifactId>
-                        <version>3.2.0</version>
-                        <executions>
-                            <execution>
-                                <id>prepare-drawio-evaluation</id>
-                                <phase>process-resources</phase>
-                                <goals><goal>run</goal></goals>
-                                <configuration>
-                                    <target>
-                                        <checksum file="${drawio.war}" algorithm="SHA-256"
-                                                  property="cc6328e611ed6c5ccb9d8573ddbe07c5c3f0b4f6a37dde02eb01ff81e121ef98"
-                                                  verifyproperty="drawio.valid"/>
-                                        <fail message="Expected the official draw.io v32.8.8 WAR">
-                                            <condition><not><istrue value="${drawio.valid}"/></not></condition>
-                                        </fail>
-                                        <unzip src="${drawio.war}" dest="${project.build.outputDirectory}/static/drawio">
-                                            <patternset includes="index.html,js/**,styles/**,resources/**,images/**,img/**,shapes/**,stencils/**,templates/**,mxgraph/**,math4/**,favicon.ico"/>
-                                        </unzip>
-                                        <copy file="src/test/resources/diagram.html"
-                                              todir="${project.build.outputDirectory}/static"/>
-                                    </target>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
+                <resources>
+                    <resource><directory>src/main/resources</directory></resource>
+                    <resource>
+                        <directory>src/test/resources</directory>
+                        <targetPath>static</targetPath>
+                        <includes><include>diagram.html</include></includes>
+                    </resource>
+                </resources>
             </build>
         </profile>
     </profiles>
