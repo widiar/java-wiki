@@ -82,7 +82,7 @@ Database wiki-dms dibuat kosong pada postgres-stagging-db, public. Build dan uji
 
 ### T05
 
-- [ ] **Buat akun internal** — Sediakan perintah internal satu kali untuk membuat akun tanpa endpoint registrasi.
+- [x] **Buat akun internal** — Sediakan perintah internal satu kali untuk membuat akun tanpa endpoint registrasi.
 
 Prasyarat T04. Ukuran M. Berkas utama `pom.xml`, `J/identity/ProvisionAccount.java`, `T/ProvisionTest.java`, `docs/accounts.md`.
 
@@ -92,8 +92,10 @@ Prasyarat T04. Ukuran M. Berkas utama `pom.xml`, `J/identity/ProvisionAccount.ja
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=ProvisionTest test`
+- [x] `mvn -Dtest=ProvisionTest test`
 - [ ] Coba akun duplikat dan pastikan akun asli tetap bisa diverifikasi.
+
+ProvisionTest lulus dengan JDBC tiruan dan hash berbeda. Uji terminal dan database menunggu pengguna. Lihat [panduan akun](../docs/accounts.md).
 
 ### T06
 
