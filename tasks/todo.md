@@ -1,0 +1,537 @@
+# DMS V1 — Daftar tugas lokal
+
+[Rencana dan pembagian tanggung jawab](plan.md). Semua kotak masih terbuka. Tugas mencakup pengujian positif dan gagal. Ukuran S berarti 1–2 berkas, M berarti 3–5 berkas utama. Pecah lagi jika cakupan membesar.
+
+**Lokasi usulan** J = src/main/java/&lt;paket-dasar&gt;, T = src/test/java/&lt;paket-dasar&gt;, R = src/main/resources, M = R/db/migration, F = frontend, U = F/src/modules, E = F/tests/e2e.
+
+**Verifikasi** Semua perintah dijalankan dari root. Pengguna menjalankan proses lokal termasuk pengujian yang memulai aplikasi atau memerlukan layanan aktif. Jangan menjalankan server otomatis dari skrip pengujian. Untuk Playwright arahkan base URL ke aplikasi lokal yang sudah dijalankan pengguna. Gunakan data uji sintetis. Catat bukti atau status belum diuji.
+
+## Tahap 1 — JAR dan kelayakan draw.io
+
+### T01
+
+- [ ] **Jalankan Spring Boot dari JAR** — Bangun JAR Java 25 dengan Maven dan satu endpoint pemeriksaan lokal.
+
+Prasyarat tidak ada. Ukuran M. Berkas utama `pom.xml`, `J/DmsApplication.java`, `T/BootTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] JAR berjalan dan merespons tanpa konfigurasi produksi.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=BootTest test`
+- [ ] Jalankan java -jar target/dms.jar --spring.profiles.active=local lalu cek respons lokal.
+
+### T02
+
+- [ ] **Tampilkan Vue dari JAR** — Bangun halaman awal Indonesia dari Vue 3, TypeScript dan Vite melalui Maven.
+
+Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `F/package.json`, `F/package-lock.json`, `F/index.html`, `F/src/main.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Build bersih memasang lockfile dan menyajikan UI dari origin API.
+
+**Verifikasi**
+
+- [ ] `mvn -B clean verify`
+- [ ] Buka JAR tanpa proses Node, muat ulang halaman dan periksa aset.
+
+### T03
+
+- [ ] **Uji kelayakan draw.io lokal** — Uji kandidat distribusi pada halaman khusus pengujian di JAR tanpa menyertakannya dalam rilis.
+
+Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.html`, `docs/drawio.md`, `T/DiagramBundleTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] Catat tag, checksum, lisensi, aset dan bukti buat → ekspor PNG → buka XML tanpa internet. Tandai kendala distribusi secara eksplisit.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=DiagramBundleTest test`
+- [ ] Gunakan profil browser bersih, blokir semua origin lain, periksa font, bahasa dan permintaan jaringan.
+
+### Review 1 setelah T01–T03
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] JAR menyajikan Vue. Catat hasil uji A2 dan kendala sebelum integrasi diagram.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 2 — Akun lokal
+
+### T04
+
+- [ ] **Uji migrasi PostgreSQL terisolasi** — Jalankan Flyway pada database uji kosong dan tabel akun lokal.
+
+Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `R/application-test.yml`, `M/V1__accounts.sql`, `T/MigrationTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] Startup kedua tidak mengulang migrasi. Konfigurasi hanya menunjuk skema uji.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=MigrationTest test`
+- [ ] Mulai dua kali dan periksa tabel riwayat migrasi serta skema tujuan.
+
+### T05
+
+- [ ] **Buat akun internal** — Sediakan perintah internal satu kali untuk membuat akun tanpa endpoint registrasi.
+
+Prasyarat T04. Ukuran M. Berkas utama `pom.xml`, `J/identity/ProvisionAccount.java`, `T/ProvisionTest.java`, `docs/accounts.md`.
+
+**Kriteria penerimaan**
+
+- [ ] Dua akun bisa dibuat, hash tersimpan, duplikat ditolak dan rahasia tidak muncul pada log.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=ProvisionTest test`
+- [ ] Coba akun duplikat dan pastikan akun asli tetap bisa diverifikasi.
+
+### T06
+
+- [ ] **Masuk lewat formulir** — Hubungkan formulir Indonesia ke sesi cookie Spring Security dan identitas pengguna.
+
+Prasyarat T02, T05. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `J/identity/SessionApi.java`, `F/src/main.ts`, `U/identity/Login.vue`, `T/LoginTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] Login valid membuka halaman awal. Kredensial salah memberi pesan umum dan tidak memberi akses.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=LoginTest test`
+- [ ] Coba dua akun, login gagal dan akses API anonim.
+
+### Review 2 setelah T04–T06
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Dua akun internal dapat masuk ke database uji yang sama.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 3 — Sesi dan antarmuka
+
+### T07
+
+- [ ] **Keluar dan akhiri sesi** — Tambahkan Keluar, respons sesi habis dan pemeriksaan CSRF pada perubahan.
+
+Prasyarat T06. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `U/identity/session.ts`, `F/src/main.ts`, `T/LogoutTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] Akses setelah keluar ditolak dan tindakan tanpa token valid gagal.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=LogoutTest test`
+- [ ] Keluar dari satu tab lalu buka API dari tab kedua.
+
+### T08
+
+- [ ] **Jalankan pengujian UI dari login** — Pasang lint, pemeriksaan tipe, Vitest dan Playwright untuk alur masuk dan keluar.
+
+Prasyarat T07. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `F/tsconfig.json`, `F/eslint.config.js`, `E/login.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Skrip UI dapat diulang dengan data uji dan gagal jika login rusak.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- login.spec.ts`
+- [ ] Jalankan lint, typecheck dan uji login dari instalasi bersih.
+
+### T09
+
+- [ ] **Pilih tema dan navigasi** — Buat kerangka Vue dengan sidebar, breadcrumb, kontrol tema dan slot isi.
+
+Prasyarat T08. Ukuran M. Berkas utama `F/src/main.ts`, `U/platform/Shell.vue`, `U/platform/theme.css`, `F/tests/unit/theme.test.ts`, `E/theme.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Tema biru pastel bertahan setelah refresh. Kontrol dapat dijangkau keyboard dan fokus terlihat.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- theme.spec.ts`
+- [ ] Uji kedua tema, kontras, tab dan muat ulang.
+
+### Review 3 setelah T07–T09
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Keluar membatalkan sesi dan tema bertahan.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 4 — Gambar dan halaman pertama
+
+### T10
+
+- [ ] **Unggah dan baca gambar melalui sesi** — Simpan gambar valid ke direktori uji dan baca kembali berdasarkan ID stabil.
+
+Prasyarat T07. Ukuran M. Berkas utama `M/V2__images.sql`, `J/storage/ImageApi.java`, `J/storage/ImageStore.java`, `T/ImageTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] PNG, JPEG, WebP sampai 5 MB diterima. Pengguna anonim, isi palsu, dokumen dan ukuran berlebih ditolak.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=ImageTest test`
+- [ ] Uji tiap format tepat di batas dan satu byte di atasnya. Baca kembali setelah restart.
+
+### T11
+
+- [ ] **Buat ruang kerja** — Setelah hak pembuatan disepakati, tampilkan ruang yang dibuat dari sidebar.
+
+Prasyarat T09. Ukuran M. Berkas utama `M/V3__spaces.sql`, `J/wiki/SpaceApi.java`, `U/wiki/Spaces.vue`, `U/platform/Shell.vue`, `E/space.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Ruang tersimpan di PostgreSQL, muncul setelah refresh dan mengikuti kebijakan akses.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- space.spec.ts`
+- [ ] Buka dari dua sesi dan uji nama kosong serta aturan hak buat.
+
+### T12
+
+- [ ] **Buat dan buka halaman** — Tambahkan halaman berjudul dengan dokumen kosong, ID stabil dan URL langsung.
+
+Prasyarat T11. Ukuran M. Berkas utama `M/V4__pages.sql`, `J/wiki/PageApi.java`, `U/wiki/Page.vue`, `U/wiki/Spaces.vue`, `E/page.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Halaman muncul di ruangnya dan dapat dibuka ulang dari URL oleh akun kedua.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- page.spec.ts`
+- [ ] Uji judul kosong, URL setelah refresh dan akses tanpa sesi.
+
+### Review 4 setelah T10–T12
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Gambar dibaca ulang dan halaman dibuka dari URL langsung.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 5 — Pohon dan tempat sampah
+
+### T13
+
+- [ ] **Buat halaman anak** — Pilih induk dalam ruang yang sama dan tampilkan jalur halaman.
+
+Prasyarat T12. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `J/wiki/PageTree.java`, `U/wiki/Tree.vue`, `U/wiki/Page.vue`, `E/tree.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Pohon dan breadcrumb konsisten setelah refresh. Induk lintas ruang ditolak.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- tree.spec.ts`
+- [ ] Buat tiga tingkat dan coba induk yang tidak valid.
+
+### T14
+
+- [ ] **Pindahkan halaman** — Ubah induk melalui pemilih tujuan yang memvalidasi hierarki di server.
+
+Prasyarat T13. Ukuran M. Berkas utama `J/wiki/PageTree.java`, `J/wiki/PageApi.java`, `U/wiki/Tree.vue`, `E/move.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] ID dan anak tetap sama, breadcrumb berubah dan siklus ditolak.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- move.spec.ts`
+- [ ] Pindahkan cabang, lalu coba jadikan turunannya sebagai induk.
+
+### T15
+
+- [ ] **Hapus ke tempat sampah** — Terapkan aturan penghapusan induk yang disetujui dan tampilkan daftar terhapus.
+
+Prasyarat T14. Ukuran M. Berkas utama `M/V5__trash.sql`, `J/wiki/TrashApi.java`, `U/platform/Shell.vue`, `U/wiki/Trash.vue`, `E/trash.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Halaman hilang dari pohon aktif dan tampil di Tempat Sampah. Akses anonim ditolak.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- trash.spec.ts`
+- [ ] Hapus daun dan uji kasus induk sesuai keputusan sebelum tugas ini.
+
+### Review 5 setelah T13–T15
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pohon konsisten setelah pindah dan hapus.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 6 — Pemulihan dan Simpan
+
+### T16
+
+- [ ] **Pulihkan halaman** — Aktifkan kembali halaman yang sama sesuai aturan tujuan pemulihan.
+
+Prasyarat T15. Ukuran M. Berkas utama `J/wiki/TrashApi.java`, `U/wiki/Trash.vue`, `E/restore.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] ID tidak berubah, tidak ada duplikasi, dan induk yang hilang ditangani sesuai keputusan.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- restore.spec.ts`
+- [ ] Pulihkan sekali lalu ulangi permintaan. Periksa pohon dan tempat sampah.
+
+### T17
+
+- [ ] **Simpan teks Tiptap** — Pasang Tiptap Vue dan hubungkan paragraf ke aksi Simpan di halaman.
+
+Prasyarat T10, T12. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `U/wiki/Page.vue`, `J/wiki/PageApi.java`, `T/SaveTest.java`.
+
+**Kriteria penerimaan**
+
+- [ ] Judul, JSONB, penulis dari sesi dan waktu server disimpan bersama. Simpan A lalu B hanya menyisakan B.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=SaveTest test`
+- [ ] Muat ulang dari akun kedua dan periksa satu isi halaman di database uji.
+
+### T18
+
+- [ ] **Pertahankan draf belum tersimpan** — Tambahkan indikator perubahan, peringatan navigasi dan penanganan gagal simpan.
+
+Prasyarat T17. Ukuran M. Berkas utama `U/wiki/Page.vue`, `U/editor/SaveBar.vue`, `E/draft.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Tidak ada autosave. Klik ganda mengirim satu permintaan. Kegagalan mempertahankan teks lokal.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- draft.spec.ts`
+- [ ] Batalkan navigasi, putuskan respons uji lalu coba lagi.
+
+### Review 6 setelah T16–T18
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pemulihan dan Simpan manual bekerja tanpa autosave.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 7 — Konflik dan blok Tiptap
+
+### T19
+
+- [ ] **Cegah penimpaan dari tab lama** — Periksa waktu perubahan secara atomik saat menyimpan halaman aktif.
+
+Prasyarat T15, T18. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `T/ConflictTest.java`, `U/editor/SaveBar.vue`, `E/conflict.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Konflik atau halaman terhapus menolak simpan dan draf tetap bisa disalin. Transaksi gagal menjaga data tersimpan.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=ConflictTest test`
+- [ ] Gunakan dua sesi dan simulasi kegagalan transaksi PostgreSQL.
+
+### T20
+
+- [ ] **Format teks dari toolbar** — Daftarkan H1–H6, tebal, miring, garis bawah, coret, warna, sorotan dan tautan.
+
+Prasyarat T18. Ukuran M. Berkas utama `U/editor/Toolbar.vue`, `U/wiki/Page.vue`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/format.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Format tampil kembali setelah simpan. Validasi server menolak dokumen tak dikenal dan clipboard tidak menjalankan HTML mentah.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- format.spec.ts`
+- [ ] Tempel teks berformat dan uji blok tak dikenal tanpa kehilangan isi terakhir.
+
+### T21
+
+- [ ] **Sisipkan blok lewat perintah garis miring** — Buat registrasi blok untuk mode baca dan edit serta menu Sisipkan dengan pintasan garis miring.
+
+Prasyarat T20. Ukuran M. Berkas utama `U/editor/blocks.ts`, `U/editor/Insert.vue`, `U/wiki/Page.vue`, `J/wiki/DocumentValidator.java`, `E/blocks.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Daftar, checklist, kutipan, pemisah dan kotak informasi tetap berurutan. Batal tidak mengubah isi.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- blocks.spec.ts`
+- [ ] Gunakan keyboard untuk menyisipkan tiap blok dan buka ulang.
+
+### Review 7 setelah T19–T21
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Konflik tidak menghapus draf. Format dan blok bertahan.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 8 — Konten kaya dan gambar
+
+### T22
+
+- [ ] **Tambahkan tabel dan kode** — Sediakan tabel dan blok kode dengan penyorotan sintaks melalui registrasi blok.
+
+Prasyarat T21. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `E/code-table.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Sel dan kode bertahan setelah refresh. Kode tampil sebagai teks.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- code-table.spec.ts`
+- [ ] Uji tabel beberapa baris serta kode dengan karakter HTML.
+
+### T23
+
+- [ ] **Tempel gambar ke halaman** — Hubungkan clipboard dan drag-and-drop ke penyimpanan lalu simpan referensi ID bersama konten.
+
+Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/image.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Gambar muncul setelah restart. Halaman lain tetap bisa menggunakan ID yang sama.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- image.spec.ts`
+- [ ] Uji kedua cara input dan tolak referensi gambar yang tidak ada.
+
+### T24
+
+- [ ] **Tangani NAS penuh** — Lindungi penyimpanan dari kegagalan tulis dan unggahan yang belum selesai.
+
+Prasyarat T23. Ukuran M. Berkas utama `J/storage/ImageStore.java`, `U/editor/ImageBlock.vue`, `T/StorageFailureTest.java`, `E/image-error.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Tidak muncul sukses palsu, referensi rusak atau kehilangan draf. Aset aktif dan terhapus tetap aman.
+
+**Verifikasi**
+
+- [ ] `mvn -Dtest=StorageFailureTest test`
+- [ ] Gunakan simulasi gagal tulis pada penyimpanan uji dan batalkan unggahan. Jangan memenuhi NAS asli.
+
+### Review 8 setelah T22–T24
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Gambar, tabel dan kode bertahan. Kegagalan tulis terlihat.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 9 — Teams dan diagram
+
+### T25
+
+- [ ] **Sisipkan tautan Teams** — Hubungkan /teams dan Sisipkan ke dialog URL HTTPS dan label serta kartu yang bisa diedit.
+
+Prasyarat T21. Ukuran M. Berkas utama `U/teams-link/TeamsLink.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `E/teams.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Parameter URL utuh, label berupa teks dan kartu membuka tab baru. Batal dan hapus tidak mengubah file eksternal.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- teams.spec.ts`
+- [ ] Coba host tiruan, skema salah dan tautan valid. Periksa tidak ada pengambilan metadata, upload, URL lengkap di log atau Graph API.
+
+### T26
+
+- [ ] **Buka draw.io dari halaman** — Setelah bukti A2 lolos, paketkan aset terkunci dan buka dialog lokal dari menu.
+
+Prasyarat T03, T21. Ukuran M. Berkas utama `pom.xml`, `U/diagram/DiagramDialog.vue`, `U/editor/blocks.ts`, `E/diagram-open.spec.ts`, `docs/drawio.md`.
+
+**Kriteria penerimaan**
+
+- [ ] Editor memuat aset lokal dalam bahasa Indonesia. Pesan hanya diterima dari origin, jendela dan tipe yang sesuai.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- diagram-open.spec.ts`
+- [ ] Buka dari JAR tanpa internet dan batalkan. Uji pesan dari jendela lain.
+
+### T27
+
+- [ ] **Simpan dan edit diagram** — Terima XML dan pratinjau PNG lokal sebagai satu blok. Simpan keduanya bersama isi halaman.
+
+Prasyarat T23, T26. Ukuran M. Berkas utama `U/diagram/DiagramDialog.vue`, `U/diagram/DiagramBlock.vue`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/diagram.spec.ts`.
+
+**Kriteria penerimaan**
+
+- [ ] Konfirmasi dialog hanya mengubah draf. Setelah Simpan, XML dan PNG cocok. Batal atau gagal ekspor menjaga diagram tersimpan.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- diagram.spec.ts`
+- [ ] Gambar, simpan, buka ulang, edit, batalkan lalu uji kegagalan ekspor.
+
+### Review 9 setelah T25–T27
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Kartu Teams serta edit diagram lokal bertahan saat halaman dibuka ulang.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+
+## Tahap 10 — Verifikasi dan serah terima lokal
+
+### T28
+
+- [ ] **Uji dokumen lengkap dengan dua akun** — Jalankan alur terpadu dengan data uji dan tinjau seluruh syarat V1.
+
+Prasyarat T16, T19, T22, T24, T25, T27. Ukuran S. Berkas utama `E/document.spec.ts`, `docs/acceptance.md`.
+
+**Kriteria penerimaan**
+
+- [ ] Setelah simpan A lalu B, pindah, hapus dan pulihkan, hanya B tersedia beserta gambar, diagram dan tautan. Tanpa sesi semua konten ditolak.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
+- [ ] Ulangi pada kedua tema dengan keyboard dan muat ulang dari JAR.
+
+### T29
+
+- [ ] **Verifikasi paket lokal dari build bersih** — Siapkan satu JAR berisi UI, API dan editor diagram menggunakan profil lokal.
+
+Prasyarat T28. Ukuran S. Berkas utama `pom.xml`, `docs/local.md`.
+
+**Kriteria penerimaan**
+
+- [ ] Tidak ada path host di artefak dan tidak perlu proses frontend terpisah saat JAR dijalankan.
+
+**Verifikasi**
+
+- [ ] `mvn -B clean verify`
+- [ ] Periksa daftar aset JAR dan jalur konfigurasi lokal tanpa memulai aplikasi.
+
+### T30
+
+- [ ] **Serahkan panduan menjalankan DMS** — Dokumentasikan prasyarat, perintah lokal, penghentian dan pemeriksaan hasil oleh pemilik host.
+
+Prasyarat T29. Ukuran S. Berkas utama `docs/local.md`, `docs/acceptance.md`.
+
+**Kriteria penerimaan**
+
+- [ ] Panduan membedakan mode pengembangan dan JAR. Setelah pengguna menjalankan ulang aplikasi dan masuk, data uji serta gambar tetap ada.
+
+**Verifikasi**
+
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
+- [ ] Pemilik host mengulangi alur dokumen lokal dan mencatat hasil. Tandai belum diuji sampai ada hasil.
+
+### Review 10 setelah T28–T30
+
+- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pemilik host mengonfirmasi alur dua akun dan restart lokal.
+- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
