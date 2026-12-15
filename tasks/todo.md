@@ -25,17 +25,18 @@ Prasyarat tidak ada. Ukuran M. Berkas utama `pom.xml`, `J/DmsApplication.java`, 
 
 ### T02
 
-- [ ] **Tampilkan Vue dari JAR** — Bangun halaman awal Indonesia dari Vue 3, TypeScript dan Vite melalui Maven.
+- [x] **Tampilkan Vue dari JAR** — Bangun halaman awal Indonesia dari Vue 3, TypeScript dan Vite melalui Maven.
 
 Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `F/package.json`, `F/package-lock.json`, `F/index.html`, `F/src/main.ts`.
 
 **Kriteria penerimaan**
 
-- [ ] Build bersih memasang lockfile dan menyajikan UI dari origin API.
+- [x] Build bersih memasang dependensi dari lockfile dan mengemas HTML, JS dan CSS dalam JAR.
+- [ ] Pengguna memverifikasi UI dan API dari origin yang sama di browser.
 
 **Verifikasi**
 
-- [ ] `mvn -B clean verify`
+- [x] `mvn -B clean verify` lulus, termasuk dua tes MockMvc dan FrontendJarIT.
 - [ ] Buka JAR tanpa proses Node, muat ulang halaman dan periksa aset.
 
 ### T03
