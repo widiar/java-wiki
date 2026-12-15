@@ -1,3 +1,5 @@
+Source spec: SPEC.md
+
 # DMS V1 — Rencana implementasi lokal
 
 **Status** Spesifikasi disetujui dalam percakapan. Rencana disetujui untuk pengembangan lokal. Acuan [spesifikasi](../SPEC.md), [peta modul](../spec/capability-map.md) dan arahan terbaru pengguna tentang lingkungan lokal.
