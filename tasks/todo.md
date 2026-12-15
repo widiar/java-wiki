@@ -99,7 +99,7 @@ ProvisionTest lulus dengan JDBC tiruan dan hash berbeda. Uji terminal dan databa
 
 ### T06
 
-- [ ] **Masuk lewat formulir** — Hubungkan formulir Indonesia ke sesi cookie Spring Security dan identitas pengguna.
+- [x] **Masuk lewat formulir** — Hubungkan formulir Indonesia ke sesi cookie Spring Security dan identitas pengguna.
 
 Prasyarat T02, T05. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `J/identity/SessionApi.java`, `F/src/main.ts`, `U/identity/Login.vue`, `T/LoginTest.java`.
 
@@ -109,8 +109,10 @@ Prasyarat T02, T05. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `J/
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=LoginTest test`
+- [x] `mvn -Dtest=LoginTest test`
 - [ ] Coba dua akun, login gagal dan akses API anonim.
+
+LoginTest lulus dengan sesi MockMvc dan akun sintetis. Login lewat browser belum dijalankan.
 
 ### Review 2 setelah T04–T06
 
