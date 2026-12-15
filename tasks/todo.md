@@ -276,7 +276,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T15
 
-- [ ] **Hapus ke tempat sampah** — Blokir penghapusan induk dengan anak aktif. Tampilkan tempat sampah dan izinkan semua pengguna masuk menghapus permanen setelah mengetik judul.
+- [x] **Hapus ke tempat sampah** — Blokir penghapusan induk dengan anak aktif. Tampilkan tempat sampah dan izinkan semua pengguna masuk menghapus permanen setelah mengetik judul.
 
 Prasyarat T14. Ukuran M. Berkas utama `M/V5__trash.sql`, `J/wiki/TrashApi.java`, `U/platform/Shell.vue`, `U/wiki/Trash.vue`, `E/trash.spec.ts`.
 
@@ -288,6 +288,8 @@ Prasyarat T14. Ukuran M. Berkas utama `M/V5__trash.sql`, `J/wiki/TrashApi.java`,
 
 - [ ] `npm --prefix frontend run test:e2e -- trash.spec.ts`
 - [ ] Hapus daun dan uji kasus induk sesuai keputusan sebelum tugas ini.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 5 setelah T13–T15
 

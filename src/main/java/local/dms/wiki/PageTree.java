@@ -22,7 +22,7 @@ final class PageTree {
 
     static void checkParent(JdbcTemplate db, long space, Long parent) {
         if (parent != null && db.queryForList(
-                "SELECT id FROM public.dms_page WHERE space_id = ? AND id = ?", Long.class, space, parent).isEmpty()) {
+                "SELECT id FROM public.dms_page WHERE space_id = ? AND id = ? AND deleted_at IS NULL", Long.class, space, parent).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
     }

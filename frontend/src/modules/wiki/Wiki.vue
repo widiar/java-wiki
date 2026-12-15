@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
+import Trash from './Trash.vue'
 import Page from './Page.vue'
 import Tree from './Tree.vue'
 import { branch, destinations, type Item } from './tree'
@@ -18,7 +19,19 @@ const creating = ref<number>()
 const title = ref('')
 const moving = ref(false)
 const destination = ref<number | null>(null)
+const trash = ref(false)
 let request = 0
+
+async function remove() {
+  if (!current.value || !window.confirm('Pindahkan halaman ke Tempat Sampah?')) return
+  try {
+    await api('pages/' + current.value.id, 'DELETE')
+    location.hash = 'trash'
+  } catch (e) {
+    error.value = pages.value.some(p => p.parent === current.value?.id)
+      ? 'Pindahkan atau hapus halaman anak terlebih dahulu.' : message(e)
+  }
+}
 
 async function move() {
   try {
@@ -28,6 +41,7 @@ async function move() {
 }
 
 async function load() {
+  trash.value = location.hash === '#trash'
   moving.value = false
   const serial = ++request
   const id = location.hash.match(/^#page-(\d+)$/)?.[1]
@@ -76,6 +90,7 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
           <button type="button" @click="creating = undefined">Batal</button>
         </form>
       </Spaces>
+      <a href="#trash">Tempat Sampah</a>
     </template>
     <template #breadcrumb><a href="/">Beranda</a>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
@@ -84,7 +99,9 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
     </template>
     <slot />
     <p v-if="error" role="alert">{{ error }}</p>
-    <template v-if="current">
+    <Trash v-if="trash" />
+    <template v-else-if="current">
+      <button @click="remove">Hapus</button>
       <button v-if="!moving" @click="moving = true; destination = null">Pindahkan</button>
       <form v-else @submit.prevent="move">
         <select v-model="destination" aria-label="Tujuan">

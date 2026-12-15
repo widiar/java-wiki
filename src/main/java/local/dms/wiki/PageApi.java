@@ -55,7 +55,7 @@ class PageApi {
                 """, Boolean.class, target.parent(), id)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        if (db.update("UPDATE public.dms_page SET parent_id = ?, modified = clock_timestamp() WHERE id = ?",
+        if (db.update("UPDATE public.dms_page SET parent_id = ?, modified = clock_timestamp() WHERE id = ? AND deleted_at IS NULL",
                 target.parent(), id) != 1) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -63,13 +63,13 @@ class PageApi {
 
     @GetMapping
     List<Item> list() {
-        return db.query("SELECT id, space_id, parent_id, title FROM public.dms_page ORDER BY title, id",
+        return db.query("SELECT id, space_id, parent_id, title FROM public.dms_page WHERE deleted_at IS NULL ORDER BY title, id",
                 (r, n) -> new Item(r.getLong(1), r.getLong(2), r.getObject(3, Long.class), r.getString(4)));
     }
 
     @GetMapping("/{id}")
     Page get(@PathVariable long id) {
-        return db.query("SELECT id, title, content, author, modified FROM public.dms_page WHERE id = ?",
+        return db.query("SELECT id, title, content, author, modified FROM public.dms_page WHERE id = ? AND deleted_at IS NULL",
                 (r, n) -> new Page(r.getLong(1), r.getString(2), r.getString(3), r.getString(4),
                         r.getTimestamp(5).toInstant().toString()), id).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
