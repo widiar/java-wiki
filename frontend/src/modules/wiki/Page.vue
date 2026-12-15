@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-import { blocks, extensions } from '../editor/blocks'
+import { blocks } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
 import TeamsDialog from '../teams-link/TeamsDialog.vue'
-import { TeamsLink } from '../teams-link/teams'
+import { documentExtensions } from '../editor/document'
 import Toolbar from '../editor/Toolbar.vue'
 import { api, message } from './api'
 
@@ -62,7 +62,7 @@ function insert(files?: FileList | null, pos?: number) {
   return true
 }
 const editor = useEditor({
-  extensions: [...extensions, images.extension, images.diagram, TeamsLink],
+  extensions: documentExtensions(images),
   editorProps: {
     handlePaste: (_, event) => insert(event.clipboardData?.files),
     handleDrop: (view, event) => insert(event.dataTransfer?.files,

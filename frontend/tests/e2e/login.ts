@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 
-export async function login(page: Page) {
-  const username = process.env.DMS_TEST_USER
-  const password = process.env.DMS_TEST_PASSWORD
+export async function login(page: Page, second = false) {
+  const username = second ? process.env.DMS_SECOND_USER : process.env.DMS_TEST_USER
+  const password = second ? process.env.DMS_SECOND_PASSWORD : process.env.DMS_TEST_PASSWORD
   if (!username || !password) throw new Error('Siapkan DMS_TEST_USER dan DMS_TEST_PASSWORD untuk akun uji.')
   await page.goto('/')
   await page.getByLabel('Nama pengguna').fill(username)

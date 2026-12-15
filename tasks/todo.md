@@ -537,7 +537,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T28
 
-- [ ] **Uji dokumen lengkap dengan dua akun** — Jalankan alur terpadu dengan data uji dan tinjau seluruh syarat V1.
+- [x] **Uji dokumen lengkap dengan dua akun** — Jalankan alur terpadu dengan data uji dan tinjau seluruh syarat V1.
 
 Prasyarat T16, T19, T22, T24, T25, T27. Ukuran S. Berkas utama `E/document.spec.ts`, `docs/acceptance.md`.
 
@@ -549,6 +549,8 @@ Prasyarat T16, T19, T22, T24, T25, T27. Ukuran S. Berkas utama `E/document.spec.
 
 - [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Ulangi pada kedua tema dengan keyboard dan muat ulang dari JAR.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T29
 
