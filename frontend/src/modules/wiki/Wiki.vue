@@ -4,7 +4,7 @@ import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
 import Page from './Page.vue'
 import Tree from './Tree.vue'
-import { branch, type Item } from './tree'
+import { branch, destinations, type Item } from './tree'
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
@@ -16,9 +16,19 @@ const current = ref<Document>()
 const error = ref('')
 const creating = ref<number>()
 const title = ref('')
+const moving = ref(false)
+const destination = ref<number | null>(null)
 let request = 0
 
+async function move() {
+  try {
+    await api('pages/' + current.value?.id + '/move', 'POST', { parent: destination.value })
+    await load()
+  } catch (e) { error.value = message(e) }
+}
+
 async function load() {
+  moving.value = false
   const serial = ++request
   const id = location.hash.match(/^#page-(\d+)$/)?.[1]
   error.value = ''
@@ -74,7 +84,18 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
     </template>
     <slot />
     <p v-if="error" role="alert">{{ error }}</p>
-    <Page v-else-if="current" :key="current.id" :page="current" />
+    <template v-if="current">
+      <button v-if="!moving" @click="moving = true; destination = null">Pindahkan</button>
+      <form v-else @submit.prevent="move">
+        <select v-model="destination" aria-label="Tujuan">
+          <option :value="null">Akar ruang</option>
+          <option v-for="p in destinations(pages, current.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
+        </select>
+        <button type="submit">Pindah ke sini</button>
+        <button type="button" @click="moving = false">Batal</button>
+      </form>
+      <Page :key="current.id" :page="current" />
+    </template>
     <template v-else>
       <h1>Selamat datang, {{ username }}</h1>
       <p>Pilih halaman dari navigasi atau buat ruang kerja untuk mulai menulis.</p>

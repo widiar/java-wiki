@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { branch } from '../../src/modules/wiki/tree'
+import { branch, destinations } from '../../src/modules/wiki/tree'
 
 const pages = [
   { id: 1, parent: null, space: 1, title: 'Root' },
@@ -10,4 +10,9 @@ const pages = [
 it('mengurutkan jalur dari induk sampai halaman aktif', () => {
   expect(branch(pages, 3).map(p => p.title)).toEqual(['Root', 'Anak', 'Cucu'])
   expect(branch(pages, 4)).toEqual([])
+})
+
+it('menolak diri sendiri dan keturunan sebagai tujuan pindah', () => {
+  expect(destinations(pages, 1)).toEqual([])
+  expect(destinations(pages, 2).map(p => p.id)).toEqual([1])
 })

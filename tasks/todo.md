@@ -259,7 +259,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T14
 
-- [ ] **Pindahkan halaman** — Ubah induk melalui pemilih tujuan yang memvalidasi hierarki di server.
+- [x] **Pindahkan halaman** — Ubah induk melalui pemilih tujuan yang memvalidasi hierarki di server.
 
 Prasyarat T13. Ukuran M. Berkas utama `J/wiki/PageTree.java`, `J/wiki/PageApi.java`, `U/wiki/Tree.vue`, `E/move.spec.ts`.
 
@@ -271,6 +271,8 @@ Prasyarat T13. Ukuran M. Berkas utama `J/wiki/PageTree.java`, `J/wiki/PageApi.ja
 
 - [ ] `npm --prefix frontend run test:e2e -- move.spec.ts`
 - [ ] Pindahkan cabang, lalu coba jadikan turunannya sebagai induk.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T15
 

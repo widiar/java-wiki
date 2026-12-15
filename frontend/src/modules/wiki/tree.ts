@@ -11,3 +11,8 @@ export function branch(items: Item[], id: number) {
   }
   return path
 }
+
+export function destinations(items: Item[], id: number) {
+  const space = items.find(item => item.id === id)?.space
+  return items.filter(item => item.space === space && !branch(items, item.id).some(p => p.id === id))
+}

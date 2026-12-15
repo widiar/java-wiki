@@ -13,6 +13,13 @@ final class PageTree {
         }
     }
 
+    static long lockPageSpace(JdbcTemplate db, long id) {
+        long space = db.queryForList("SELECT space_id FROM public.dms_page WHERE id = ?", Long.class, id)
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        lockSpace(db, space);
+        return space;
+    }
+
     static void checkParent(JdbcTemplate db, long space, Long parent) {
         if (parent != null && db.queryForList(
                 "SELECT id FROM public.dms_page WHERE space_id = ? AND id = ?", Long.class, space, parent).isEmpty()) {

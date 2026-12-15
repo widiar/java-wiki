@@ -38,6 +38,29 @@ class PageApi {
                 """, Long.class, input.space(), title(input.title()), user.getName(), input.parent());
     }
 
+    record Destination(Long parent) {}
+
+    @Transactional
+    @PostMapping("/{id}/move")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void move(@PathVariable long id, @RequestBody Destination target) {
+        long space = PageTree.lockPageSpace(db, id);
+        PageTree.checkParent(db, space, target.parent());
+        if (target.parent() != null && db.queryForObject("""
+                WITH RECURSIVE ancestors AS (
+                    SELECT id, parent_id FROM public.dms_page WHERE id = ?
+                    UNION
+                    SELECT p.id, p.parent_id FROM public.dms_page p JOIN ancestors a ON p.id = a.parent_id
+                ) SELECT EXISTS (SELECT FROM ancestors WHERE id = ?)
+                """, Boolean.class, target.parent(), id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (db.update("UPDATE public.dms_page SET parent_id = ?, modified = clock_timestamp() WHERE id = ?",
+                target.parent(), id) != 1) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
     @GetMapping
     List<Item> list() {
         return db.query("SELECT id, space_id, parent_id, title FROM public.dms_page ORDER BY title, id",
