@@ -2,6 +2,7 @@
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks, extensions } from '../editor/blocks'
+import { draftFiles } from '../editor/images'
 import Toolbar from '../editor/Toolbar.vue'
 import { api, message } from './api'
 
@@ -24,9 +25,25 @@ const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
 const inserting = ref(false)
+const images = draftFiles()
+onUnmounted(images.clear)
+function insert(files?: FileList | null, pos?: number) {
+  if (!files?.length || !editing.value || busy.value) return false
+  try {
+    const nodes = Array.from(files, file => ({ type: 'image', attrs: { id: images.add(file) } }))
+    const chain = editor.value?.chain().focus()
+    if (pos === undefined) chain?.insertContent(nodes).run()
+    else chain?.insertContentAt(pos, nodes).run()
+    error.value = ''
+  } catch (e) { error.value = (e as Error).message }
+  return true
+}
 const editor = useEditor({
-  extensions,
+  extensions: [...extensions, images.extension],
   editorProps: {
+    handlePaste: (_, event) => insert(event.clipboardData?.files),
+    handleDrop: (view, event) => insert(event.dataTransfer?.files,
+      view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos),
     handleKeyDown(view, event) {
       if (event.key === '/' && view.editable && view.state.selection.$from.parent.content.size === 0) {
         inserting.value = true
@@ -53,9 +70,9 @@ async function save() {
   error.value = ''
   editor.value.setEditable(false, false)
   try {
-    const saved = await api<WikiPage>('pages/' + props.page.id, 'PUT', {
+    const saved = await api<WikiPage>('pages/' + props.page.id, 'PUT', images.prepare({
       title: title.value, modified: props.page.modified, content: editor.value.getJSON(),
-    })
+    }))
     editing.value = false
     dirty.value = false
     editor.value.setEditable(false, false)
@@ -108,4 +125,5 @@ async function save() {
 .tiptap pre .hljs-keyword { color: #cfb1ff; }
 .tiptap pre :is(.hljs-string,.hljs-title) { color: #9ce5c8; }
 .tiptap pre :is(.hljs-number,.hljs-literal) { color: #ffc99c; }
+.tiptap img { max-width: 100%; height: auto; }
 </style>

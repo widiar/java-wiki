@@ -15,8 +15,8 @@ class ConflictTest {
         var db = mock(JdbcTemplate.class);
         var content = new JsonMapper().readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}");
         var input = new PageApi.Save("Draf", content, Instant.EPOCH);
-        var api = new PageApi(db);
-        var error = assertThrows(ResponseStatusException.class, () -> api.save(1, input, () -> "tim"));
+        var api = new PageApi(db, null);
+        var error = assertThrows(ResponseStatusException.class, () -> api.save(1, input, java.util.Map.of(), () -> "tim"));
         assertEquals(409, error.getStatusCode().value());
     }
 }

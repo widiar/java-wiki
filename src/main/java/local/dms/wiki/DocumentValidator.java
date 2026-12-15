@@ -7,7 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 final class DocumentValidator {
-    private static final Set<String> NODES = Set.of("paragraph", "text", "heading", "hardBreak",
+    private static final Set<String> NODES = Set.of("image", "paragraph", "text", "heading", "hardBreak",
             "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "listItem", "taskList", "taskItem", "callout",
             "table", "tableRow", "tableCell", "tableHeader");
     private static final Set<String> MARKS = Set.of("bold", "italic", "underline", "strike", "code",

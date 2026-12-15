@@ -1,6 +1,14 @@
 package local.dms.wiki;
 
 import java.security.Principal;
+import java.util.Map;
+import java.util.UUID;
+import java.util.HashMap;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import local.dms.storage.ImageStore;
+import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.sql.Timestamp;
 import tools.jackson.databind.JsonNode;
@@ -16,7 +24,10 @@ import org.springframework.web.server.ResponseStatusException;
 class PageApi {
     private final JdbcTemplate db;
 
-    PageApi(JdbcTemplate db) {
+    private final ImageStore images;
+
+    PageApi(JdbcTemplate db, ImageStore images) {
+        this.images = images;
         this.db = db;
     }
 
@@ -82,17 +93,48 @@ class PageApi {
 
     @Transactional
     @PutMapping("/{id}")
-    Page save(@PathVariable long id, @RequestBody Save input, Principal user) {
+    Page save(@PathVariable long id, @RequestPart("page") Save input,
+              @RequestParam Map<String, MultipartFile> files, Principal user) {
         DocumentValidator.validate(input.content());
         if (input.modified() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
+        Map<String, UUID> refs = new HashMap<>();
+        resolveImages(input.content(), files, refs);
         if (db.update("""
                 UPDATE public.dms_page SET title = ?, content = ?::jsonb, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
                 WHERE id = ? AND deleted_at IS NULL AND modified = ?
                 """, title(input.title()), input.content().toString(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        db.update("DELETE FROM public.dms_page_image WHERE page_id = ?", id);
+        for (UUID asset : new java.util.HashSet<>(refs.values())) {
+            db.update("INSERT INTO public.dms_page_image VALUES (?, ?)", id, asset);
+        }
         return get(id);
+    }
+
+    private void resolveImages(JsonNode node, Map<String, MultipartFile> files, Map<String, UUID> refs) {
+        if ("image".equals(node.path("type").asString(""))) {
+            String key = node.path("attrs").path("id").asString("");
+            UUID image = refs.computeIfAbsent(key, value -> {
+                if (value.startsWith("draft-")) {
+                    MultipartFile file = files.get(value);
+                    DocumentValidator.require(file != null);
+                    try {
+                        return images.save(file.getBytes()).id();
+                    } catch (IOException failure) {
+                        throw new UncheckedIOException(failure);
+                    }
+                }
+                DocumentValidator.require(value.matches("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));
+                UUID stored = UUID.fromString(value);
+                DocumentValidator.require(!db.queryForList(
+                        "SELECT id FROM public.dms_image WHERE id = ? FOR SHARE", UUID.class, stored).isEmpty());
+                return stored;
+            });
+            ((ObjectNode) node.get("attrs")).put("id", image.toString());
+        }
+        for (JsonNode child : node.path("content")) resolveImages(child, files, refs);
     }
 }

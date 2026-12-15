@@ -436,7 +436,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T23
 
-- [ ] **Tempel gambar ke halaman** — Pratinjau clipboard dan drag-and-drop tetap di browser. Tulis ke penyimpanan hanya saat Simpan bersama konten.
+- [x] **Tempel gambar ke halaman** — Pratinjau clipboard dan drag-and-drop tetap di browser. Tulis ke penyimpanan hanya saat Simpan bersama konten.
 
 Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/image.spec.ts`.
 
@@ -448,6 +448,8 @@ Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/
 
 - [ ] `npm --prefix frontend run test:e2e -- image.spec.ts`
 - [ ] Uji kedua cara input dan tolak referensi gambar yang tidak ada.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T24
 
