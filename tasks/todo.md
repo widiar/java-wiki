@@ -124,7 +124,7 @@ LoginTest lulus dengan sesi MockMvc dan akun sintetis. Login lewat browser belum
 
 ### T07
 
-- [ ] **Keluar dan akhiri sesi** — Tambahkan Keluar, respons sesi habis dan pemeriksaan CSRF pada perubahan.
+- [x] **Keluar dan akhiri sesi** — Tambahkan Keluar, respons sesi habis dan pemeriksaan CSRF pada perubahan.
 
 Prasyarat T06. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `U/identity/session.ts`, `F/src/main.ts`, `T/LogoutTest.java`.
 
@@ -134,8 +134,10 @@ Prasyarat T06. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `U/ident
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=LogoutTest test`
+- [x] `mvn -Dtest=LogoutTest test`
 - [ ] Keluar dari satu tab lalu buka API dari tab kedua.
+
+MockMvc membuktikan logout membatalkan sesi dan CSRF wajib. Pemeriksaan dua tab menunggu pengguna.
 
 ### T08
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import Login from './modules/identity/Login.vue'
-import { currentUser } from './modules/identity/session'
+import { currentUser, submit } from './modules/identity/session'
 
 const user = ref<string | null>()
 const failed = ref(false)
@@ -14,7 +14,28 @@ async function refresh() {
     failed.value = true
   }
 }
-onMounted(refresh)
+const logoutError = ref(false)
+
+async function logout() {
+  logoutError.value = false
+  try {
+    const result = await submit('/api/logout')
+    if (!result.ok) throw new Error()
+    user.value = null
+  } catch {
+    logoutError.value = true
+  }
+}
+
+function checkTab() {
+  if (user.value && document.visibilityState === 'visible') refresh()
+}
+
+onMounted(() => {
+  refresh()
+  document.addEventListener('visibilitychange', checkTab)
+})
+onUnmounted(() => document.removeEventListener('visibilitychange', checkTab))
 </script>
 
 <template>
@@ -24,6 +45,8 @@ onMounted(refresh)
   <main v-else>
     <h1>Selamat datang, {{ user }}</h1>
     <p>Ruang dokumentasi tim</p>
+    <button @click="logout">Keluar</button>
+    <p v-if="logoutError" role="alert">Gagal keluar. Coba lagi.</p>
   </main>
 </template>
 

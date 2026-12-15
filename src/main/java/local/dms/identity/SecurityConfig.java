@@ -44,6 +44,8 @@ class SecurityConfig {
                 .formLogin(form -> form.loginProcessingUrl("/api/login")
                         .successHandler((req, res, user) -> res.setStatus(204))
                         .failureHandler((req, res, ex) -> res.setStatus(401)))
+                .logout(logout -> logout.logoutUrl("/api/logout")
+                        .logoutSuccessHandler((req, res, auth) -> res.setStatus(204)))
                 .build();
     }
 }

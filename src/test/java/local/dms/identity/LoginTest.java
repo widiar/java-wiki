@@ -22,8 +22,8 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringJUnitWebConfig(LoginTest.Web.class)
-class LoginTest {
+@SpringJUnitWebConfig(SessionTestSupport.Web.class)
+abstract class SessionTestSupport {
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
@@ -51,6 +51,9 @@ class LoginTest {
                 .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
     }
 
+}
+
+class LoginTest extends SessionTestSupport {
     @Test
     void sessionIdentifiesOnlyAuthenticatedUser() throws Exception {
         mvc.perform(get("/api/csrf")).andExpect(status().isOk()).andExpect(jsonPath("$.token").isString());
