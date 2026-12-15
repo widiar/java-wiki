@@ -101,4 +101,11 @@ async function save() {
 .tiptap ul[data-type=taskList] { list-style: none; padding-left: .5rem; }
 .tiptap ul[data-type=taskList] > li { display: flex; gap: .5rem; }
 .tiptap li p { margin: 0; }
+.tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tiptap :is(td, th) { padding: .5rem; border: 1px solid var(--muted); }
+.tiptap :is(th,.selectedCell) { background: var(--tint); }
+.tiptap pre { background: #172538; color: #edf5ff; padding: 1rem; overflow-x: auto; border-radius: .6rem; }
+.tiptap pre .hljs-keyword { color: #cfb1ff; }
+.tiptap pre :is(.hljs-string,.hljs-title) { color: #9ce5c8; }
+.tiptap pre :is(.hljs-number,.hljs-literal) { color: #ffc99c; }
 </style>

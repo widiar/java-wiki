@@ -1,3 +1,6 @@
+import { TableKit } from "@tiptap/extension-table"
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight"
+import { common, createLowlight } from "lowlight"
 import { Node, type Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
@@ -14,13 +17,16 @@ const Callout = Node.create({
 })
 
 export const extensions = [
-  StarterKit.configure({ link: { openOnClick: 'whenNotEditable', defaultProtocol: 'https' } }),
+  StarterKit.configure({ codeBlock: false, link: { openOnClick: 'whenNotEditable', defaultProtocol: 'https' } }),
   TextStyle, Color, Highlight, TaskItem, TaskList, Callout,
+  TableKit, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
 ]
 
 type Block = { type: string; label: string; insert: (editor: Editor) => void }
 
 export const blocks: Block[] = [
+  { type: 'table', label: 'Tabel', insert: e => e.commands.insertTable({ rows: 3, cols: 3 }) },
+  { type: 'codeBlock', label: 'Kode', insert: e => e.commands.toggleCodeBlock() },
   { type: 'bulletList', label: 'Daftar', insert: e => e.commands.toggleBulletList() },
   { type: 'orderedList', label: 'Daftar bernomor', insert: e => e.commands.toggleOrderedList() },
   { type: 'taskList', label: 'Daftar tugas', insert: e => e.commands.toggleTaskList() },

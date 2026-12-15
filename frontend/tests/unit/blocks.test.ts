@@ -14,3 +14,7 @@ it('membuka kembali setiap blok terdaftar', () => {
     editor.destroy()
   }
 })
+
+it('menyediakan tabel dan kode', () => {
+  expect(blocks.map(b => b.type)).toEqual(expect.arrayContaining(['table', 'codeBlock']))
+})

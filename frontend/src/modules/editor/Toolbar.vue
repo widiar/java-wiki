@@ -32,6 +32,11 @@ function link() {
       :aria-pressed="editor.isActive(name)" :class="name" @click="editor.chain().focus().toggleMark(name).run()">{{ text }}</button>
     <input aria-label="Warna teks" type="color" @change="editor.chain().focus().setColor(($event.target as HTMLInputElement).value).run()" />
     <button @click="link">Tautan</button>
+    <template v-if="editor.isActive('table')">
+      <button @click="editor.chain().focus().addRowAfter().run()">＋ Baris</button>
+      <button @click="editor.chain().focus().addColumnAfter().run()">＋ Kolom</button>
+      <button @click="editor.chain().focus().deleteTable().run()">Hapus tabel</button>
+    </template>
     <slot />
   </div>
 </template>

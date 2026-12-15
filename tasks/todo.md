@@ -419,7 +419,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T22
 
-- [ ] **Tambahkan tabel dan kode** — Sediakan tabel dan blok kode dengan penyorotan sintaks melalui registrasi blok.
+- [x] **Tambahkan tabel dan kode** — Sediakan tabel dan blok kode dengan penyorotan sintaks melalui registrasi blok.
 
 Prasyarat T21. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `E/code-table.spec.ts`.
 
@@ -431,6 +431,8 @@ Prasyarat T21. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `
 
 - [ ] `npm --prefix frontend run test:e2e -- code-table.spec.ts`
 - [ ] Uji tabel beberapa baris serta kode dengan karakter HTML.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T23
 
