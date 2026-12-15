@@ -360,7 +360,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T19
 
-- [ ] **Cegah penimpaan dari tab lama** — Periksa waktu perubahan secara atomik saat menyimpan halaman aktif.
+- [x] **Cegah penimpaan dari tab lama** — Periksa waktu perubahan secara atomik saat menyimpan halaman aktif.
 
 Prasyarat T15, T18. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `T/ConflictTest.java`, `U/editor/SaveBar.vue`, `E/conflict.spec.ts`.
 
@@ -372,6 +372,8 @@ Prasyarat T15, T18. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `T/ConflictTes
 
 - [ ] `mvn -Dtest=ConflictTest test`
 - [ ] Gunakan dua sesi dan simulasi kegagalan transaksi PostgreSQL.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T20
 

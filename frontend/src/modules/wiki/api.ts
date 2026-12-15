@@ -1,6 +1,6 @@
 export class RequestError extends Error {
   constructor(public status: number) {
-    super(status === 409 ? 'Terjadi konflik. Periksa data terbaru.' :
+    super(status === 409 ? 'Data telah berubah atau sudah ada. Salin draf sebelum memuat ulang.' :
       status === 401 || status === 403 ? 'Sesi berakhir. Silakan masuk kembali.' :
       status === 404 ? 'Data tidak ditemukan.' : 'Permintaan gagal. Periksa masukan dan coba lagi.')
   }

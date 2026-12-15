@@ -43,7 +43,7 @@ async function save() {
   editor.value.setEditable(false, false)
   try {
     const saved = await api<WikiPage>('pages/' + props.page.id, 'PUT', {
-      title: title.value, content: editor.value.getJSON(),
+      title: title.value, modified: props.page.modified, content: editor.value.getJSON(),
     })
     editing.value = false
     dirty.value = false
