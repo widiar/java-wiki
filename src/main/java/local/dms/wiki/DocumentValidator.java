@@ -7,7 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 final class DocumentValidator {
-    private static final Set<String> NODES = Set.of("image", "paragraph", "text", "heading", "hardBreak",
+    private static final Set<String> NODES = Set.of("teamsLink", "image", "paragraph", "text", "heading", "hardBreak",
             "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "listItem", "taskList", "taskItem", "callout",
             "table", "tableRow", "tableCell", "tableHeader");
     private static final Set<String> MARKS = Set.of("bold", "italic", "underline", "strike", "code",
@@ -26,6 +26,16 @@ final class DocumentValidator {
     private static void validateNode(JsonNode node, int depth) {
         String type = node.path("type").asString("");
         require(depth <= 64 && NODES.contains(type));
+        if ("teamsLink".equals(type)) {
+            String href = node.path("attrs").path("url").asString("");
+            require(webLink(href));
+            URI uri = URI.create(href);
+            String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            require("https".equalsIgnoreCase(uri.getScheme()) && (uri.getPort() == -1 || uri.getPort() == 443));
+            require(host.equals("teams.microsoft.com") || host.equals("teams.cloud.microsoft")
+                    || host.endsWith(".sharepoint.com"));
+            require(!node.path("attrs").path("label").asString("").isBlank());
+        }
         if ("text".equals(type)) require(node.path("text").isString() && !node.path("text").asString().isEmpty());
         if ("heading".equals(type)) {
             int level = node.path("attrs").path("level").asInt(0);

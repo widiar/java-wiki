@@ -3,6 +3,8 @@ import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks, extensions } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
+import TeamsDialog from '../teams-link/TeamsDialog.vue'
+import { TeamsLink } from '../teams-link/teams'
 import Toolbar from '../editor/Toolbar.vue'
 import { api, message } from './api'
 
@@ -25,6 +27,18 @@ const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
 const inserting = ref(false)
+const teams = ref<{ url: string; label: string; pos?: number }>()
+function openTeams() {
+  inserting.value = false
+  teams.value = { url: '', label: '' }
+}
+function saveTeams(url: string, label: string) {
+  const pos = teams.value?.pos
+  const node = { type: 'teamsLink', attrs: { url, label } }
+  if (pos === undefined) editor.value?.commands.insertContent(node)
+  else editor.value?.commands.insertContentAt({ from: pos, to: pos + 1 }, node)
+  teams.value = undefined
+}
 const images = draftFiles()
 onUnmounted(images.clear)
 function insert(files?: FileList | null, pos?: number) {
@@ -39,12 +53,29 @@ function insert(files?: FileList | null, pos?: number) {
   return true
 }
 const editor = useEditor({
-  extensions: [...extensions, images.extension],
+  extensions: [...extensions, images.extension, TeamsLink],
   editorProps: {
     handlePaste: (_, event) => insert(event.clipboardData?.files),
     handleDrop: (view, event) => insert(event.dataTransfer?.files,
       view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos),
+    handleClickOn(view, _, node, pos, event) {
+      if (view.editable && node.type.name === 'teamsLink') {
+        event.preventDefault()
+        teams.value = { url: node.attrs.url, label: node.attrs.label, pos }
+        return true
+      }
+      return false
+    },
     handleKeyDown(view, event) {
+      if (inserting.value && event.key === 'Escape') {
+        inserting.value = false
+        return true
+      }
+      if (inserting.value && event.key === 's' && view.state.selection.$from.parent.textContent === 'team') {
+        editor.value?.commands.deleteRange({ from: view.state.selection.from - 4, to: view.state.selection.from })
+        openTeams()
+        return true
+      }
       if (event.key === '/' && view.editable && view.state.selection.$from.parent.content.size === 0) {
         inserting.value = true
         return true
@@ -102,8 +133,10 @@ async function save() {
       <button v-for="block in blocks" :key="block.type" @click="block.insert(editor); editor.commands.focus(); inserting = false">
         {{ block.label }}
       </button>
+      <button @click="openTeams">File Teams</button>
       <button @click="inserting = false">Batal</button>
     </div>
+    <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <EditorContent :editor="editor" />
   </article>
 </template>

@@ -478,7 +478,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T25
 
-- [ ] **Sisipkan tautan Teams** — Hubungkan /teams dan Sisipkan ke dialog URL HTTPS dan label serta kartu yang bisa diedit.
+- [x] **Sisipkan tautan Teams** — Hubungkan /teams dan Sisipkan ke dialog URL HTTPS dan label serta kartu yang bisa diedit.
 
 Prasyarat T21. Ukuran M. Berkas utama `U/teams-link/TeamsLink.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `E/teams.spec.ts`.
 
@@ -490,6 +490,8 @@ Prasyarat T21. Ukuran M. Berkas utama `U/teams-link/TeamsLink.vue`, `U/editor/bl
 
 - [ ] `npm --prefix frontend run test:e2e -- teams.spec.ts`
 - [ ] Coba host tiruan, skema salah dan tautan valid. Periksa tidak ada pengambilan metadata, upload, URL lengkap di log atau Graph API.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T26
 
