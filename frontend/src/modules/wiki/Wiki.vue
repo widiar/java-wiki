@@ -3,11 +3,13 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
 import Page from './Page.vue'
+import Tree from './Tree.vue'
+import { branch, type Item } from './tree'
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
 defineEmits<{ logout: [] }>()
-type Item = { id: number; space: number; parent: number | null; title: string }
+const parent = ref<number | null>(null)
 type Document = { id: number; title: string; content: string; author: string; modified: string }
 const pages = ref<Item[]>([])
 const current = ref<Document>()
@@ -33,7 +35,8 @@ async function load() {
 
 async function create(space: number) {
   try {
-    const id = await api<number>('pages', 'POST', { space, title: title.value })
+    const id = await api<number>('pages', 'POST', { space, title: title.value, parent: parent.value })
+    parent.value = null
     creating.value = undefined
     title.value = ''
     location.hash = 'page-' + id
@@ -51,18 +54,24 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
   <Shell :username="username" @logout="$emit('logout')">
     <template #sidebar>
       <Spaces v-slot="{ space }">
-        <div v-for="item in pages.filter(p => p.space === space.id)" :key="item.id">
-          <a :href="'#page-' + item.id">{{ item.title }}</a>
-        </div>
-        <button v-if="creating !== space.id" @click="creating = space.id">＋ Halaman baru</button>
+        <Tree :pages="pages.filter(p => p.space === space.id)" :parent="null" :active="current?.id" />
+        <button v-if="creating !== space.id" @click="creating = space.id; parent = null">＋ Halaman baru</button>
         <form v-else @submit.prevent="create(space.id)">
           <input v-model="title" aria-label="Judul halaman" required maxlength="240" />
+          <select v-model="parent" aria-label="Halaman induk">
+            <option :value="null">Tanpa induk</option>
+            <option v-for="p in pages.filter(p => p.space === space.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
+          </select>
           <button type="submit" :disabled="!title.trim()">Buat halaman</button>
           <button type="button" @click="creating = undefined">Batal</button>
         </form>
       </Spaces>
     </template>
-    <template #breadcrumb>{{ current?.title ?? 'Beranda' }}</template>
+    <template #breadcrumb><a href="/">Beranda</a>
+      <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
+        / <a :href="'#page-' + p.id">{{ p.title }}</a>
+      </template>
+    </template>
     <slot />
     <p v-if="error" role="alert">{{ error }}</p>
     <Page v-else-if="current" :key="current.id" :page="current" />

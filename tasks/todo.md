@@ -242,7 +242,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T13
 
-- [ ] **Buat halaman anak** — Pilih induk dalam ruang yang sama dan tampilkan jalur halaman.
+- [x] **Buat halaman anak** — Pilih induk dalam ruang yang sama dan tampilkan jalur halaman.
 
 Prasyarat T12. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `J/wiki/PageTree.java`, `U/wiki/Tree.vue`, `U/wiki/Page.vue`, `E/tree.spec.ts`.
 
@@ -254,6 +254,8 @@ Prasyarat T12. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `J/wiki/PageTree.ja
 
 - [ ] `npm --prefix frontend run test:e2e -- tree.spec.ts`
 - [ ] Buat tiga tingkat dan coba induk yang tidak valid.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T14
 

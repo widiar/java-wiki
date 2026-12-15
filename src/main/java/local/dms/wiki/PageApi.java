@@ -2,6 +2,7 @@ package local.dms.wiki;
 
 import java.security.Principal;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +17,7 @@ class PageApi {
         this.db = db;
     }
 
-    record Create(long space, String title) {}
+    record Create(long space, String title, Long parent) {}
     record Item(long id, long space, Long parent, String title) {}
     record Page(long id, String title, String content, String author, String modified) {}
 
@@ -27,11 +28,14 @@ class PageApi {
         return value.strip();
     }
 
+    @Transactional
     @PostMapping
     long create(@RequestBody Create input, Principal user) {
+        PageTree.lockSpace(db, input.space());
+        PageTree.checkParent(db, input.space(), input.parent());
         return db.queryForObject("""
-                INSERT INTO public.dms_page(space_id, title, author) VALUES (?, ?, ?) RETURNING id
-                """, Long.class, input.space(), title(input.title()), user.getName());
+                INSERT INTO public.dms_page(space_id, title, author, parent_id) VALUES (?, ?, ?, ?) RETURNING id
+                """, Long.class, input.space(), title(input.title()), user.getName(), input.parent());
     }
 
     @GetMapping
