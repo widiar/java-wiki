@@ -24,7 +24,7 @@ Semua pengguna yang masuk dapat membuat, membaca, mengedit, memindahkan dan meng
 
 ## Batasan
 
-Jangan menyimpan perubahan dari pengetikan. Tempat sampah hanya untuk halaman terhapus. Aturan penghapusan induk, pengosongan tempat sampah dan hak pembuatan ruang kerja masih terbuka.
+Jangan menyimpan perubahan dari pengetikan. Tempat sampah hanya untuk halaman terhapus. Semua pengguna yang masuk boleh membuat ruang. Tolak penghapusan induk yang punya anak aktif. Pulihkan ke akar jika induk sudah dihapus. Semua pengguna yang masuk boleh menghapus permanen dari Tempat Sampah setelah mengetik judul tepat. Ikuti aturan aset pada modul storage.
 
 ## Struktur, gaya dan perintah target
 

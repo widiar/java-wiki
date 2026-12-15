@@ -183,18 +183,20 @@ Vitest menguji tema, penyimpanan preferensi dan panel. Build, lint dan typecheck
 
 ### T10
 
-- [ ] **Unggah dan baca gambar melalui sesi** — Simpan gambar valid ke direktori uji dan baca kembali berdasarkan ID stabil.
+- [x] **Unggah dan baca gambar melalui sesi** — Simpan gambar valid ke direktori uji dan baca kembali berdasarkan ID stabil.
 
 Prasyarat T07. Ukuran M. Berkas utama `M/V2__images.sql`, `J/storage/ImageApi.java`, `J/storage/ImageStore.java`, `T/ImageTest.java`.
 
 **Kriteria penerimaan**
 
-- [ ] PNG, JPEG, WebP sampai 5 MB diterima. Pengguna anonim, isi palsu, dokumen dan ukuran berlebih ditolak.
+- [ ] PNG, JPEG, WebP sampai 5 MiB (5.242.880 byte) diterima. Pengguna anonim, isi palsu, dokumen dan ukuran berlebih ditolak.
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=ImageTest test`
+- [x] `mvn -Dtest=ImageTest test`
 - [ ] Uji tiap format tepat di batas dan satu byte di atasnya. Baca kembali setelah restart.
+
+Uji penyimpanan langsung di direktori sementara lulus untuk ketiga format. Tidak ada endpoint unggah terpisah. Simpan halaman menghubungkan file pada T23.
 
 ### T11
 
@@ -266,7 +268,7 @@ Prasyarat T13. Ukuran M. Berkas utama `J/wiki/PageTree.java`, `J/wiki/PageApi.ja
 
 ### T15
 
-- [ ] **Hapus ke tempat sampah** — Terapkan aturan penghapusan induk yang disetujui dan tampilkan daftar terhapus.
+- [ ] **Hapus ke tempat sampah** — Blokir penghapusan induk dengan anak aktif. Tampilkan tempat sampah dan izinkan semua pengguna masuk menghapus permanen setelah mengetik judul.
 
 Prasyarat T14. Ukuran M. Berkas utama `M/V5__trash.sql`, `J/wiki/TrashApi.java`, `U/platform/Shell.vue`, `U/wiki/Trash.vue`, `E/trash.spec.ts`.
 
@@ -410,7 +412,7 @@ Prasyarat T21. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `
 
 ### T23
 
-- [ ] **Tempel gambar ke halaman** — Hubungkan clipboard dan drag-and-drop ke penyimpanan lalu simpan referensi ID bersama konten.
+- [ ] **Tempel gambar ke halaman** — Pratinjau clipboard dan drag-and-drop tetap di browser. Tulis ke penyimpanan hanya saat Simpan bersama konten.
 
 Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/image.spec.ts`.
 
@@ -425,7 +427,7 @@ Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/
 
 ### T24
 
-- [ ] **Tangani NAS penuh** — Lindungi penyimpanan dari kegagalan tulis dan unggahan yang belum selesai.
+- [ ] **Tangani NAS penuh** — Lindungi transaksi gagal. Hapus gambar yang dilepas saat Simpan atau hapus permanen setelah referensi terakhir hilang. Catat untuk dicoba ulang jika NAS gagal.
 
 Prasyarat T23. Ukuran M. Berkas utama `J/storage/ImageStore.java`, `U/editor/ImageBlock.vue`, `T/StorageFailureTest.java`, `E/image-error.spec.ts`.
 

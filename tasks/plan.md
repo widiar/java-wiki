@@ -102,15 +102,13 @@ Pada setiap review, periksa perubahan dan jalur gagal, perbarui panduan terkait,
 3. Pengguna menjalankan `mvn spring-boot:run -Dspring-boot.run.profiles=local` dan `npm --prefix frontend run dev` pada dua terminal, atau `java -jar target/dms.jar --spring.profiles.active=local` untuk paket tunggal. Jalankan hanya satu mode pada satu waktu. Untuk uji browser gunakan `npm --prefix frontend run test:e2e` dengan URL lokal uji yang sesuai.
 4. Bukti akhir harus mencakup login dua akun, konflik tanpa riwayat, unggah dan kegagalan tulis, Teams, draw.io tanpa koneksi keluar, pemulihan isi terakhir dan restart lokal. Jangan tandai lulus berdasarkan build saja.
 
-## Risiko dan keputusan terbuka
+## Risiko dan keputusan terkini
 
 | Sebelum | Risiko atau keputusan | Tindakan |
 |---|---|---|
 | T03 dan T26 | Distribusi lokal draw.io belum terbukti | Ikuti [syarat A2](../spec/SPEC-diagram.md). Jika gagal, dokumentasikan dan minta keputusan. Jangan beralih otomatis ke layanan luar. Jalur wiki tetap dapat direncanakan secara terpisah. |
-| T04 | Database dan skema uji belum ditentukan | Konfirmasi versi PostgreSQL dan skema terisolasi. Pengguna mengatur koneksi lokal di luar repo. |
-| T10 | Direktori gambar lokal dan definisi ukuran maksimum | Konfirmasi direktori uji dan nilai byte untuk 5 MB agar uji batas konsisten. |
-| T11 | Siapa yang boleh membuat ruang kerja? | Minta keputusan sebelum menerapkan hak buat ruang. Hak halaman sudah disepakati. |
-| T15–T16 | Induk yang masih memiliki anak atau tujuan pulih yang sudah hilang | Sepakati aturan dengan pengguna, termasuk apakah tempat sampah dapat dikosongkan. Hindari penghapusan permanen tanpa persetujuan. |
-| T24 | Unggahan batal atau tidak dirujuk | Catat dampak ruang disk dan minta kebijakan sebelum menerapkan pembersihan. |
-
-Persetujuan rencana berlaku untuk urutan kerja lokal. Keputusan terbuka tidak dianggap terjawab oleh persetujuan tersebut.
+| T04 | Database uji | PostgreSQL 19 pada postgres-stagging-db, 5433, wiki-dms/public. Pengguna menjalankan integrasi. |
+| T10 | Penyimpanan | /mnt/data/ai/dms-data/images, 5.242.880 byte. Tulis hanya saat Simpan. |
+| T11 | Ruang | Semua pengguna yang masuk bisa membuat ruang. |
+| T15–T16 | Hapus | Blokir induk beranak aktif, pulihkan ke akar bila induk terhapus. Hapus permanen dari tempat sampah sesudah mengetik judul oleh pengguna yang masuk. |
+| T24 | File dilepas | Hapus setelah Simpan atau hapus permanen bila referensi terakhir hilang termasuk tempat sampah. Catat kegagalan untuk dicoba ulang. |

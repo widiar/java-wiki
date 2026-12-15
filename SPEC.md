@@ -13,7 +13,7 @@ Sepuluh anggota tim internal dapat menulis, membaca, dan memulihkan dokumentasi 
 - **Simpan** mengganti isi halaman saat ini tanpa menyimpan riwayat edit. **Hapus** memindahkan halaman ke **Tempat Sampah**. **Pulihkan** mengembalikan halaman dengan isi terakhir yang disimpan sebelum dihapus.
 - UI DMS berbahasa Indonesia. Tema terang dan gelap memakai aksen biru pastel. Gunakan kontras yang cukup untuk teks, fokus, dan tombol.
 - Tombol **Simpan** manual. Tanpa penyimpanan otomatis atau tahap publikasi. Tampilkan perubahan yang belum disimpan dan peringatan sebelum meninggalkan editor.
-- Screenshot dan gambar disimpan di PVC NAS 10 GB. Terima PNG, JPEG dan WebP maksimal 5 MB per gambar. Dokumen Teams disisipkan sebagai tautan. Tidak ada unggah dokumen ke NAS atau Microsoft 365.
+- Screenshot dan gambar disimpan di PVC NAS 10 GB. Terima PNG, JPEG dan WebP maksimal 5 MiB (5.242.880 byte) per gambar. Dokumen Teams disisipkan sebagai tautan. Tidak ada unggah dokumen ke NAS atau Microsoft 365.
 - [Peta kapabilitas](spec/capability-map.md) mengindeks kontrak dan kriteria uji tiap modul. Ketentuan umum di sini berlaku untuk semua modul.
 
 ## Arsitektur dan teknologi
@@ -82,9 +82,9 @@ Gunakan JUnit dan Spring Boot Test dengan PostgreSQL uji untuk transaksi dan oto
 
 Pencarian global, favorit, peran bertingkat, SSO, kolaborasi real-time, tool native pertama, audit terpisah, sinkronisasi Wiki.js, Graph API dan Power Automate ditunda agar alur dokumentasi inti dapat diuji lebih dulu. Menu untuk fitur yang belum tersedia tidak ditampilkan.
 
-## Hal yang masih terbuka
+## Keputusan tambahan dan verifikasi lingkungan
 
-- Tentukan hak pembuatan ruang kerja, perilaku saat menghapus halaman induk yang memiliki anak, dan kebijakan pengosongan tempat sampah.
-- Tentukan kebijakan pembersihan gambar tanpa referensi dan unggahan yang dibatalkan.
+- Semua akun boleh membuat ruang. Blokir penghapusan induk dengan anak aktif. Pulihkan ke akar bila induk dihapus. Hapus permanen hanya dari tempat sampah dengan mengetik judul, tersedia untuk semua pengguna yang masuk.
+- Gambar baru tetap di browser sampai Simpan. Saat menyimpan atau menghapus permanen, hapus file yang dilepas jika tidak dirujuk halaman aktif maupun terhapus lain. Catat kegagalan untuk dicoba ulang. Dokumen Teams tidak terpengaruh.
 - Konfirmasi versi PostgreSQL, skema khusus DMS, mount PVC, dan lingkungan uji sebelum integrasi. Jangan sertakan kredensial dalam dokumen.
 - Validasi distribusi draw.io lokal sesuai [kriteria A2](spec/SPEC-diagram.md) sebelum menyatakan siap produksi.
