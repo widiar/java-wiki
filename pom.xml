@@ -73,6 +73,11 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <dms.jar>${project.build.directory}/${project.build.finalName}.jar</dms.jar>
+                    </systemPropertyVariables>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>
@@ -88,4 +93,44 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>diagram-evaluation</id>
+            <activation>
+                <property><name>drawio.war</name></property>
+            </activation>
+            <build>
+                <directory>${project.basedir}/target/diagram-evaluation</directory>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.2.0</version>
+                        <executions>
+                            <execution>
+                                <id>prepare-drawio-evaluation</id>
+                                <phase>process-resources</phase>
+                                <goals><goal>run</goal></goals>
+                                <configuration>
+                                    <target>
+                                        <checksum file="${drawio.war}" algorithm="SHA-256"
+                                                  property="cc6328e611ed6c5ccb9d8573ddbe07c5c3f0b4f6a37dde02eb01ff81e121ef98"
+                                                  verifyproperty="drawio.valid"/>
+                                        <fail message="Expected the official draw.io v32.8.8 WAR">
+                                            <condition><not><istrue value="${drawio.valid}"/></not></condition>
+                                        </fail>
+                                        <unzip src="${drawio.war}" dest="${project.build.outputDirectory}/static/drawio">
+                                            <patternset includes="index.html,js/**,styles/**,resources/**,images/**,img/**,shapes/**,stencils/**,templates/**,mxgraph/**,math4/**,favicon.ico"/>
+                                        </unzip>
+                                        <copy file="src/test/resources/diagram.html"
+                                              todir="${project.build.outputDirectory}/static"/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

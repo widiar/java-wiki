@@ -41,17 +41,18 @@ Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `F/package.json`, `F/package-lo
 
 ### T03
 
-- [ ] **Uji kelayakan draw.io lokal** — Uji kandidat distribusi pada halaman khusus pengujian di JAR tanpa menyertakannya dalam rilis.
+- [x] **Siapkan uji kelayakan draw.io lokal** — Uji kandidat distribusi pada halaman khusus pengujian di JAR tanpa menyertakannya dalam rilis.
 
 Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.html`, `docs/drawio.md`, `T/DiagramBundleTest.java`.
 
 **Kriteria penerimaan**
 
-- [ ] Catat tag, checksum, lisensi, aset dan bukti buat → ekspor PNG → buka XML tanpa internet. Tandai kendala distribusi secara eksplisit.
+- [x] Catat tag, checksum, lisensi, aset dan batas distribusi dalam [catatan evaluasi](../docs/drawio.md).
+- [ ] Catat bukti buat → ekspor PNG → buka XML tanpa internet dari browser pengguna sebelum T26.
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=DiagramBundleTest test`
+- [x] `mvn -B clean verify` dan build evaluasi dengan `-Ddrawio.war` lulus, termasuk DiagramBundleTest dan FrontendJarIT.
 - [ ] Gunakan profil browser bersih, blokir semua origin lain, periksa font, bahasa dan permintaan jaringan.
 
 ### Review 1 setelah T01–T03

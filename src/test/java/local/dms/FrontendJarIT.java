@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,7 +14,11 @@ class FrontendJarIT {
     @Test
     void jarContainsIndonesianPageAndItsLocalAssets() throws Exception {
         String root = "BOOT-INF/classes/static";
-        try (var jar = new JarFile("target/dms.jar")) {
+        try (var jar = new JarFile(System.getProperty("dms.jar"))) {
+            boolean evaluation = System.getProperty("drawio.war") != null;
+            var editor = jar.stream().anyMatch(entry -> entry.getName().startsWith(root + "/drawio/"));
+            assertEquals(evaluation, editor);
+            assertEquals(evaluation, jar.getJarEntry(root + "/diagram.html") != null);
             var index = jar.getJarEntry(root + "/index.html");
             assertNotNull(index, "Missing frontend entry point");
             String html = new String(jar.getInputStream(index).readAllBytes(), StandardCharsets.UTF_8);
