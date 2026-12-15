@@ -15,6 +15,17 @@ async function load() {
 }
 onMounted(load)
 
+const emit = defineEmits<{ restored: [id: number] }>()
+
+async function restore(id: number) {
+  busy.value = true
+  try {
+    await api('trash/' + id + '/restore', 'POST')
+    emit('restored', id)
+  } catch (e) { error.value = message(e) }
+  finally { busy.value = false }
+}
+
 async function purge(item: Removed) {
   if (busy.value || title.value !== item.title) return
   busy.value = true
@@ -34,6 +45,7 @@ async function purge(item: Removed) {
   <section v-for="item in removed" :key="item.id">
     <h2>{{ item.title }}</h2>
     <small>{{ item.space }}</small>
+    <button :disabled="busy" @click="restore(item.id)">Pulihkan</button>
     <button @click="confirming = item.id; title = ''">Hapus permanen</button>
     <form v-if="confirming === item.id" @submit.prevent="purge(item)">
       <p>Halaman dan gambar yang tidak dipakai lagi akan hilang selamanya. Ketik judul persis untuk melanjutkan.</p>

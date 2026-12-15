@@ -50,4 +50,19 @@ class TrashApi {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
     }
+
+    @Transactional
+    @PostMapping("/api/trash/{id}/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void restore(@PathVariable long id) {
+        PageTree.lockPageSpace(db, id);
+        if (db.update("""
+                UPDATE public.dms_page p SET deleted_at = NULL, modified = clock_timestamp(),
+                    parent_id = (SELECT id FROM public.dms_page parent
+                                 WHERE parent.id = p.parent_id AND parent.deleted_at IS NULL)
+                WHERE p.id = ? AND p.deleted_at IS NOT NULL
+                """, id) != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+    }
 }

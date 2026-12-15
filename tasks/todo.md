@@ -301,7 +301,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T16
 
-- [ ] **Pulihkan halaman** — Aktifkan kembali halaman yang sama sesuai aturan tujuan pemulihan.
+- [x] **Pulihkan halaman** — Aktifkan kembali halaman yang sama sesuai aturan tujuan pemulihan.
 
 Prasyarat T15. Ukuran M. Berkas utama `J/wiki/TrashApi.java`, `U/wiki/Trash.vue`, `E/restore.spec.ts`.
 
@@ -313,6 +313,8 @@ Prasyarat T15. Ukuran M. Berkas utama `J/wiki/TrashApi.java`, `U/wiki/Trash.vue`
 
 - [ ] `npm --prefix frontend run test:e2e -- restore.spec.ts`
 - [ ] Pulihkan sekali lalu ulangi permintaan. Periksa pohon dan tempat sampah.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T17
 

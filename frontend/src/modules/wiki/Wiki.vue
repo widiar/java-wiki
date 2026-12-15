@@ -22,6 +22,10 @@ const destination = ref<number | null>(null)
 const trash = ref(false)
 let request = 0
 
+function selectPage(id: number) {
+  location.hash = 'page-' + id
+}
+
 async function remove() {
   if (!current.value || !window.confirm('Pindahkan halaman ke Tempat Sampah?')) return
   try {
@@ -99,7 +103,7 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
     </template>
     <slot />
     <p v-if="error" role="alert">{{ error }}</p>
-    <Trash v-if="trash" />
+    <Trash v-if="trash" @restored="selectPage" />
     <template v-else-if="current">
       <button @click="remove">Hapus</button>
       <button v-if="!moving" @click="moving = true; destination = null">Pindahkan</button>
