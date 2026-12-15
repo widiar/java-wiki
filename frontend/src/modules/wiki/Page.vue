@@ -1,19 +1,32 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import { api, message } from './api'
 
 export type WikiPage = { id: number; title: string; content: string; author: string; modified: string }
 const props = defineProps<{ page: WikiPage }>()
-const emit = defineEmits<{ saved: [page: WikiPage] }>()
+const emit = defineEmits<{ saved: [page: WikiPage]; dirty: [value: boolean] }>()
+const busy = ref(false)
+const dirty = ref(false)
+function warn(event: BeforeUnloadEvent) {
+  if (dirty.value) {
+    event.preventDefault()
+    event.returnValue = true
+  }
+}
+watch(dirty, value => emit('dirty', value))
+onMounted(() => window.addEventListener('beforeunload', warn))
+onUnmounted(() => window.removeEventListener('beforeunload', warn))
 const editing = ref(false)
 const title = ref(props.page.title)
+watch(title, () => { dirty.value = true })
 const error = ref('')
 const editor = useEditor({
   extensions: [StarterKit],
   content: JSON.parse(props.page.content),
   editable: false,
+  onUpdate: () => { dirty.value = true },
   enableContentCheck: true,
   onContentError: () => { error.value = 'Isi halaman tidak dikenali. Penyuntingan diblokir.' },
 })
@@ -24,27 +37,35 @@ function edit() {
 }
 
 async function save() {
-  if (!editor.value) return
+  if (!editor.value || busy.value) return
+  busy.value = true
+  error.value = ''
+  editor.value.setEditable(false, false)
   try {
     const saved = await api<WikiPage>('pages/' + props.page.id, 'PUT', {
       title: title.value, content: editor.value.getJSON(),
     })
     editing.value = false
+    dirty.value = false
     editor.value.setEditable(false, false)
     emit('saved', saved)
-  } catch (e) { error.value = message(e) }
+  } catch (e) {
+    error.value = message(e)
+    editor.value?.setEditable(true, false)
+  } finally { busy.value = false }
 }
 </script>
 
 <template>
   <article>
     <div class="page-actions">
+      <span v-if="dirty" role="status">{{ busy ? "Menyimpan…" : "Belum disimpan" }}</span>
       <small>Oleh {{ page.author }}</small>
       <button v-if="!editing" :disabled="!!error" @click="edit">Sunting</button>
-      <button v-else data-save :disabled="!title.trim()" @click="save">Simpan</button>
+      <button v-else data-save :disabled="busy || !title.trim()" @click="save">Simpan</button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
-    <input v-if="editing" v-model="title" class="page-title" aria-label="Judul" maxlength="240" />
+    <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Judul" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
     <EditorContent :editor="editor" />
   </article>

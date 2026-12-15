@@ -5,6 +5,7 @@ import Login from './modules/identity/Login.vue'
 import { currentUser, submit } from './modules/identity/session'
 
 const user = ref<string | null>()
+const dirty = ref(false)
 const failed = ref(false)
 
 async function refresh() {
@@ -22,6 +23,7 @@ async function logout() {
   try {
     const result = await submit('/api/logout')
     if (!result.ok) throw new Error()
+    dirty.value = false
     user.value = null
   } catch {
     logoutError.value = true
@@ -29,7 +31,7 @@ async function logout() {
 }
 
 function checkTab() {
-  if (user.value && document.visibilityState === 'visible') refresh()
+  if (!dirty.value && user.value && document.visibilityState === 'visible') refresh()
 }
 
 onMounted(() => {
@@ -43,7 +45,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange', checkTab))
   <main v-if="failed" role="alert">Server tidak dapat dijangkau. <button @click="refresh">Coba lagi</button></main>
   <main v-else-if="user === undefined" role="status">Memeriksa sesi…</main>
   <Login v-else-if="user === null" @authenticated="refresh" />
-  <Wiki v-else :username="user" @logout="logout">
+  <Wiki v-else :username="user" @dirty="dirty = $event" @logout="logout">
     <p v-if="logoutError" role="alert">Gagal keluar. Coba lagi.</p>
   </Wiki>
 </template>

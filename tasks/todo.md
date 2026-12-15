@@ -335,7 +335,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T18
 
-- [ ] **Pertahankan draf belum tersimpan** — Tambahkan indikator perubahan, peringatan navigasi dan penanganan gagal simpan.
+- [x] **Pertahankan draf belum tersimpan** — Tambahkan indikator perubahan, peringatan navigasi dan penanganan gagal simpan.
 
 Prasyarat T17. Ukuran M. Berkas utama `U/wiki/Page.vue`, `U/editor/SaveBar.vue`, `E/draft.spec.ts`.
 
@@ -347,6 +347,8 @@ Prasyarat T17. Ukuran M. Berkas utama `U/wiki/Page.vue`, `U/editor/SaveBar.vue`,
 
 - [ ] `npm --prefix frontend run test:e2e -- draft.spec.ts`
 - [ ] Batalkan navigasi, putuskan respons uji lalu coba lagi.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 6 setelah T16–T18
 

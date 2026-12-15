@@ -9,7 +9,7 @@ import { branch, destinations, type Item } from './tree'
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
-defineEmits<{ logout: [] }>()
+const emit = defineEmits<{ logout: []; dirty: [value: boolean] }>()
 const parent = ref<number | null>(null)
 type Document = { id: number; title: string; content: string; author: string; modified: string }
 const pages = ref<Item[]>([])
@@ -20,9 +20,32 @@ const title = ref('')
 const moving = ref(false)
 const destination = ref<number | null>(null)
 const trash = ref(false)
+const dirty = ref(false)
 let request = 0
+let activeHash = location.hash
+
+function markDirty(value: boolean) {
+  dirty.value = value
+  emit('dirty', value)
+}
+
+function leave() {
+  return !dirty.value || window.confirm('Tinggalkan perubahan yang belum disimpan?')
+}
+
+function navigate() {
+  if (!leave()) {
+    history.replaceState(null, '', location.pathname + location.search + activeHash)
+    return
+  }
+  activeHash = location.hash
+  markDirty(false)
+  current.value = undefined
+  load()
+}
 
 function saved(page: Document) {
+  markDirty(false)
   current.value = page
   const entry = pages.value.find(item => item.id === page.id)
   if (entry) entry.title = page.title
@@ -79,13 +102,13 @@ async function create(space: number) {
 
 onMounted(() => {
   load()
-  window.addEventListener('hashchange', load)
+  window.addEventListener('hashchange', navigate)
 })
-onUnmounted(() => window.removeEventListener('hashchange', load))
+onUnmounted(() => window.removeEventListener('hashchange', navigate))
 </script>
 
 <template>
-  <Shell :username="username" @logout="$emit('logout')">
+  <Shell :username="username" @logout="leave() && emit('logout')">
     <template #sidebar>
       <Spaces v-slot="{ space }">
         <Tree :pages="pages.filter(p => p.space === space.id)" :parent="null" :active="current?.id" />
@@ -111,17 +134,17 @@ onUnmounted(() => window.removeEventListener('hashchange', load))
     <p v-if="error" role="alert">{{ error }}</p>
     <Trash v-if="trash" @restored="selectPage" />
     <template v-else-if="current">
-      <button @click="remove">Hapus</button>
-      <button v-if="!moving" @click="moving = true; destination = null">Pindahkan</button>
+      <button :disabled="dirty" @click="remove">Hapus</button>
+      <button v-if="!moving" :disabled="dirty" @click="moving = true; destination = null">Pindahkan</button>
       <form v-else @submit.prevent="move">
         <select v-model="destination" aria-label="Tujuan">
           <option :value="null">Akar ruang</option>
           <option v-for="p in destinations(pages, current.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
         </select>
-        <button type="submit">Pindah ke sini</button>
+        <button :disabled="dirty" type="submit">Pindah ke sini</button>
         <button type="button" @click="moving = false">Batal</button>
       </form>
-      <Page :key="current.id" :page="current" @saved="saved" />
+      <Page :key="current.id + current.modified" @dirty="markDirty" :page="current" @saved="saved" />
     </template>
     <template v-else>
       <h1>Selamat datang, {{ username }}</h1>

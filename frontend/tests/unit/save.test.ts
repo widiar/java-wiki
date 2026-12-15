@@ -19,3 +19,22 @@ it('hanya mengirim perubahan saat menekan Simpan', async () => {
   expect(view.emitted('saved')?.[0]).toEqual([{ ...page, title: 'Baru' }])
   view.unmount()
 })
+
+it('mencegah klik ganda dan mempertahankan draf ketika gagal', async () => {
+  vi.clearAllMocks()
+  let fail!: () => void
+  vi.mocked(api).mockReturnValueOnce(new Promise((_, reject) => { fail = () => reject(new Error('gagal')) }))
+  const view = mount(Page, { props: { page } })
+  await flushPromises()
+  await view.get('button').trigger('click')
+  await view.get('input').setValue('Draf')
+  await view.get('[data-save]').trigger('click')
+  await view.get('[data-save]').trigger('click')
+  expect(api).toHaveBeenCalledOnce()
+  fail()
+  await flushPromises()
+  expect(view.text()).toContain('Belum disimpan')
+  expect(view.get<HTMLInputElement>('input').element.value).toBe('Draf')
+  expect(view.emitted('saved')).toBeUndefined()
+  view.unmount()
+})
