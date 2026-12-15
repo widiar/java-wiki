@@ -453,7 +453,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T24
 
-- [ ] **Tangani NAS penuh** — Lindungi transaksi gagal. Hapus gambar yang dilepas saat Simpan atau hapus permanen setelah referensi terakhir hilang. Catat untuk dicoba ulang jika NAS gagal.
+- [x] **Tangani NAS penuh** — Lindungi transaksi gagal. Hapus gambar yang dilepas saat Simpan atau hapus permanen setelah referensi terakhir hilang. Catat untuk dicoba ulang jika NAS gagal.
 
 Prasyarat T23. Ukuran M. Berkas utama `J/storage/ImageStore.java`, `U/editor/ImageBlock.vue`, `T/StorageFailureTest.java`, `E/image-error.spec.ts`.
 
@@ -465,6 +465,8 @@ Prasyarat T23. Ukuran M. Berkas utama `J/storage/ImageStore.java`, `U/editor/Ima
 
 - [ ] `mvn -Dtest=StorageFailureTest test`
 - [ ] Gunakan simulasi gagal tulis pada penyimpanan uji dan batalkan unggahan. Jangan memenuhi NAS asli.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 8 setelah T22–T24
 

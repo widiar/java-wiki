@@ -18,6 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -36,10 +38,26 @@ public class ImageStore {
         var image = new Image(UUID.randomUUID(), detect(data));
         Files.createDirectories(directory);
         Path file = directory.resolve(image.id().toString());
-        Files.write(file, data, StandardOpenOption.CREATE_NEW);
+        Files.createFile(file);
         try {
+            Files.write(file, data, StandardOpenOption.WRITE);
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCompletion(int status) {
+                        if (status == STATUS_ROLLED_BACK) {
+                            try {
+                                Files.deleteIfExists(file);
+                            } catch (IOException failure) {
+                                org.slf4j.LoggerFactory.getLogger(ImageStore.class)
+                                        .error("Gagal membersihkan gambar setelah rollback {}", image.id(), failure);
+                            }
+                        }
+                    }
+                });
+            }
             db.update("INSERT INTO public.dms_image (id, media_type) VALUES (?, ?)", image.id(), image.type());
-        } catch (RuntimeException failure) {
+        } catch (IOException | RuntimeException failure) {
             Files.deleteIfExists(file);
             throw failure;
         }
