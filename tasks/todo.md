@@ -1,6 +1,6 @@
 # DMS V1 — Daftar tugas lokal
 
-[Rencana dan pembagian tanggung jawab](plan.md). Semua kotak masih terbuka. Tugas mencakup pengujian positif dan gagal. Ukuran S berarti 1–2 berkas, M berarti 3–5 berkas utama. Pecah lagi jika cakupan membesar.
+[Rencana dan pembagian tanggung jawab](plan.md). Tugas mencakup pengujian positif dan gagal. Ukuran S berarti 1–2 berkas, M berarti 3–5 berkas utama. Pecah lagi jika cakupan membesar.
 
 **Lokasi usulan** J = src/main/java/&lt;paket-dasar&gt;, T = src/test/java/&lt;paket-dasar&gt;, R = src/main/resources, M = R/db/migration, F = frontend, U = F/src/modules, E = F/tests/e2e.
 
@@ -10,7 +10,7 @@
 
 ### T01
 
-- [ ] **Jalankan Spring Boot dari JAR** — Bangun JAR Java 25 dengan Maven dan satu endpoint pemeriksaan lokal.
+- [x] **Implementasi JAR Spring Boot** — Java 25 dan endpoint pemeriksaan lokal siap. Verifikasi runtime oleh pengguna masih terbuka.
 
 Prasyarat tidak ada. Ukuran M. Berkas utama `pom.xml`, `J/DmsApplication.java`, `T/BootTest.java`.
 
@@ -20,8 +20,8 @@ Prasyarat tidak ada. Ukuran M. Berkas utama `pom.xml`, `J/DmsApplication.java`, 
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=BootTest test`
-- [ ] Jalankan java -jar target/dms.jar --spring.profiles.active=local lalu cek respons lokal.
+- [x] `mvn -Dtest=BootTest test` dan `mvn -B clean verify` lulus. Dua tes MockMvc memeriksa GET (200) dan POST (405) tanpa membuka port.
+- [ ] Pengguna menjalankan `java -jar target/dms.jar --spring.profiles.active=local` lalu `curl -i http://localhost:8080/api/health`. Harapkan HTTP 200 dan `{"status":"UP"}`.
 
 ### T02
 
