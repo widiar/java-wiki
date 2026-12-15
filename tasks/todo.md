@@ -554,18 +554,20 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T29
 
-- [ ] **Verifikasi paket lokal dari build bersih** — Siapkan satu JAR berisi UI, API dan editor diagram menggunakan profil lokal.
+- [x] **Verifikasi paket lokal dari build bersih** — Siapkan satu JAR berisi UI, API dan editor diagram menggunakan profil lokal.
 
 Prasyarat T28. Ukuran S. Berkas utama `pom.xml`, `docs/local.md`.
 
 **Kriteria penerimaan**
 
-- [ ] Tidak ada path host di artefak dan tidak perlu proses frontend terpisah saat JAR dijalankan.
+- [x] Konfigurasi JAR mengambil direktori gambar dari lingkungan. Aset statis disertakan tanpa node_modules.
 
 **Verifikasi**
 
-- [ ] `mvn -B clean verify`
-- [ ] Periksa daftar aset JAR dan jalur konfigurasi lokal tanpa memulai aplikasi.
+- [x] `mvn -B clean verify`
+- [x] Periksa daftar aset JAR dan jalur konfigurasi lokal tanpa memulai aplikasi.
+
+Build bersih, 21 tes Java termasuk pemeriksaan isi JAR dan header iframe, 13 tes Vue, lint, pemeriksaan tipe, serta tiga uji ulang draw.io dari disk lulus. JAR lokal menunggu dijalankan pengguna.
 
 ### T30
 

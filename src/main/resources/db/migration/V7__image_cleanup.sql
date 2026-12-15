@@ -13,7 +13,7 @@ BEGIN
         INSERT INTO public.dms_image_cleanup(image_id) VALUES (OLD.image_id);
     END IF;
     RETURN NULL;
-END
+END;
 $$;
 
 CREATE CONSTRAINT TRIGGER dms_release_image_after_unlink

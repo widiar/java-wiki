@@ -39,6 +39,12 @@ class SecurityConfig {
         return http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/assets/**", "/api/health", "/api/csrf").permitAll()
                         .anyRequest().authenticated())
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.disable())
+                        .addHeaderWriter((request, response) -> {
+                            boolean diagram = request.getRequestURI().equals(request.getContextPath() + "/drawio/index.html");
+                            response.setHeader("X-Frame-Options", diagram ? "SAMEORIGIN" : "DENY");
+                        }))
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint((req, res, ex) -> res.setStatus(401)))
                 .formLogin(form -> form.loginProcessingUrl("/api/login")

@@ -6,6 +6,7 @@ Di terminal Bash lokal, isi variabel untuk sesi ini saja.
 
 ```bash
 export DMS_DB_HOST=100.122.215.73
+export DMS_IMAGE_DIR=/mnt/data/ai/dms-data/images
 read -rp 'Pengguna PostgreSQL: ' DMS_DB_USER
 read -rsp 'Kata sandi PostgreSQL: ' DMS_DB_PASSWORD
 echo
