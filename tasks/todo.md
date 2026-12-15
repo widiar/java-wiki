@@ -217,7 +217,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T12
 
-- [ ] **Buat dan buka halaman** — Tambahkan halaman berjudul dengan dokumen kosong, ID stabil dan URL langsung.
+- [x] **Buat dan buka halaman** — Tambahkan halaman berjudul dengan dokumen kosong, ID stabil dan URL langsung.
 
 Prasyarat T11. Ukuran M. Berkas utama `M/V4__pages.sql`, `J/wiki/PageApi.java`, `U/wiki/Page.vue`, `U/wiki/Spaces.vue`, `E/page.spec.ts`.
 
@@ -229,6 +229,8 @@ Prasyarat T11. Ukuran M. Berkas utama `M/V4__pages.sql`, `J/wiki/PageApi.java`, 
 
 - [ ] `npm --prefix frontend run test:e2e -- page.spec.ts`
 - [ ] Uji judul kosong, URL setelah refresh dan akses tanpa sesi.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 4 setelah T10–T12
 
