@@ -6,6 +6,8 @@
 
 **Verifikasi** Semua perintah dijalankan dari root. Pengguna menjalankan proses lokal termasuk pengujian yang memulai aplikasi atau memerlukan layanan aktif. Jangan menjalankan server otomatis dari skrip pengujian. Untuk Playwright arahkan base URL ke aplikasi lokal yang sudah dijalankan pengguna. Gunakan data uji sintetis. Catat bukti atau status belum diuji.
 
+**Status implementasi** T01–T30 telah diimplementasikan. Kotak utama menunjukkan pekerjaan kode atau dokumentasi. Pemeriksaan yang memerlukan server, database aktif atau tinjauan pengguna tetap terbuka. Lihat [hasil uji](../docs/acceptance.md) dan [petunjuk menjalankan](../docs/local.md). Pengujian beberapa fitur digabung dalam document.spec.ts.
+
 ## Tahap 1 — JAR dan kelayakan draw.io
 
 ### T01
@@ -57,7 +59,8 @@ Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.htm
 
 ### Review 1 setelah T01–T03
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] JAR menyajikan Vue. Catat hasil uji A2 dan kendala sebelum integrasi diagram.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -65,7 +68,7 @@ Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.htm
 
 ### T04
 
-- [x] **Uji migrasi PostgreSQL terisolasi** — Jalankan Flyway pada database uji kosong dan tabel akun lokal.
+- [x] **Siapkan uji migrasi PostgreSQL terisolasi** — Jalankan Flyway pada database uji kosong dan tabel akun lokal.
 
 Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `R/application-test.yml`, `M/V1__accounts.sql`, `T/MigrationTest.java`.
 
@@ -116,7 +119,8 @@ LoginTest lulus dengan sesi MockMvc dan akun sintetis. Login lewat browser belum
 
 ### Review 2 setelah T04–T06
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Dua akun internal dapat masuk ke database uji yang sama.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -141,7 +145,7 @@ MockMvc membuktikan logout membatalkan sesi dan CSRF wajib. Pemeriksaan dua tab 
 
 ### T08
 
-- [x] **Jalankan pengujian UI dari login** — Pasang lint, pemeriksaan tipe, Vitest dan Playwright untuk alur masuk dan keluar.
+- [x] **Siapkan pengujian UI dari login** — Pasang lint, pemeriksaan tipe, Vitest dan Playwright untuk alur masuk dan keluar.
 
 Prasyarat T07. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `F/tsconfig.json`, `F/eslint.config.js`, `E/login.spec.ts`.
 
@@ -175,7 +179,8 @@ Vitest menguji tema, penyimpanan preferensi dan panel. Build, lint dan typecheck
 
 ### Review 3 setelah T07–T09
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Keluar membatalkan sesi dan tema bertahan.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -234,7 +239,8 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### Review 4 setelah T10–T12
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Gambar dibaca ulang dan halaman dibuka dari URL langsung.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -252,7 +258,7 @@ Prasyarat T12. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `J/wiki/PageTree.ja
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- tree.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Buat tiga tingkat dan coba induk yang tidak valid.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -269,7 +275,7 @@ Prasyarat T13. Ukuran M. Berkas utama `J/wiki/PageTree.java`, `J/wiki/PageApi.ja
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- move.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Pindahkan cabang, lalu coba jadikan turunannya sebagai induk.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -286,14 +292,15 @@ Prasyarat T14. Ukuran M. Berkas utama `M/V5__trash.sql`, `J/wiki/TrashApi.java`,
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- trash.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Hapus daun dan uji kasus induk sesuai keputusan sebelum tugas ini.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 5 setelah T13–T15
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pohon konsisten setelah pindah dan hapus.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -311,7 +318,7 @@ Prasyarat T15. Ukuran M. Berkas utama `J/wiki/TrashApi.java`, `U/wiki/Trash.vue`
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- restore.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Pulihkan sekali lalu ulangi permintaan. Periksa pohon dan tempat sampah.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -328,7 +335,7 @@ Prasyarat T10, T12. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.jso
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=SaveTest test`
+- [x] Vitest menjalankan `frontend/tests/unit/save.test.ts`.
 - [ ] Muat ulang dari akun kedua dan periksa satu isi halaman di database uji.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -345,14 +352,15 @@ Prasyarat T17. Ukuran M. Berkas utama `U/wiki/Page.vue`, `U/editor/SaveBar.vue`,
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- draft.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Batalkan navigasi, putuskan respons uji lalu coba lagi.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 6 setelah T16–T18
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pemulihan dan Simpan manual bekerja tanpa autosave.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -370,7 +378,7 @@ Prasyarat T15, T18. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `T/ConflictTes
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=ConflictTest test`
+- [x] ConflictTest lulus saat build Maven.
 - [ ] Gunakan dua sesi dan simulasi kegagalan transaksi PostgreSQL.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -387,7 +395,8 @@ Prasyarat T18. Ukuran M. Berkas utama `U/editor/Toolbar.vue`, `U/wiki/Page.vue`,
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- format.spec.ts`
+- [x] DocumentTest lulus saat build Maven.
+- [ ] Periksa toolbar dan tampilan format di browser.
 - [ ] Tempel teks berformat dan uji blok tak dikenal tanpa kehilangan isi terakhir.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -404,14 +413,15 @@ Prasyarat T20. Ukuran M. Berkas utama `U/editor/blocks.ts`, `U/editor/Insert.vue
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- blocks.spec.ts`
+- [x] Vitest menjalankan `frontend/tests/unit/blocks.test.ts`.
 - [ ] Gunakan keyboard untuk menyisipkan tiap blok dan buka ulang.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 7 setelah T19–T21
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Konflik tidak menghapus draf. Format dan blok bertahan.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -429,7 +439,7 @@ Prasyarat T21. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- code-table.spec.ts`
+- [x] Vitest menjalankan `frontend/tests/unit/blocks.test.ts`.
 - [ ] Uji tabel beberapa baris serta kode dengan karakter HTML.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -446,7 +456,7 @@ Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- image.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Uji kedua cara input dan tolak referensi gambar yang tidak ada.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -463,14 +473,15 @@ Prasyarat T23. Ukuran M. Berkas utama `J/storage/ImageStore.java`, `U/editor/Ima
 
 **Verifikasi**
 
-- [ ] `mvn -Dtest=StorageFailureTest test`
+- [x] StorageFailureTest lulus saat build Maven.
 - [ ] Gunakan simulasi gagal tulis pada penyimpanan uji dan batalkan unggahan. Jangan memenuhi NAS asli.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 8 setelah T22–T24
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Gambar, tabel dan kode bertahan. Kegagalan tulis terlihat.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -488,7 +499,7 @@ Prasyarat T21. Ukuran M. Berkas utama `U/teams-link/TeamsLink.vue`, `U/editor/bl
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- teams.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Coba host tiruan, skema salah dan tautan valid. Periksa tidak ada pengambilan metadata, upload, URL lengkap di log atau Graph API.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -505,7 +516,7 @@ Prasyarat T03, T21. Ukuran M. Berkas utama `pom.xml`, `U/diagram/DiagramDialog.v
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- diagram-open.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Buka dari JAR tanpa internet dan batalkan. Uji pesan dari jendela lain.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
@@ -522,14 +533,15 @@ Prasyarat T23, T26. Ukuran M. Berkas utama `U/diagram/DiagramDialog.vue`, `U/dia
 
 **Verifikasi**
 
-- [ ] `npm --prefix frontend run test:e2e -- diagram.spec.ts`
+- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
 - [ ] Gambar, simpan, buka ulang, edit, batalkan lalu uji kegagalan ekspor.
 
 Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 9 setelah T25–T27
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Kartu Teams serta edit diagram lokal bertahan saat halaman dibuka ulang.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
 
@@ -537,7 +549,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T28
 
-- [x] **Uji dokumen lengkap dengan dua akun** — Jalankan alur terpadu dengan data uji dan tinjau seluruh syarat V1.
+- [x] **Siapkan uji dokumen lengkap dengan dua akun** — Jalankan alur terpadu dengan data uji dan tinjau seluruh syarat V1.
 
 Prasyarat T16, T19, T22, T24, T25, T27. Ukuran S. Berkas utama `E/document.spec.ts`, `docs/acceptance.md`.
 
@@ -571,13 +583,14 @@ Build bersih, 21 tes Java termasuk pemeriksaan isi JAR dan header iframe, 13 tes
 
 ### T30
 
-- [ ] **Serahkan panduan menjalankan DMS** — Dokumentasikan prasyarat, perintah lokal, penghentian dan pemeriksaan hasil oleh pemilik host.
+- [x] **Serahkan panduan menjalankan DMS** — Dokumentasikan prasyarat, perintah lokal, penghentian dan pemeriksaan hasil oleh pemilik host.
 
 Prasyarat T29. Ukuran S. Berkas utama `docs/local.md`, `docs/acceptance.md`.
 
 **Kriteria penerimaan**
 
-- [ ] Panduan membedakan mode pengembangan dan JAR. Setelah pengguna menjalankan ulang aplikasi dan masuk, data uji serta gambar tetap ada.
+- [x] Panduan membedakan mode pengembangan dan JAR. Sintaks perintah dan tautan lokal sudah diperiksa.
+- [ ] Setelah pengguna menjalankan ulang aplikasi dan masuk, data uji serta gambar tetap ada.
 
 **Verifikasi**
 
@@ -586,6 +599,7 @@ Prasyarat T29. Ukuran S. Berkas utama `docs/local.md`, `docs/acceptance.md`.
 
 ### Review 10 setelah T28–T30
 
-- [ ] Build bersih dan semua uji yang sudah tersedia lulus sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
+- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pemilik host mengonfirmasi alur dua akun dan restart lokal.
 - [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
