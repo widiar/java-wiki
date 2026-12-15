@@ -36,6 +36,13 @@ export function draftFiles() {
       visit(page.content)
       return data
     },
+    diagram: Node.create({
+      name: 'diagram', group: 'block', atom: true, draggable: true,
+      addAttributes: () => ({ id: { default: null }, xml: { default: '' } }),
+      renderHTML: ({ node }) => ['figure', { class: 'diagram' },
+        ['img', { src: url(node.attrs.id), alt: 'Diagram draw.io' }],
+        ['figcaption', {}, 'Diagram draw.io']],
+    }),
     extension: Node.create({
       name: 'image', group: 'block', atom: true, draggable: true,
       addAttributes: () => ({ id: { default: null } }),

@@ -29,6 +29,13 @@ watch(title, () => { dirty.value = true })
 const error = ref('')
 const inserting = ref(false)
 const diagram = ref<{ xml: string; pos?: number }>()
+function saveDiagram(xml: string, file: File) {
+  const pos = diagram.value?.pos
+  const node = { type: 'diagram', attrs: { xml, id: images.add(file) } }
+  if (pos === undefined) editor.value?.commands.insertContent(node)
+  else editor.value?.commands.insertContentAt({ from: pos, to: pos + 1 }, node)
+  diagram.value = undefined
+}
 const teams = ref<{ url: string; label: string; pos?: number }>()
 function openTeams() {
   inserting.value = false
@@ -55,12 +62,16 @@ function insert(files?: FileList | null, pos?: number) {
   return true
 }
 const editor = useEditor({
-  extensions: [...extensions, images.extension, TeamsLink],
+  extensions: [...extensions, images.extension, images.diagram, TeamsLink],
   editorProps: {
     handlePaste: (_, event) => insert(event.clipboardData?.files),
     handleDrop: (view, event) => insert(event.dataTransfer?.files,
       view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos),
     handleClickOn(view, _, node, pos, event) {
+      if (view.editable && node.type.name === 'diagram') {
+        diagram.value = { xml: node.attrs.xml, pos }
+        return true
+      }
       if (view.editable && node.type.name === 'teamsLink') {
         event.preventDefault()
         teams.value = { url: node.attrs.url, label: node.attrs.label, pos }
@@ -139,7 +150,7 @@ async function save() {
       <button @click="diagram = { xml: '' }; inserting = false">Diagram</button>
       <button @click="inserting = false">Batal</button>
     </div>
-    <DiagramDialog v-if="diagram" :xml="diagram.xml" @cancel="diagram = undefined" />
+    <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <EditorContent :editor="editor" />
   </article>
@@ -163,4 +174,7 @@ async function save() {
 .tiptap pre :is(.hljs-string,.hljs-title) { color: #9ce5c8; }
 .tiptap pre :is(.hljs-number,.hljs-literal) { color: #ffc99c; }
 .tiptap img { max-width: 100%; height: auto; }
+.tiptap figure { margin: 1rem 0; text-align: center; }
+.tiptap figure img { background: white; }
+.tiptap[contenteditable=true] figure { cursor: pointer; border: 1px dashed var(--muted); }
 </style>

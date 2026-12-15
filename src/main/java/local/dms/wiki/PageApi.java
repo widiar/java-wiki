@@ -115,7 +115,7 @@ class PageApi {
     }
 
     private void resolveImages(JsonNode node, Map<String, MultipartFile> files, Map<String, UUID> refs) {
-        if ("image".equals(node.path("type").asString(""))) {
+        if (java.util.Set.of("image", "diagram").contains(node.path("type").asString(""))) {
             String key = node.path("attrs").path("id").asString("");
             UUID image = refs.computeIfAbsent(key, value -> {
                 if (value.startsWith("draft-")) {

@@ -45,3 +45,7 @@ java -jar target/diagram-evaluation/dms.jar --spring.profiles.active=local --ser
 | Bahasa, font dan permintaan jaringan saat runtime | Chromium headless memuat dia_id.txt dan menu Indonesia. 29 permintaan lokal, nol eksternal atau aset gagal. Tampilan font belum diperiksa visual |
 
 Uji terisolasi membaca hasil ekstraksi JAR evaluasi dari disk melalui intersepsi Playwright dengan service worker diblokir dan tanpa server. Simpan dipicu dengan Ctrl+S. Uji ini tidak menjalankan DMS atau memverifikasi integrasi sesi dan database.
+
+## Uji dialog Vue tanpa server
+
+Dari root setelah build, jalankan `node frontend/tests/offline/diagram.mjs` dengan Chromium Playwright yang sudah terpasang. Uji merender komponen dialog saja, melayani aset JAR dari disk dan mencegat jaringan. Verifikasi T27 menghasilkan PNG 2.434 byte dari dua bentuk, XML yang bisa dibuka kembali dan nol permintaan eksternal. Tombol Batal diuji setelah membuka kembali diagram.

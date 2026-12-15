@@ -512,7 +512,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T27
 
-- [ ] **Simpan dan edit diagram** — Terima XML dan pratinjau PNG lokal sebagai satu blok. Simpan keduanya bersama isi halaman.
+- [x] **Simpan dan edit diagram** — Terima XML dan pratinjau PNG lokal sebagai satu blok. Simpan keduanya bersama isi halaman.
 
 Prasyarat T23, T26. Ukuran M. Berkas utama `U/diagram/DiagramDialog.vue`, `U/diagram/DiagramBlock.vue`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/diagram.spec.ts`.
 
@@ -524,6 +524,8 @@ Prasyarat T23, T26. Ukuran M. Berkas utama `U/diagram/DiagramDialog.vue`, `U/dia
 
 - [ ] `npm --prefix frontend run test:e2e -- diagram.spec.ts`
 - [ ] Gambar, simpan, buka ulang, edit, batalkan lalu uji kegagalan ekspor.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### Review 9 setelah T25–T27
 
