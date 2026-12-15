@@ -21,3 +21,26 @@ java -jar target/dms.jar --spring.profiles.active=local
 ```
 
 Hentikan dengan Ctrl+C. Setelah selesai gunakan `unset DMS_DB_USER DMS_DB_PASSWORD`. Verifikasi offline konfigurasi dijalankan melalui MigrationTest. Hasilnya tidak membuktikan dukungan PostgreSQL 19 sampai MigrationProbe lulus.
+
+## Pengujian frontend
+
+Setelah build Maven, jalankan dari root.
+
+```bash
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run test:unit -- --run
+```
+
+Untuk uji browser, siapkan [akun uji](accounts.md) dan jalankan JAR pada port 8080. Di terminal kedua, pasang Chromium Playwright jika belum tersedia dan masukkan data sintetis lewat prompt. Playwright tidak memulai server.
+
+```bash
+cd frontend
+npx playwright install chromium
+read -rp 'Nama akun uji: ' DMS_TEST_USER
+read -rsp 'Kata sandi uji: ' DMS_TEST_PASSWORD
+echo
+export DMS_TEST_USER DMS_TEST_PASSWORD
+npm run test:e2e
+unset DMS_TEST_USER DMS_TEST_PASSWORD
+```

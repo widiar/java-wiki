@@ -141,7 +141,7 @@ MockMvc membuktikan logout membatalkan sesi dan CSRF wajib. Pemeriksaan dua tab 
 
 ### T08
 
-- [ ] **Jalankan pengujian UI dari login** — Pasang lint, pemeriksaan tipe, Vitest dan Playwright untuk alur masuk dan keluar.
+- [x] **Jalankan pengujian UI dari login** — Pasang lint, pemeriksaan tipe, Vitest dan Playwright untuk alur masuk dan keluar.
 
 Prasyarat T07. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `F/tsconfig.json`, `F/eslint.config.js`, `E/login.spec.ts`.
 
@@ -153,6 +153,8 @@ Prasyarat T07. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `
 
 - [ ] `npm --prefix frontend run test:e2e -- login.spec.ts`
 - [ ] Jalankan lint, typecheck dan uji login dari instalasi bersih.
+
+Lint, typecheck dan Vitest lulus sesudah npm ci. Playwright mendeteksi login.spec.ts dengan --list. Eksekusi browser menunggu pengguna.
 
 ### T09
 
