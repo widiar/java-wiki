@@ -2,6 +2,9 @@
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
+import Toolbar from '../editor/Toolbar.vue'
+import { Color, TextStyle } from '@tiptap/extension-text-style'
+import Highlight from '@tiptap/extension-highlight'
 import { api, message } from './api'
 
 export type WikiPage = { id: number; title: string; content: string; author: string; modified: string }
@@ -23,7 +26,7 @@ const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
 const editor = useEditor({
-  extensions: [StarterKit],
+  extensions: [StarterKit.configure({ link: { openOnClick: false, defaultProtocol: "https" } }), TextStyle, Color, Highlight],
   content: JSON.parse(props.page.content),
   editable: false,
   onUpdate: () => { dirty.value = true },
@@ -67,6 +70,7 @@ async function save() {
     <p v-if="error" role="alert">{{ error }}</p>
     <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Judul" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
+    <Toolbar v-if="editing && editor && !busy" :editor="editor" />
     <EditorContent :editor="editor" />
   </article>
 </template>

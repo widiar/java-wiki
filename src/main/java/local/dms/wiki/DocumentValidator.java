@@ -1,0 +1,56 @@
+package local.dms.wiki;
+
+import java.net.URI;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
+
+final class DocumentValidator {
+    private static final Set<String> NODES = Set.of("paragraph", "text", "heading", "hardBreak",
+            "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "listItem");
+    private static final Set<String> MARKS = Set.of("bold", "italic", "underline", "strike", "code",
+            "link", "textStyle", "highlight");
+
+    private DocumentValidator() {}
+
+    static void validate(JsonNode root) {
+        require(root != null && "doc".equals(root.path("type").asString("")));
+        require(root.path("content").isArray() && !root.path("content").isEmpty());
+        for (var child : root.path("content")) {
+            validateNode(child, 1);
+        }
+    }
+
+    private static void validateNode(JsonNode node, int depth) {
+        String type = node.path("type").asString("");
+        require(depth <= 64 && NODES.contains(type));
+        if ("text".equals(type)) require(node.path("text").isString() && !node.path("text").asString().isEmpty());
+        if ("heading".equals(type)) {
+            int level = node.path("attrs").path("level").asInt(0);
+            require(level >= 1 && level <= 6);
+        }
+        require(!node.has("marks") || node.path("marks").isArray());
+        for (var mark : node.path("marks")) {
+            String name = mark.path("type").asString("");
+            require(MARKS.contains(name));
+            if ("link".equals(name)) require(webLink(mark.path("attrs").path("href").asString("")));
+        }
+        require(!node.has("content") || node.path("content").isArray());
+        for (var child : node.path("content")) validateNode(child, depth + 1);
+    }
+
+    static boolean webLink(String href) {
+        try {
+            var uri = URI.create(href);
+            return uri.getHost() != null && uri.getUserInfo() == null
+                    && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()));
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
+    static void require(boolean valid) {
+        if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    }
+}

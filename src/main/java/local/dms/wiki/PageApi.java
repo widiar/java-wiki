@@ -83,7 +83,8 @@ class PageApi {
     @Transactional
     @PutMapping("/{id}")
     Page save(@PathVariable long id, @RequestBody Save input, Principal user) {
-        if (input.modified() == null || input.content() == null || !"doc".equals(input.content().path("type").asString(""))) {
+        DocumentValidator.validate(input.content());
+        if (input.modified() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         if (db.update("""

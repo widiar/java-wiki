@@ -377,7 +377,7 @@ Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengg
 
 ### T20
 
-- [ ] **Format teks dari toolbar** — Daftarkan H1–H6, tebal, miring, garis bawah, coret, warna, sorotan dan tautan.
+- [x] **Format teks dari toolbar** — Daftarkan H1–H6, tebal, miring, garis bawah, coret, warna, sorotan dan tautan.
 
 Prasyarat T18. Ukuran M. Berkas utama `U/editor/Toolbar.vue`, `U/wiki/Page.vue`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/format.spec.ts`.
 
@@ -389,6 +389,8 @@ Prasyarat T18. Ukuran M. Berkas utama `U/editor/Toolbar.vue`, `U/wiki/Page.vue`,
 
 - [ ] `npm --prefix frontend run test:e2e -- format.spec.ts`
 - [ ] Tempel teks berformat dan uji blok tak dikenal tanpa kehilangan isi terakhir.
+
+Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
 
 ### T21
 
