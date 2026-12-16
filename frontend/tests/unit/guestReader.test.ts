@@ -1,0 +1,29 @@
+import { mount, flushPromises } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import App from '../../src/App.vue'
+import { api } from '../../src/modules/wiki/api'
+
+vi.mock('../../src/modules/identity/session', () => ({ currentUser: async () => null }))
+vi.mock('../../src/modules/wiki/api', () => ({ api: vi.fn(), message: String }))
+
+it('renders a direct public URL without editing, and clears stale content on a miss', async () => {
+  history.replaceState(null, '', '#page-4')
+  vi.mocked(api).mockImplementation(async (url: string) => {
+    if (url === 'public/pages/4') return { id: 4, title: 'Shared', content: '{"type":"doc","content":[{"type":"paragraph"}]}' }
+    if (url === 'public/pages/3') throw new Error('Missing')
+    return []
+  })
+  const view = mount(App)
+  await flushPromises()
+  expect(view.text()).toContain('Shared')
+  expect(view.text()).toContain('Sign in')
+  expect(view.text()).not.toContain('Edit')
+  expect(view.find('[contenteditable=true]').exists()).toBe(false)
+  history.replaceState(null, '', '#page-3')
+  window.dispatchEvent(new Event('hashchange'))
+  await flushPromises()
+  expect(view.text()).not.toContain('Shared')
+  expect(view.get('[role=alert]').text()).toContain('Missing')
+  view.unmount()
+  history.replaceState(null, '', '/')
+})

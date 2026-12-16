@@ -320,12 +320,12 @@ Lingkup guest-access.
 
 ### T52
 
-- [ ] **Buka tautan halaman tanpa login**
+- [x] **Buka tautan halaman tanpa login**
 
 Prasyarat [T51](#t51), [T48](#t48). Ukuran M. Berkas `F/src/App.vue`, `U/wiki/GuestReader.vue`, `U/platform/Shell.vue`, `U/wiki/Page.vue`, `V/guestReader.test.ts`.
 
-- [ ] **Kriteria penerimaan** — URL halaman publik bisa di-refresh tanpa login. Guest melihat isi, Sign in dan tema, tanpa mode edit, Trash, area akun atau konversi. Saat halaman tidak tersedia, kosongkan tampilan lama.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run guestReader.test.ts`
+- [x] **Kriteria penerimaan** — URL halaman publik bisa di-refresh tanpa login. Guest melihat isi, Sign in dan tema, tanpa mode edit, Trash, area akun atau konversi. Saat halaman tidak tersedia, kosongkan tampilan lama.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run guestReader.test.ts`
 - [ ] **Skenario** — Simulasikan tautan valid, 404 dan masuk dari URL yang sama. Periksa tampilan baca tidak mengaktifkan toolbar atau mengubah checklist.
 
 ### T53

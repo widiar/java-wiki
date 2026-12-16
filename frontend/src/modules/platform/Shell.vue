@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 import './theme.css'
 
-defineProps<{ username: string }>()
-defineEmits<{ logout: [] }>()
+defineProps<{ username?: string }>()
+defineEmits<{ logout: []; login: [] }>()
 const expanded = ref(true)
 const dark = ref(localStorage.getItem('dms-theme') === 'dark')
 function toggleTheme() {
@@ -26,11 +26,12 @@ function toggleTheme() {
         <a href="#" class="home">Home</a>
         <slot name="sidebar" />
       </nav>
-      <footer>
+      <footer v-if="username">
         <span class="avatar">{{ username.charAt(0).toUpperCase() }}</span>
         <span>{{ username }}</span>
         <button @click="$emit('logout')">Sign out</button>
       </footer>
+      <footer v-else><button class="primary" @click="$emit('login')">Sign in</button></footer>
     </aside>
     <div class="pane">
       <header>
