@@ -1,0 +1,20 @@
+spring:
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5242880B
+
+  datasource:
+    url: ${DATASOURCE_URL}
+    username: ${DATASOURCE_USERNAME}
+    password: ${DATASOURCE_PASSWORD}
+
+  flyway:
+    schemas: wiki
+    default-schema: wiki
+    clean-disabled: true
+
+
+dms.images: ${DMS_IMAGES_PATH}

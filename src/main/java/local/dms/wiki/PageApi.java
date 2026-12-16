@@ -48,7 +48,7 @@ class PageApi {
         PageTree.lockSpace(db, input.space());
         PageTree.checkParent(db, input.space(), input.parent());
         return db.queryForObject("""
-                INSERT INTO public.dms_page(space_id, title, author, parent_id) VALUES (?, ?, ?, ?) RETURNING id
+                INSERT INTO wiki.dms_page(space_id, title, author, parent_id) VALUES (?, ?, ?, ?) RETURNING id
                 """, Long.class, input.space(), title(input.title()), user.getName(), input.parent());
     }
 
@@ -62,14 +62,14 @@ class PageApi {
         PageTree.checkParent(db, space, target.parent());
         if (target.parent() != null && db.queryForObject("""
                 WITH RECURSIVE ancestors AS (
-                    SELECT id, parent_id FROM public.dms_page WHERE id = ?
+                    SELECT id, parent_id FROM wiki.dms_page WHERE id = ?
                     UNION
-                    SELECT p.id, p.parent_id FROM public.dms_page p JOIN ancestors a ON p.id = a.parent_id
+                    SELECT p.id, p.parent_id FROM wiki.dms_page p JOIN ancestors a ON p.id = a.parent_id
                 ) SELECT EXISTS (SELECT FROM ancestors WHERE id = ?)
                 """, Boolean.class, target.parent(), id)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        if (db.update("UPDATE public.dms_page SET parent_id = ?, modified = clock_timestamp() WHERE id = ? AND deleted_at IS NULL",
+        if (db.update("UPDATE wiki.dms_page SET parent_id = ?, modified = clock_timestamp() WHERE id = ? AND deleted_at IS NULL",
                 target.parent(), id) != 1) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -77,13 +77,13 @@ class PageApi {
 
     @GetMapping
     List<Item> list() {
-        return db.query("SELECT id, space_id, parent_id, title FROM public.dms_page WHERE deleted_at IS NULL ORDER BY title, id",
+        return db.query("SELECT id, space_id, parent_id, title FROM wiki.dms_page WHERE deleted_at IS NULL ORDER BY title, id",
                 (r, n) -> new Item(r.getLong(1), r.getLong(2), r.getObject(3, Long.class), r.getString(4)));
     }
 
     @GetMapping("/{id}")
     Page get(@PathVariable long id) {
-        return db.query("SELECT id, title, content, author, modified FROM public.dms_page WHERE id = ? AND deleted_at IS NULL",
+        return db.query("SELECT id, title, content, author, modified FROM wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
                 (r, n) -> new Page(r.getLong(1), r.getString(2), r.getString(3), r.getString(4),
                         r.getTimestamp(5).toInstant().toString()), id).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -102,14 +102,14 @@ class PageApi {
         Map<String, UUID> refs = new HashMap<>();
         resolveImages(input.content(), files, refs);
         if (db.update("""
-                UPDATE public.dms_page SET title = ?, content = ?::jsonb, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
+                UPDATE wiki.dms_page SET title = ?, content = ?::jsonb, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
                 WHERE id = ? AND deleted_at IS NULL AND modified = ?
                 """, title(input.title()), input.content().toString(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        db.update("DELETE FROM public.dms_page_image WHERE page_id = ?", id);
+        db.update("DELETE FROM wiki.dms_page_image WHERE page_id = ?", id);
         for (UUID asset : new java.util.HashSet<>(refs.values())) {
-            db.update("INSERT INTO public.dms_page_image VALUES (?, ?)", id, asset);
+            db.update("INSERT INTO wiki.dms_page_image VALUES (?, ?)", id, asset);
         }
         return get(id);
     }
@@ -130,7 +130,7 @@ class PageApi {
                 DocumentValidator.require(value.matches("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));
                 UUID stored = UUID.fromString(value);
                 DocumentValidator.require(!db.queryForList(
-                        "SELECT id FROM public.dms_image WHERE id = ? FOR SHARE", UUID.class, stored).isEmpty());
+                        "SELECT id FROM wiki.dms_image WHERE id = ? FOR SHARE", UUID.class, stored).isEmpty());
                 return stored;
             });
             ((ObjectNode) node.get("attrs")).put("id", image.toString());

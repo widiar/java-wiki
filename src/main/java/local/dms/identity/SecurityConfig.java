@@ -25,7 +25,7 @@ class SecurityConfig {
     UserDetailsService accounts(JdbcTemplate db) {
         return name -> {
             try {
-                String hash = db.queryForObject("SELECT password_hash FROM public.dms_account WHERE username = ?",
+                String hash = db.queryForObject("SELECT password_hash FROM wiki.dms_account WHERE username = ?",
                         String.class, name);
                 return User.withUsername(name).password(hash).roles("MEMBER").build();
             } catch (EmptyResultDataAccessException missing) {

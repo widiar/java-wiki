@@ -56,7 +56,7 @@ public class ImageStore {
                     }
                 });
             }
-            db.update("INSERT INTO public.dms_image (id, media_type) VALUES (?, ?)", image.id(), image.type());
+            db.update("INSERT INTO wiki.dms_image (id, media_type) VALUES (?, ?)", image.id(), image.type());
         } catch (IOException | RuntimeException failure) {
             Files.deleteIfExists(file);
             throw failure;
@@ -92,7 +92,7 @@ public class ImageStore {
 
     ResponseEntity<byte[]> read(UUID id) throws IOException {
         try {
-            String type = db.queryForObject("SELECT media_type FROM public.dms_image WHERE id = ?", String.class, id);
+            String type = db.queryForObject("SELECT media_type FROM wiki.dms_image WHERE id = ?", String.class, id);
             return ResponseEntity.ok().contentType(MediaType.parseMediaType(type))
                     .body(Files.readAllBytes(directory.resolve(id.toString())));
         } catch (EmptyResultDataAccessException missing) {

@@ -30,15 +30,15 @@ class ImageCleanup {
     @Scheduled(fixedDelay = 5000)
     void drain() {
         var pending = db.queryForList("""
-                SELECT image_id FROM public.dms_image_cleanup ORDER BY queued_at LIMIT 50
+                SELECT image_id FROM wiki.dms_image_cleanup ORDER BY queued_at LIMIT 50
                 """, UUID.class);
         for (UUID id : pending) {
             try {
                 Files.deleteIfExists(directory.resolve(id.toString()));
-                db.update("DELETE FROM public.dms_image_cleanup WHERE image_id = ?", id);
+                db.update("DELETE FROM wiki.dms_image_cleanup WHERE image_id = ?", id);
             } catch (IOException failure) {
                 LOG.warn("Gagal menghapus gambar {}, akan dicoba ulang", id, failure);
-                db.update("UPDATE public.dms_image_cleanup SET queued_at = clock_timestamp() WHERE image_id = ?", id);
+                db.update("UPDATE wiki.dms_image_cleanup SET queued_at = clock_timestamp() WHERE image_id = ?", id);
             }
         }
     }

@@ -15,7 +15,7 @@ record SpaceApi(JdbcTemplate db) {
 
     @GetMapping
     List<Space> list() {
-        return db.query("SELECT id, name FROM public.dms_space ORDER BY name",
+        return db.query("SELECT id, name FROM wiki.dms_space ORDER BY name",
                 (row, n) -> new Space(row.getLong(1), row.getString(2)));
     }
 
@@ -26,7 +26,7 @@ record SpaceApi(JdbcTemplate db) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         try {
-            long id = db.queryForObject("INSERT INTO public.dms_space(name) VALUES (?) RETURNING id", Long.class, name);
+            long id = db.queryForObject("INSERT INTO wiki.dms_space(name) VALUES (?) RETURNING id", Long.class, name);
             return new Space(id, name);
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);

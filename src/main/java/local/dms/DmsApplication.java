@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 @SpringBootApplication
 public class DmsApplication {
-    public static void main(String[] args) {
+    static void main(String[] args) {
         if (List.of(args).contains("--provision")) {
             var app = new SpringApplication(DmsApplication.class);
             app.setWebApplicationType(WebApplicationType.NONE);

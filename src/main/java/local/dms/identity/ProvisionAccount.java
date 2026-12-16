@@ -31,7 +31,7 @@ public record ProvisionAccount(JdbcTemplate db) {
         }
         var encoder = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
         return db.update("""
-                INSERT INTO public.dms_account (username, password_hash)
+                INSERT INTO wiki.dms_account (username, password_hash)
                 VALUES (?, ?) ON CONFLICT (username) DO NOTHING
                 """, username.strip(), encoder.encode(password)) == 1;
     }
