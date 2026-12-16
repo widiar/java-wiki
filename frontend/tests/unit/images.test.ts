@@ -11,3 +11,7 @@ it('mengirim hanya gambar yang masih dipakai saat Simpan', () => {
   expect(form.get(kept)).toBe(file)
   draft.clear()
 })
+
+it('explains the upload size and supported types in English', () => {
+  expect(() => draftFiles().add(new File([], 'bad', { type: 'text/plain' }))).toThrow(/PNG, JPEG or WebP/)
+})

@@ -100,7 +100,7 @@ const editor = useEditor({
   editable: false,
   onUpdate: () => { dirty.value = true },
   enableContentCheck: true,
-  onContentError: () => { error.value = 'Isi halaman tidak dikenali. Penyuntingan diblokir.' },
+  onContentError: () => { error.value = 'Unrecognized page content. Editing is disabled.' },
 })
 
 function edit() {
@@ -131,24 +131,24 @@ async function save() {
 <template>
   <article>
     <div class="page-actions">
-      <span v-if="dirty" role="status">{{ busy ? "Menyimpan…" : "Belum disimpan" }}</span>
-      <small>Oleh {{ page.author }}</small>
-      <button v-if="!editing" :disabled="!!error" @click="edit">Sunting</button>
-      <button v-else data-save :disabled="busy || !title.trim()" @click="save">Simpan</button>
+      <span v-if="dirty" role="status">{{ busy ? "Saving…" : "Unsaved changes" }}</span>
+      <small>By {{ page.author }}</small>
+      <button v-if="!editing" :disabled="!!error" @click="edit">Edit</button>
+      <button v-else data-save :disabled="busy || !title.trim()" @click="save">Save</button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
-    <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Judul" maxlength="240" />
+    <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Title" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
     <Toolbar v-if="editing && editor && !busy" :editor="editor">
-      <button :aria-expanded="inserting" @click="inserting = !inserting">Sisipkan /</button>
+      <button :aria-expanded="inserting" @click="inserting = !inserting">Insert /</button>
     </Toolbar>
     <div v-if="inserting && editing && editor && !busy" class="tools" @keydown.esc="inserting = false">
       <button v-for="block in blocks" :key="block.type" @click="block.insert(editor); editor.commands.focus(); inserting = false">
         {{ block.label }}
       </button>
-      <button @click="openTeams">File Teams</button>
+      <button @click="openTeams">Teams link</button>
       <button @click="diagram = { xml: '' }; inserting = false">Diagram</button>
-      <button @click="inserting = false">Batal</button>
+      <button @click="inserting = false">Cancel</button>
     </div>
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />

@@ -120,12 +120,12 @@ Prasyarat [T36](#t36). Ukuran M. Berkas `U/wiki/Spaces.vue`, `U/wiki/Tree.vue`, 
 
 ### T38
 
-- [ ] **Terjemahkan pengalaman menulis**
+- [x] **Terjemahkan pengalaman menulis**
 
 Prasyarat [T37](#t37). Ukuran M. Berkas `U/wiki/Page.vue`, `U/editor/blocks.ts`, `U/editor/images.ts`, `V/save.test.ts`, `V/images.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Status simpan, menu sisipkan, nama blok, alt gambar serta pesan validasi dan konflik memakai Inggris. Isi, label gambar pengguna dan draf yang gagal disimpan tetap utuh. Label format yang tersisa diganti bersama toolbar T43.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run save.test.ts images.test.ts`
+- [x] **Kriteria penerimaan** — Status simpan, menu sisipkan, nama blok, alt gambar serta pesan validasi dan konflik memakai Inggris. Isi, label gambar pengguna dan draf yang gagal disimpan tetap utuh. Label format yang tersisa diganti bersama toolbar T43.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run save.test.ts images.test.ts`
 - [ ] **Skenario** — Uji Save berhasil, konflik dan gambar invalid. Buka dokumen lama dan bandingkan data sebelum serta sesudah.
 
 ### T39

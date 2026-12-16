@@ -12,7 +12,7 @@ export function draftFiles() {
   return {
     add(file: File) {
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5242880) {
-        throw new Error('Gunakan PNG, JPEG, atau WebP hingga 5 MiB.')
+        throw new Error('Choose PNG, JPEG or WebP up to 5 MiB.')
       }
       const key = 'draft-' + crypto.randomUUID()
       files.set(key, file)
@@ -40,13 +40,13 @@ export function draftFiles() {
       name: 'diagram', group: 'block', atom: true, draggable: true,
       addAttributes: () => ({ id: { default: null }, xml: { default: '' } }),
       renderHTML: ({ node }) => ['figure', { class: 'diagram' },
-        ['img', { src: url(node.attrs.id), alt: 'Diagram draw.io' }],
-        ['figcaption', {}, 'Diagram draw.io']],
+        ['img', { src: url(node.attrs.id), alt: 'Draw.io diagram' }],
+        ['figcaption', {}, 'Draw.io diagram']],
     }),
     extension: Node.create({
       name: 'image', group: 'block', atom: true, draggable: true,
       addAttributes: () => ({ id: { default: null } }),
-      renderHTML: ({ node }) => ['img', { src: url(node.attrs.id), alt: 'Gambar dokumentasi' }],
+      renderHTML: ({ node }) => ['img', { src: url(node.attrs.id), alt: 'Documentation image' }],
     }),
   }
 }

@@ -25,12 +25,12 @@ export const extensions = [
 type Block = { type: string; label: string; insert: (editor: Editor) => void }
 
 export const blocks: Block[] = [
-  { type: 'table', label: 'Tabel', insert: e => e.commands.insertTable({ rows: 3, cols: 3 }) },
-  { type: 'codeBlock', label: 'Kode', insert: e => e.commands.toggleCodeBlock() },
-  { type: 'bulletList', label: 'Daftar', insert: e => e.commands.toggleBulletList() },
-  { type: 'orderedList', label: 'Daftar bernomor', insert: e => e.commands.toggleOrderedList() },
-  { type: 'taskList', label: 'Daftar tugas', insert: e => e.commands.toggleTaskList() },
-  { type: 'blockquote', label: 'Kutipan', insert: e => e.commands.toggleBlockquote() },
-  { type: 'horizontalRule', label: 'Pemisah', insert: e => e.commands.setHorizontalRule() },
-  { type: 'callout', label: 'Informasi', insert: e => e.commands.toggleWrap('callout') },
+  { type: 'table', label: 'Table', insert: e => e.commands.insertTable({ rows: 3, cols: 3 }) },
+  { type: 'codeBlock', label: 'Code block', insert: e => e.commands.toggleCodeBlock() },
+  { type: 'bulletList', label: 'Bulleted list', insert: e => e.commands.toggleBulletList() },
+  { type: 'orderedList', label: 'Numbered list', insert: e => e.commands.toggleOrderedList() },
+  { type: 'taskList', label: 'Checklist', insert: e => e.commands.toggleTaskList() },
+  { type: 'blockquote', label: 'Blockquote', insert: e => e.commands.toggleBlockquote() },
+  { type: 'horizontalRule', label: 'Horizontal rule', insert: e => e.commands.setHorizontalRule() },
+  { type: 'callout', label: 'Callout', insert: e => e.commands.toggleWrap('callout') },
 ]

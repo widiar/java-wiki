@@ -33,7 +33,7 @@ it('mencegah klik ganda dan mempertahankan draf ketika gagal', async () => {
   expect(api).toHaveBeenCalledOnce()
   fail()
   await flushPromises()
-  expect(view.text()).toContain('Belum disimpan')
+  expect(view.text()).toContain('Unsaved changes')
   expect(view.get<HTMLInputElement>('input').element.value).toBe('Draf')
   expect(view.emitted('saved')).toBeUndefined()
   view.unmount()
