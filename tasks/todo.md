@@ -676,19 +676,19 @@ Prasyarat [T76](#t76), [T69](#t69). Ukuran M. Berkas `U/wiki/Page.vue`, `U/diagr
 
 ### T78
 
-- [ ] **Simpan hasil baru dan tawarkan penyisipan**
+- [x] **Simpan hasil baru dan tawarkan penyisipan**
 
 Prasyarat [T77](#t77). Ukuran M. Berkas `G/GraphEditor.vue`, `U/wiki/Page.vue`, `G/GraphBlock.ts`, `V/convertBlock.test.ts`, `E/converter.spec.ts`.
 
-- [ ] **Kriteria penerimaan** — Save graph membuat graph mandiri baru lewat kedua jalur. Dari wiki, pengguna boleh menambah referensi di samping sumber. Membatalkan penyisipan mempertahankan graph. Save halaman saja yang memublikasikan referensi.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run convertBlock.test.ts graphBlock.test.ts`
+- [x] **Kriteria penerimaan** — Save graph membuat graph mandiri baru lewat kedua jalur. Dari wiki, pengguna boleh menambah referensi di samping sumber. Membatalkan penyisipan mempertahankan graph. Save halaman saja yang memublikasikan referensi.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run convertBlock.test.ts graphBlock.test.ts`
 - [ ] **Skenario** — Uji konflik Save halaman, batal sesudah Save graph dan pemuatan ulang. Pemilik membuka lagi XML asli dan mengedit graph hasil secara independen.
 
 ### C16
 
 Tinjauan setelah T76–T78.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pemilik menjalankan konversi dari file dan blok pada kedua tema. Verifikasi semua pembatalan, peringatan, pemutaran dan edit ulang sumber asli saat internet diblokir.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

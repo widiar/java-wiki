@@ -37,3 +37,44 @@ it('retains the source after invalid XML', () => {
   expect(view.emitted('ready')).toBeUndefined()
   view.unmount()
 })
+
+it('retains a saved standalone graph when insertion is cancelled', async () => {
+  vi.clearAllMocks()
+  const view = await edit()
+  vi.mocked(api).mockResolvedValueOnce({ id: 22 })
+  await view.get('[aria-label="Graph name"]').setValue('Converted')
+  await view.get('.graph-editor .flow-bar .primary').trigger('click')
+  await flushPromises()
+  expect(view.text()).toContain('Insert saved graph?')
+  await view.get('dialog').trigger('cancel')
+  expect(api).toHaveBeenCalledTimes(1)
+  expect(view.find('figure img').exists()).toBe(true)
+  expect(view.emitted('saved')).toBeUndefined()
+  view.unmount()
+})
+
+it('inserts after the source and never overwrites XML or preview', async () => {
+  vi.clearAllMocks()
+  const view = await edit()
+  vi.mocked(api).mockResolvedValueOnce({ id: 22 }).mockImplementation(async path => {
+    if (path === 'pages/1') return page
+    return { name: 'Converted', definition: { nodes: [], edges: [], groups: [] } }
+  })
+  await view.get('[aria-label="Graph name"]').setValue('Converted')
+  await view.get('.graph-editor .flow-bar .primary').trigger('click')
+  await flushPromises()
+  await view.get('dialog .primary').trigger('click')
+  await flushPromises()
+  expect(api).not.toHaveBeenCalledWith('pages/1', 'PUT', expect.anything())
+  await view.get('[data-save]').trigger('click')
+  const form = vi.mocked(api).mock.calls.find(call => call[0] === 'pages/1')![2] as FormData
+  const reader = new FileReader()
+  const json = await new Promise<string>(resolve => {
+    reader.onload = () => resolve(String(reader.result))
+    reader.readAsText(form.get('page') as Blob)
+  })
+  expect(JSON.parse(json).content.content.slice(0, 2)).toEqual([
+    { type: 'diagram', attrs: { id: 'preview', xml } }, { type: 'graph', attrs: { id: 22 } },
+  ])
+  view.unmount()
+})

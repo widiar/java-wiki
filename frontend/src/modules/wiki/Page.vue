@@ -4,6 +4,7 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
+import Modal from '../../shared/Modal.vue'
 import ImportDialog from '../cinematic-flow/converter/ImportDialog.vue'
 import GraphEditor from '../cinematic-flow/GraphEditor.vue'
 import type { Conversion } from '../cinematic-flow/converter/mapCells'
@@ -122,6 +123,18 @@ const editor = useEditor({
 
 const source = ref<{ xml: string; pos: number }>()
 const conversion = ref<Conversion>()
+const convertedId = ref<number>()
+function insertConverted() {
+  const original = source.value
+  const instance = editor.value
+  if (!original || !instance || !convertedId.value) return
+  const block = instance.state.doc.nodeAt(original.pos)
+  if (block?.type.name !== 'diagram' || block.attrs.xml !== original.xml ||
+      !instance.commands.insertContentAt(original.pos + block.nodeSize, { type: 'graph', attrs: { id: convertedId.value } })) {
+    error.value = 'Source changed. Choose the saved graph from the toolbar.'
+  }
+  cancelConversion()
+}
 const diagrams = computed(() => {
   const result: { xml: string; pos: number }[] = []
   editor.value?.state.doc.descendants((node, pos) => {
@@ -130,6 +143,7 @@ const diagrams = computed(() => {
   return result
 })
 function cancelConversion() {
+  convertedId.value = undefined
   conversion.value = undefined
   source.value = undefined
 }
@@ -196,7 +210,14 @@ async function save() {
       </button>
     </div>
     <ImportDialog v-if="source && !conversion" :xml="source.xml" @close="cancelConversion" @ready="conversion = $event" />
-    <GraphEditor v-if="conversion" :conversion="conversion" @close="cancelConversion" @saved="cancelConversion" />
+    <GraphEditor v-if="conversion && !convertedId" :conversion="conversion" @close="cancelConversion" @saved="convertedId = $event.id" />
+    <Modal v-if="convertedId" title="Insert saved graph?" @cancel="cancelConversion">
+      <p>The graph is saved in Cinematic Flow. Add it after the source diagram in this draft?</p>
+      <div class="dms-actions">
+        <button @click="cancelConversion">Keep graph only</button>
+        <button class="primary" @click="insertConverted">Insert graph</button>
+      </div>
+    </Modal>
     <EditorContent :editor="editor" />
   </article>
 </template>
