@@ -17,7 +17,7 @@ it('menampilkan pesan umum dan menghapus kata sandi saat login ditolak', async (
   expect(fetch).toHaveBeenLastCalledWith('/api/login', expect.objectContaining({
     method: 'POST', headers: { 'X-CSRF-TOKEN': 'sample' },
   }))
-  expect(form.get('[role=alert]').text()).toBe('Nama pengguna atau kata sandi salah.')
+  expect(form.get('[role=alert]').text()).toBe('Invalid username or password.')
   expect(form.get<HTMLInputElement>('input[name=password]').element.value).toBe('')
   expect(form.emitted('authenticated')).toBeUndefined()
 })

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FrontendJarIT {
     @Test
-    void jarContainsIndonesianPageAndItsLocalAssets() throws Exception {
+    void jarContainsEnglishPageAndItsLocalAssets() throws Exception {
         String root = "BOOT-INF/classes/static";
         try (var jar = new JarFile(System.getProperty("dms.jar"))) {
             boolean evaluation = System.getProperty("dms.jar").contains("/diagram-evaluation/");
@@ -22,7 +22,7 @@ class FrontendJarIT {
             var index = jar.getJarEntry(root + "/index.html");
             assertNotNull(index, "Missing frontend entry point");
             String html = new String(jar.getInputStream(index).readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue(html.contains("lang=\"id\""));
+            assertTrue(html.contains("lang=\"en\""));
             var assets = Pattern.compile("(?:src|href)=\"(/assets/[^\"]+)\"").matcher(html);
             boolean hasScript = false;
             while (assets.find()) {

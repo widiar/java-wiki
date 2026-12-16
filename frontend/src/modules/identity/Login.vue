@@ -18,10 +18,10 @@ async function login() {
       password: password.value,
     }))
     if (result.status === 204) emit('authenticated')
-    else if (result.status === 401) error.value = 'Nama pengguna atau kata sandi salah.'
-    else error.value = 'Gagal masuk. Silakan coba lagi.'
+    else if (result.status === 401) error.value = 'Invalid username or password.'
+    else error.value = 'Sign in failed. Try again.'
   } catch {
-    error.value = 'Koneksi ke server terputus. Silakan coba lagi.'
+    error.value = 'Connection lost. Try again.'
   } finally {
     password.value = ''
     busy.value = false
@@ -40,16 +40,16 @@ async function login() {
         </svg>
         DMS
       </div>
-      <h1>Masuk ke DMS</h1>
-      <p>Gunakan akun internal untuk membuka dokumentasi tim.</p>
-      <label>Nama pengguna
+      <h1>Sign in to DMS</h1>
+      <p>Use your internal account to access team documentation.</p>
+      <label>Username
         <input v-model="username" autocomplete="username" name="username" required maxlength="80" />
       </label>
-      <label>Kata sandi
+      <label>Password
         <input v-model="password" type="password" autocomplete="current-password" name="password" required />
       </label>
       <p v-if="error" role="alert">{{ error }}</p>
-      <button :disabled="busy">{{ busy ? 'Memeriksa…' : 'Masuk' }}</button>
+      <button :disabled="busy">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
     </form>
   </main>
 </template>

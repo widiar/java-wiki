@@ -36,12 +36,12 @@ Prasyarat tidak ada. Ukuran M. Berkas `R/application-local.yaml`, `T/MigrationTe
 
 ### T32
 
-- [ ] **Masuk dengan antarmuka Inggris**
+- [x] **Masuk dengan antarmuka Inggris**
 
 Prasyarat tidak ada. Ukuran M. Berkas `F/index.html`, `F/src/App.vue`, `U/identity/Login.vue`, `V/login.test.ts`, `T/FrontendJarIT.java`.
 
-- [ ] **Kriteria penerimaan** — Bahasa dokumen, pemuatan, kegagalan sesi, formulir dan validasi login memakai Inggris. Login gagal mengosongkan kata sandi dan tetap menolak sesi. Tes JAR memeriksa lang=en.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run login.test.ts`
+- [x] **Kriteria penerimaan** — Bahasa dokumen, pemuatan, kegagalan sesi, formulir dan validasi login memakai Inggris. Login gagal mengosongkan kata sandi dan tetap menolak sesi. Tes JAR memeriksa lang=en.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run login.test.ts`
 - [ ] **Skenario** — Simulasikan login ditolak, jaringan putus dan percobaan ulang yang berhasil. Periksa label dan pesan tanpa menampilkan respons mentah.
 
 ### T33

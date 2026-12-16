@@ -42,11 +42,11 @@ onUnmounted(() => document.removeEventListener('visibilitychange', checkTab))
 </script>
 
 <template>
-  <main v-if="failed" role="alert">Server tidak dapat dijangkau. <button @click="refresh">Coba lagi</button></main>
-  <main v-else-if="user === undefined" role="status">Memeriksa sesi…</main>
+  <main v-if="failed" role="alert">Server unavailable. <button @click="refresh">Try again</button></main>
+  <main v-else-if="user === undefined" role="status">Checking session…</main>
   <Login v-else-if="user === null" @authenticated="refresh" />
   <Wiki v-else :username="user" @dirty="dirty = $event" @logout="logout">
-    <p v-if="logoutError" role="alert">Gagal keluar. Coba lagi.</p>
+    <p v-if="logoutError" role="alert">Sign out failed. Try again.</p>
   </Wiki>
 </template>
 

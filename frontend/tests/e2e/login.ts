@@ -5,7 +5,7 @@ export async function login(page: Page, second = false) {
   const password = second ? process.env.DMS_SECOND_PASSWORD : process.env.DMS_TEST_PASSWORD
   if (!username || !password) throw new Error('Siapkan DMS_TEST_USER dan DMS_TEST_PASSWORD untuk akun uji.')
   await page.goto('/')
-  await page.getByLabel('Nama pengguna').fill(username)
-  await page.getByLabel('Kata sandi').fill(password)
-  await page.getByRole('button', { name: 'Masuk' }).click()
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
 }
