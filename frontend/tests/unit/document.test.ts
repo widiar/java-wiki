@@ -25,3 +25,10 @@ it('mempertahankan teks, gambar, tautan dan diagram ketika dibuka ulang', () => 
   a.destroy()
   b.destroy()
 })
+
+import { insertionActions } from '../../src/modules/editor/document'
+it('offers only installed insertion actions', () => {
+  const handlers = { teams: () => {}, diagram: () => {} }
+  expect(insertionActions(handlers).map(a => a.label)).toEqual(['Teams link', 'Draw.io'])
+  expect(insertionActions({ ...handlers, graph: () => {} }).at(-1)?.label).toBe('Cinematic Flow')
+})

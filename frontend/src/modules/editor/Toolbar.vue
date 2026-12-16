@@ -94,6 +94,7 @@ function apply() {
     </template>
     <ToolbarButton v-for="block in tools" :key="block.type" :icon="block.icon" :label="block.label"
       :active="editor.isActive(block.type)" @click="block.insert(editor); editor.commands.focus()" />
+    <slot name="actions" />
     <details class="extra-tools">
       <summary>More</summary>
       <div class="tools"><slot /></div>

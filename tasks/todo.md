@@ -256,19 +256,19 @@ Prasyarat [T46](#t46), [T42](#t42). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/
 
 ### T48
 
-- [ ] **Daftarkan aksi sisipkan dari modul editor**
+- [x] **Daftarkan aksi sisipkan dari modul editor**
 
 Prasyarat [T47](#t47), [T39](#t39). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/document.ts`, `U/wiki/Page.vue`, `V/document.test.ts`, `E/document.spec.ts`.
 
-- [ ] **Kriteria penerimaan** — Toolbar membuka dialog Teams dan draw.io yang sama dengan menu sisipkan. Aksi tambahan hanya tampil ketika penyedia terdaftar. Konten tak dikenal memblokir penyimpanan yang menghilangkan data.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run document.test.ts`
+- [x] **Kriteria penerimaan** — Toolbar membuka dialog Teams dan draw.io yang sama dengan menu sisipkan. Aksi tambahan hanya tampil ketika penyedia terdaftar. Konten tak dikenal memblokir penyimpanan yang menghilangkan data.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run document.test.ts`
 - [ ] **Skenario** — Uji tanpa penyedia graph dan dengan penyedia uji. Perbarui locator Inggris, pastikan pembatalan dan pembukaan ulang menjaga blok lama.
 
 ### C6
 
 Tinjauan setelah T46–T48.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Verifikasi dokumen campuran V1 di kedua tema. Pemilik membuka ulang hasil Save dan memastikan tidak ada blok hilang maupun tombol kosong.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

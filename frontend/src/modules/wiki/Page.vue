@@ -5,7 +5,8 @@ import { blocks } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
 import TeamsDialog from '../teams-link/TeamsDialog.vue'
-import { documentExtensions } from '../editor/document'
+import ToolbarButton from '../editor/ToolbarButton.vue'
+import { documentExtensions, insertionActions } from '../editor/document'
 import Toolbar from '../editor/Toolbar.vue'
 import { api, message } from './api'
 
@@ -61,6 +62,10 @@ function insert(files?: FileList | null, pos?: number) {
   } catch (e) { error.value = (e as Error).message }
   return true
 }
+const actions = insertionActions({
+  teams: openTeams,
+  diagram: () => { diagram.value = { xml: '' }; inserting.value = false },
+})
 const editor = useEditor({
   extensions: documentExtensions(images),
   editorProps: {
@@ -140,14 +145,16 @@ async function save() {
     <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Title" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
     <Toolbar v-if="editing && editor && !busy" :editor="editor" @pick="insert">
+      <template #actions>
+        <ToolbarButton v-for="action in actions" :key="action.label" :label="action.label" :icon="action.icon" @click="action.run" />
+      </template>
       <button :aria-expanded="inserting" @click="inserting = !inserting">Insert /</button>
     </Toolbar>
     <div v-if="inserting && editing && editor && !busy" class="tools" @keydown.esc="inserting = false">
       <button v-for="block in blocks" :key="block.type" @click="block.insert(editor); editor.commands.focus(); inserting = false">
         {{ block.label }}
       </button>
-      <button @click="openTeams">Teams link</button>
-      <button @click="diagram = { xml: '' }; inserting = false">Diagram</button>
+      <button v-for="action in actions" :key="action.label" @click="action.run">{{ action.label }}</button>
       <button @click="inserting = false">Cancel</button>
     </div>
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
