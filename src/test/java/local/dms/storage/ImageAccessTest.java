@@ -1,0 +1,30 @@
+package local.dms.storage;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.web.server.ResponseStatusException;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class ImageAccessTest {
+    @Test
+    void anonymousReadsRequireAnActivePublicReferenceEveryTime() {
+        var db = mock(JdbcTemplate.class);
+        var id = UUID.randomUUID();
+        var api = new ImageApi(new ImageStore(db));
+        var row = Map.<String,Object>of("media_type", "image/png", "data", new byte[]{1});
+        when(db.queryForMap(contains("p.visibility = 'PUBLIC' AND p.deleted_at IS NULL"), eq(id)))
+                .thenReturn(row).thenThrow(new EmptyResultDataAccessException(1));
+        var image = api.get(id, null);
+        assertArrayEquals(new byte[]{1}, image.getBody());
+        assertEquals("no-store", image.getHeaders().getCacheControl());
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> api.get(id, null)).getStatusCode().value());
+        when(db.queryForMap(notPublic(), eq(id))).thenReturn(row);
+        assertArrayEquals(new byte[]{1}, api.get(id, () -> "member").getBody());
+    }
+
+    private String notPublic() {
+        return argThat((String sql) -> sql != null && !sql.contains("visibility"));
+    }
+}

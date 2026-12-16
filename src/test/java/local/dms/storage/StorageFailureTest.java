@@ -19,8 +19,8 @@ class StorageFailureTest {
         var id = UUID.randomUUID();
         when(db.queryForMap(anyString(), eq(id))).thenThrow(new EmptyResultDataAccessException(1))
                 .thenThrow(new DataAccessResourceFailureException("offline"));
-        assertEquals(404, assertThrows(ResponseStatusException.class, () -> store.read(id)).getStatusCode().value());
-        assertThrows(DataAccessResourceFailureException.class, () -> store.read(id));
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> store.read(id, false)).getStatusCode().value());
+        assertThrows(DataAccessResourceFailureException.class, () -> store.read(id, false));
     }
     @Test
     void noFilesystemWorkerOrDirectoryIsRequired() throws Exception {

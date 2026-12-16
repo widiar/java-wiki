@@ -340,19 +340,19 @@ Prasyarat [T52](#t52). Ukuran M. Berkas `J/wiki/PublicPageApi.java`, `J/wiki/Pub
 
 ### T54
 
-- [ ] **Batasi gambar dan preview berdasarkan referensi aktif**
+- [x] **Batasi gambar dan preview berdasarkan referensi aktif**
 
 Prasyarat [T51](#t51), [T41](#t41). Ukuran M. Berkas `J/identity/SecurityConfig.java`, `J/storage/ImageApi.java`, `J/storage/ImageStore.java`, `T/storage/ImageAccessTest.java`, `T/identity/GuestAccessTest.java`.
 
-- [ ] **Kriteria penerimaan** — GET gambar bagi guest menguji keberadaan referensi Public aktif saat membaca byte. URL privat dan hilang tidak dapat dibedakan. Anggota tetap dapat membaca gambar yang dipertahankan di Trash. Respons tidak dipakai ulang melewati cek akses.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=ImageAccessTest,GuestAccessTest test`
+- [x] **Kriteria penerimaan** — GET gambar bagi guest menguji keberadaan referensi Public aktif saat membaca byte. URL privat dan hilang tidak dapat dibedakan. Anggota tetap dapat membaca gambar yang dipertahankan di Trash. Respons tidak dipakai ulang melewati cek akses.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=ImageAccessTest,GuestAccessTest test`
 - [ ] **Skenario** — Uji gambar dan preview yang dipakai dua Public serta satu Private. Cabut satu lalu keduanya, ulangi setelah logout dan cek header cache.
 
 ### C8
 
 Tinjauan setelah T52–T54.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Periksa payload aktual dari data sintetis dengan induk privat dan dua halaman publik yang memakai gambar sama. Pastikan perubahan visibilitas terakhir mencabut akses berikutnya.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

@@ -35,7 +35,7 @@ class ImageTest {
         when(db.queryForMap(anyString(), eq(image.id())))
                 .thenReturn(java.util.Map.of("media_type", image.type(), "data", content));
         var reopened = new ImageStore(db);
-        assertArrayEquals(content, reopened.read(image.id()).getBody());
+        assertArrayEquals(content, reopened.read(image.id(), false).getBody());
         assertEquals(413, assertThrows(ResponseStatusException.class,
                 () -> store.save(Arrays.copyOf(content, 5242881))).getStatusCode().value());
     }

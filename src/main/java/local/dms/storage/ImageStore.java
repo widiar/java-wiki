@@ -59,10 +59,15 @@ public class ImageStore {
         throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
 
-    ResponseEntity<byte[]> read(UUID id) {
+    ResponseEntity<byte[]> read(UUID id, boolean publicOnly) {
+        String sql = "SELECT media_type, data FROM wiki.dms_image i WHERE i.id = ?";
+        if (publicOnly) sql += """
+                 AND EXISTS (SELECT FROM wiki.dms_page_image r JOIN wiki.dms_page p ON p.id = r.page_id
+                             WHERE r.image_id = i.id AND p.visibility = 'PUBLIC' AND p.deleted_at IS NULL)
+                """;
         try {
-            var row = db.queryForMap("SELECT media_type, data FROM wiki.dms_image WHERE id = ?", id);
-            return ResponseEntity.ok().contentType(MediaType.parseMediaType((String) row.get("media_type")))
+            var row = db.queryForMap(sql, id);
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).contentType(MediaType.parseMediaType((String) row.get("media_type")))
                     .body((byte[]) row.get("data"));
         } catch (EmptyResultDataAccessException missing) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
