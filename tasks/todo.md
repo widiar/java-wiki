@@ -498,12 +498,12 @@ Prasyarat [T63](#t63). Ukuran M. Berkas `G/Properties.vue`, `G/graphModel.ts`, `
 
 ### T65
 
-- [ ] **Pratinjau cabang sukses dan gagal**
+- [x] **Pratinjau cabang sukses dan gagal**
 
 Prasyarat [T64](#t64). Ukuran M. Berkas `G/Properties.vue`, `G/simulation.ts`, `G/GraphEditor.vue`, `J/graph/GraphValidator.java`, `V/simulation.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Aturan cabang terstruktur mengarahkan aliran ke jalur terpilih. Pengguna dapat meninjau masing-masing hasil sebelum menyimpan tanpa kode pengguna atau permintaan eksternal. Server menolak aturan cabang di luar format yang disepakati.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run simulation.test.ts`
+- [x] **Kriteria penerimaan** — Aturan cabang terstruktur mengarahkan aliran ke jalur terpilih. Pengguna dapat meninjau masing-masing hasil sebelum menyimpan tanpa kode pengguna atau permintaan eksternal. Server menolak aturan cabang di luar format yang disepakati.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run simulation.test.ts`
 - [ ] **Skenario** — Gunakan jam uji untuk dua jalur dan jeda berbeda. Uji cabang tidak lengkap, data tak dikenal dan penanganan siklus tanpa eksekusi tanpa batas.
 
 ### T66

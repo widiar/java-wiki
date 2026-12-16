@@ -44,7 +44,8 @@ final class GraphValidator {
         for (var edge : graph.path("edges")) {
             var required = Set.of("id","from","to","label","color","fromPort","toPort");
             var allowed = new HashSet<>(required);
-            allowed.addAll(Set.of("order", "delay"));
+            allowed.addAll(Set.of("order", "delay", "branch"));
+            if (edge.has("branch")) require(Set.of("always","success","failure").contains(text(edge, "branch")));
             require(edge.isObject() && edge.propertyNames().containsAll(required) && allowed.containsAll(edge.propertyNames()));
             for (var key : new String[]{"order","delay"}) {
                 var number = edge.get(key);

@@ -5,6 +5,7 @@ import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
 import GraphCanvas from './GraphCanvas.vue'
 import { graphHistory } from './graphHistory'
+import { schedule, type Branch } from './simulation'
 import Properties from './Properties.vue'
 import { connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
@@ -29,6 +30,8 @@ function move(node: GraphNode) {
   if (target) Object.assign(target, { x: node.x, y: node.y })
   selected.value = node.id
 }
+const branch = ref<Branch>('success')
+const steps = computed(() => schedule(graph.value, branch.value))
 const snapshot = JSON.stringify([name.value, graph.value])
 const dirty = computed(() => JSON.stringify([name.value, graph.value]) !== snapshot)
 const leaving = ref(false)
@@ -73,6 +76,10 @@ async function save() {
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="flow-layout">
       <section class="palette">
+        <label>Preview path<select v-model="branch">
+          <option value="success">Success</option><option value="failure">Failure</option>
+        </select></label>
+        <ol><li v-for="step in steps" :key="step.edge.id">{{ step.start }} ms · {{ step.edge.label || graph.nodes.find(n => n.id === step.edge.to)?.label }}</li></ol>
         <h3>Components</h3>
         <p>Shift-drag between nodes to connect.</p>
         <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"

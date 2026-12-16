@@ -52,6 +52,9 @@ const node = computed(() => graph.value.nodes.find(n => n.id === selected.value)
       <label v-for="key in (['fromPort','toPort'] as const)" :key="key">{{ key }}
         <select v-model="edge[key]"><option v-for="port in ports" :key="port">{{ port }}</option></select>
       </label>
+      <label>Branch<select v-model="edge.branch">
+        <option value="always">Always</option><option value="success">Success</option><option value="failure">Failure</option>
+      </select></label>
       <label>Order<input type="number" min="0" step="1" v-model.number="edge.order" /></label>
       <label>Delay (ms)<input type="number" min="0" step="1" v-model.number="edge.delay" /></label>
       <label>Line color<select v-model="edge.color"><option v-for="color in colors" :key="color">{{ color }}</option></select></label>
