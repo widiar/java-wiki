@@ -2,65 +2,34 @@ package local.dms.storage;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ImageStore {
-    private final Path directory;
     private final JdbcTemplate db;
 
-    public ImageStore(@Value("${dms.images}") Path directory, JdbcTemplate db) {
-        this.directory = directory;
+    public ImageStore(JdbcTemplate db) {
         this.db = db;
     }
 
     public record Image(UUID id, String type) {}
 
-    public Image save(byte[] data) throws IOException {
+    public Image save(byte[] data) {
         var image = new Image(UUID.randomUUID(), detect(data));
-        Files.createDirectories(directory);
-        Path file = directory.resolve(image.id().toString());
-        Files.createFile(file);
-        try {
-            Files.write(file, data, StandardOpenOption.WRITE);
-            if (TransactionSynchronizationManager.isSynchronizationActive()) {
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                    @Override
-                    public void afterCompletion(int status) {
-                        if (status == STATUS_ROLLED_BACK) {
-                            try {
-                                Files.deleteIfExists(file);
-                            } catch (IOException failure) {
-                                org.slf4j.LoggerFactory.getLogger(ImageStore.class)
-                                        .error("Gagal membersihkan gambar setelah rollback {}", image.id(), failure);
-                            }
-                        }
-                    }
-                });
-            }
-            db.update("INSERT INTO wiki.dms_image (id, media_type) VALUES (?, ?)", image.id(), image.type());
-        } catch (IOException | RuntimeException failure) {
-            Files.deleteIfExists(file);
-            throw failure;
-        }
+        db.update("INSERT INTO wiki.dms_image (id, media_type, data) VALUES (?, ?, ?)",
+                image.id(), image.type(), data);
         return image;
     }
 
@@ -85,16 +54,16 @@ public class ImageStore {
                 }
             }
         } catch (IOException | IllegalArgumentException invalid) {
-            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Gambar rusak", invalid);
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Corrupt image", invalid);
         }
         throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
 
-    ResponseEntity<byte[]> read(UUID id) throws IOException {
+    ResponseEntity<byte[]> read(UUID id) {
         try {
-            String type = db.queryForObject("SELECT media_type FROM wiki.dms_image WHERE id = ?", String.class, id);
-            return ResponseEntity.ok().contentType(MediaType.parseMediaType(type))
-                    .body(Files.readAllBytes(directory.resolve(id.toString())));
+            var row = db.queryForMap("SELECT media_type, data FROM wiki.dms_image WHERE id = ?", id);
+            return ResponseEntity.ok().contentType(MediaType.parseMediaType((String) row.get("media_type")))
+                    .body((byte[]) row.get("data"));
         } catch (EmptyResultDataAccessException missing) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }

@@ -2,13 +2,11 @@ package local.dms.storage;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Base64;
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,7 +16,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ImageTest {
-    @TempDir Path directory;
     JdbcTemplate db = mock(JdbcTemplate.class);
 
     @ParameterizedTest
@@ -30,12 +27,14 @@ class ImageTest {
         } else {
             ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB), format, bytes);
         }
-        var store = new ImageStore(directory, db);
+        var store = new ImageStore(db);
         byte[] content = Arrays.copyOf(bytes.toByteArray(), 5242880);
         var image = store.save(content);
         assertEquals("image/" + format, image.type());
-        when(db.queryForObject(anyString(), eq(String.class), eq(image.id()))).thenReturn(image.type());
-        var reopened = new ImageStore(directory, db);
+        verify(db).update(anyString(), eq(image.id()), eq(image.type()), eq(content));
+        when(db.queryForMap(anyString(), eq(image.id())))
+                .thenReturn(java.util.Map.of("media_type", image.type(), "data", content));
+        var reopened = new ImageStore(db);
         assertArrayEquals(content, reopened.read(image.id()).getBody());
         assertEquals(413, assertThrows(ResponseStatusException.class,
                 () -> store.save(Arrays.copyOf(content, 5242881))).getStatusCode().value());
@@ -43,7 +42,7 @@ class ImageTest {
 
     @Test
     void rejectsFakeImages() {
-        var store = new ImageStore(directory, db);
+        var store = new ImageStore(db);
         assertEquals(415, assertThrows(ResponseStatusException.class,
                 () -> store.save("fake".getBytes())).getStatusCode().value());
         verifyNoInteractions(db);

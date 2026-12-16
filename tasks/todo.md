@@ -152,12 +152,12 @@ Lingkup database-images.
 
 ### T40
 
-- [ ] **Simpan dan baca biner gambar melalui PostgreSQL**
+- [x] **Simpan dan baca biner gambar melalui PostgreSQL**
 
 Prasyarat [T31](#t31). Ukuran M. Berkas `M/V8__image_bytes.sql`, `J/storage/ImageStore.java`, `T/storage/ImageTest.java`, `T/storage/StorageFailureTest.java`, `T/MigrationTest.java`.
 
 - [ ] **Kriteria penerimaan** — Migrasi baru membatalkan perubahan bila ada metadata atau referensi lama yang memerlukan file. Pada baseline kosong, simpan data BYTEA dan size_bytes yang cocok. GET per UUID mengembalikan byte dan MIME asli tanpa I/O gambar ke disk. Pertahankan kompatibilitas pemanggil sampai worker dilepas pada T41.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=MigrationTest,ImageTest,StorageFailureTest test`
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=MigrationTest,ImageTest,StorageFailureTest test`
 - [ ] **Skenario** — Uji PNG, JPEG dan WebP tepat 5.242.880 byte, satu byte di atas, file palsu, ID hilang serta kegagalan SQL. Pastikan tes lama tidak lagi bergantung pada file.
 
 ### T41

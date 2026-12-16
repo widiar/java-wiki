@@ -39,4 +39,13 @@ class MigrationTest {
         settings.setProperty("spring.flyway.clean-disabled", "false");
         assertThrows(IllegalArgumentException.class, () -> MigrationProbe.validate(settings, url));
     }
+    @Test
+    void imageMigrationRefusesToReplaceLegacyMetadataWithEmptyBytes() throws Exception {
+        try (var in = getClass().getResourceAsStream("/db/migration/V8__image_bytes.sql")) {
+            assertNotNull(in);
+            var sql = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(sql.contains("RAISE EXCEPTION"));
+            assertTrue(sql.contains("octet_length(data)"));
+        }
+    }
 }
