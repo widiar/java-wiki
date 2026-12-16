@@ -15,3 +15,16 @@ it('mengirim hanya gambar yang masih dipakai saat Simpan', () => {
 it('explains the upload size and supported types in English', () => {
   expect(() => draftFiles().add(new File([], 'bad', { type: 'text/plain' }))).toThrow(/PNG, JPEG or WebP/)
 })
+
+it('submits only live image and diagram references, never unrelated block IDs', () => {
+  const drafts = draftFiles()
+  const file = new File(['png'], 'preview.png', { type: 'image/png' })
+  const original = drafts.add(file)
+  const preview = drafts.add(file)
+  const form = drafts.prepare({ content: { type: 'doc', content: [
+    { type: 'paragraph', attrs: { id: original } },
+    { type: 'diagram', attrs: { id: preview } },
+    { type: 'image', attrs: { id: preview } },
+  ] } })
+  expect([...form.keys()]).toEqual(['page', preview])
+})

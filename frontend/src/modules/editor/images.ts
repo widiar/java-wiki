@@ -30,7 +30,7 @@ export function draftFiles() {
       function visit(node: JSONContent) {
         const id = node.attrs?.id
         const file = files.get(id)
-        if (file) data.set(id, file)
+        if (file && (node.type === 'image' || node.type === 'diagram')) data.set(id, file)
         node.content?.forEach(visit)
       }
       visit(page.content)

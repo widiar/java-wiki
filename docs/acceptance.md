@@ -4,15 +4,17 @@
 
 1. Ikuti [panduan lokal](local.md) sampai langkah pengujian browser. Untuk menjalankan hanya alur dua pengguna, gunakan `npm --prefix frontend run test:e2e -- document.spec.ts` sebelum menghapus variabel akun uji. Skenario ini memerlukan JAR aktif di 127.0.0.1:8080.
 2. Skenario membuat ruang dan halaman uji unik lalu menguji dua sesi, edit diagram, konflik, pindah, hapus, pulihkan, muat ulang dan akses setelah keluar. Data sintetis tetap ada untuk pemeriksaan. Ulangi manual dalam tema lain dan gunakan Tab serta Enter.
-3. Pada halaman uji terpisah periksa bahwa pemilihan gambar lalu batal tidak menulis NAS. Simpan gambar, catat ID, lepas gambar dan simpan. Setelah antrean diproses, ID yang tidak lagi dirujuk harus hilang. Gambar di tempat sampah tetap tersedia. Uji hapus permanen hanya dengan konten uji khusus setelah konfirmasi judul, tanpa menghapus file Microsoft 365.
+3. Pada halaman uji terpisah periksa bahwa pemilihan gambar lalu batal tidak membuat baris gambar. Simpan gambar, catat ID, lepas gambar dan simpan. Setelah transaksi selesai, ID yang tidak lagi dirujuk harus hilang. Gambar di tempat sampah tetap tersedia. Uji hapus permanen hanya dengan konten uji khusus setelah konfirmasi judul, tanpa menghapus file Microsoft 365.
 4. Hentikan dan mulai lagi JAR lokal. Periksa isi terakhir dan gambar dari halaman aktif maupun terhapus. Periksa bahwa editor tidak menawarkan pemulihan riwayat edit.
 
 | Lingkup | Status |
 |---|---|
-| Build bersih, uji Java dan inspeksi JAR | 21 lulus |
-| Uji unit Vue, lint dan pengecekan tipe | 13 tes lulus, lint dan tipe lulus |
+| Build bersih, uji Java dan inspeksi JAR | Bukti V1 saja |
+| Uji unit Vue, lint dan pengecekan tipe | Bukti V1 saja |
 | Dialog draw.io terisolasi | Tiga pengulangan sukses dari aset JAR tanpa server |
 | Lima skenario Playwright untuk DMS | Terdaftar, belum dijalankan |
 | Migrasi dua kali, login dan CSRF di server | Menunggu |
 | Kedua tema, keyboard, konflik dan pemulihan | Menunggu |
-| Referensi bersama, antrean NAS, restart | Menunggu |
+| Referensi bersama, transaksi BYTEA, restart | Menunggu |
+
+Untuk database uji terisolasi yang sudah dimigrasi, pemilik dapat menjalankan `mvn -Dtest=ImageTransactionProbe test`. Probe memakai baris sintetis unik untuk rollback dan pelepasan serentak lalu membersihkan baris miliknya. Jangan gunakan database produksi.

@@ -10,8 +10,6 @@ Database kosong `wiki-dms` sudah dibuat di container `postgres-stagging-db`, Pos
 cd /mnt/data/ai/projects/dms-app
 source /mnt/data/ai/tools/java-env.sh
 export DATASOURCE_URL="jdbc:postgresql://127.0.0.1:5433/wiki-dms?currentSchema=wiki"
-export DMS_IMAGES_PATH=/mnt/data/ai/dms-data/images
-test -d "$DMS_IMAGES_PATH" && test -w "$DMS_IMAGES_PATH" && echo 'Direktori gambar siap'
 read -rp 'Pengguna PostgreSQL: ' DATASOURCE_USERNAME
 read -rsp 'Kata sandi PostgreSQL: ' DATASOURCE_PASSWORD
 echo
@@ -62,7 +60,7 @@ Buka URL lokal yang dicetak Vite, biasanya [localhost:5173](http://localhost:517
 
 ### Berhenti dan mulai lagi
 
-Tekan Ctrl+C di setiap terminal yang menjalankan layanan. Untuk restart, jalankan ulang mode pilihan. Jika menggunakan terminal baru, ulangi langkah 1. Akun, ruang, halaman dan metadata gambar tetap berada di PostgreSQL. Gambar berada di direktori HDD. Setelah sesi berakhir, hapus variabel rahasia dengan `unset DATASOURCE_USERNAME DATASOURCE_PASSWORD`.
+Tekan Ctrl+C di setiap terminal yang menjalankan layanan. Untuk restart, jalankan ulang mode pilihan. Jika menggunakan terminal baru, ulangi langkah 1. Akun, ruang, halaman, gambar dan preview berada di PostgreSQL pada skema `wiki`. Tidak perlu path gambar. Jika migrasi mendeteksi metadata lama, hentikan dan rekonsiliasi file tanpa menghapus data. Setelah sesi berakhir, hapus variabel rahasia dengan `unset DATASOURCE_USERNAME DATASOURCE_PASSWORD`.
 
 ## 4. Alur penggunaan
 

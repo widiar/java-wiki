@@ -172,19 +172,19 @@ Prasyarat [T40](#t40). Ukuran M. Berkas `M/V9__release_image.sql`, `J/storage/Im
 
 ### T42
 
-- [ ] **Buktikan transaksi gambar dan preview**
+- [x] **Buktikan transaksi gambar dan preview**
 
 Prasyarat [T41](#t41), [T39](#t39). Ukuran M. Berkas `T/storage/ImageTransactionProbe.java`, `V/images.test.ts`, `V/save.test.ts`, `docs/local.md`, `docs/acceptance.md`.
 
 - [ ] **Kriteria penerimaan** — Draf hanya mengirim gambar yang masih dipakai. Probe eksplisit menguji rollback konflik, penggantian preview dan pelepasan bersamaan pada data uji. Panduan startup serta restart tidak mensyaratkan NAS.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run images.test.ts save.test.ts`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run images.test.ts save.test.ts`
 - [ ] **Skenario** — Batalkan paste, drop dan preview pengganti. Pemilik menjalankan mvn -Dtest=ImageTransactionProbe test lalu memeriksa byte, jumlah referensi dan rollback dengan dua sesi.
 
 ### C4
 
 Tinjauan setelah T40–T42.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Tinjau migrasi tambahan sebelum dipakai. Pemilik menguji database tanpa gambar dan fixture terpisah dengan metadata lama. Verifikasi rollback, referensi bersama dan restart tanpa direktori gambar.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
