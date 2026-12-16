@@ -1,605 +1,735 @@
-# DMS V1 — Daftar tugas lokal
+# DMS V2 — Checklist implementasi lokal
 
-[Rencana dan pembagian tanggung jawab](plan.md). Tugas mencakup pengujian positif dan gagal. Ukuran S berarti 1–2 berkas, M berarti 3–5 berkas utama. Pecah lagi jika cakupan membesar.
+[Rencana dan dependensi](plan.md) · [Peta V2](../spec/capability-map.md#dms-v2--peta-perubahan) · [Arsip checklist V1](v1/todo.md)
 
-**Lokasi usulan** J = src/main/java/&lt;paket-dasar&gt;, T = src/test/java/&lt;paket-dasar&gt;, R = src/main/resources, M = R/db/migration, F = frontend, U = F/src/modules, E = F/tests/e2e.
+T31–T81 adalah urutan kerja V2. Centang implementasi setelah perubahan dan pemeriksaan tanpa layanan berhasil. Catat hasil uji terfokus dan regresi secara terpisah dari bukti runtime. Di setiap checkpoint, ikuti [perintah verifikasi](plan.md#verifikasi). Pemilik menjalankan aplikasi, probe PostgreSQL, uji integrasi, restart dan Playwright. Gunakan data sintetis. Jangan menandai pengujian yang belum dijalankan sebagai lulus.
 
-**Verifikasi** Semua perintah dijalankan dari root. Pengguna menjalankan proses lokal termasuk pengujian yang memulai aplikasi atau memerlukan layanan aktif. Jangan menjalankan server otomatis dari skrip pengujian. Untuk Playwright arahkan base URL ke aplikasi lokal yang sudah dijalankan pengguna. Gunakan data uji sintetis. Catat bukti atau status belum diuji.
+Nama berkas baru adalah usulan lokasi. Ukuran M berarti 3–5 berkas utama per tugas. Pecah tugas jika cakupan bertambah. Jalankan perintah dari root. Perubahan nama dalam UI mencakup penyesuaian locator pengujian terkait.
 
-**Status implementasi** T01–T30 telah diimplementasikan. Kotak utama menunjukkan pekerjaan kode atau dokumentasi. Pemeriksaan yang memerlukan server, database aktif atau tinjauan pengguna tetap terbuka. Lihat [hasil uji](../docs/acceptance.md) dan [petunjuk menjalankan](../docs/local.md). Pengujian beberapa fitur digabung dalam document.spec.ts.
+| Singkatan | Direktori |
+|---|---|
+| J | `src/main/java/local/dms/` |
+| T | `src/test/java/local/dms/` |
+| R | `src/main/resources/` |
+| M | `src/main/resources/db/migration/` |
+| F | `frontend/` |
+| U | `frontend/src/modules/` |
+| S | `frontend/src/shared/` |
+| G | `frontend/src/modules/cinematic-flow/` |
+| C | `frontend/src/modules/cinematic-flow/converter/` |
+| V | `frontend/tests/unit/` |
+| E | `frontend/tests/e2e/` |
 
-## Tahap 1 — JAR dan kelayakan draw.io
+## Tahap 1 — Konfigurasi dan akses awal
 
-### T01
+Lingkup schema-alignment, ui-foundation.
 
-- [x] **Implementasi JAR Spring Boot** — Java 25 dan endpoint pemeriksaan lokal siap. Verifikasi runtime oleh pengguna masih terbuka.
+### T31
 
-Prasyarat tidak ada. Ukuran M. Berkas utama `pom.xml`, `J/DmsApplication.java`, `T/BootTest.java`.
+- [ ] **Selaraskan bootstrap lokal dengan wiki**
 
-**Kriteria penerimaan**
+Prasyarat tidak ada. Ukuran M. Berkas `R/application-local.yaml`, `T/MigrationTest.java`, `T/MigrationProbe.java`, `T/LocalPackageIT.java`, `docs/local.md`.
 
-- [ ] JAR berjalan dan merespons tanpa konfigurasi produksi.
+- [ ] **Kriteria penerimaan** — Konfigurasi YAML efektif, JDBC, riwayat dan Flyway memakai database `wiki-dms` dengan skema `wiki`. Probe menolak target lain sebelum menulis. Paket diuji terhadap daftar migrasi sumber, tanpa jumlah tetap atau nilai rahasia.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=MigrationTest test`
+- [ ] **Skenario** — Uji konfigurasi benar, skema keliru dan clean aktif. Pada JAR, pemilik memastikan tidak ada objek DMS di skema lain dan migrasi ulang menerapkan nol perubahan.
 
-**Verifikasi**
+### T32
 
-- [x] `mvn -Dtest=BootTest test` dan `mvn -B clean verify` lulus. Dua tes MockMvc memeriksa GET (200) dan POST (405) tanpa membuka port.
-- [ ] Pengguna menjalankan `java -jar target/dms.jar --spring.profiles.active=local` lalu `curl -i http://localhost:8080/api/health`. Harapkan HTTP 200 dan `{"status":"UP"}`.
+- [ ] **Masuk dengan antarmuka Inggris**
 
-### T02
+Prasyarat tidak ada. Ukuran M. Berkas `F/index.html`, `F/src/App.vue`, `U/identity/Login.vue`, `V/login.test.ts`, `T/FrontendJarIT.java`.
 
-- [x] **Tampilkan Vue dari JAR** — Bangun halaman awal Indonesia dari Vue 3, TypeScript dan Vite melalui Maven.
+- [ ] **Kriteria penerimaan** — Bahasa dokumen, pemuatan, kegagalan sesi, formulir dan validasi login memakai Inggris. Login gagal mengosongkan kata sandi dan tetap menolak sesi. Tes JAR memeriksa lang=en.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run login.test.ts`
+- [ ] **Skenario** — Simulasikan login ditolak, jaringan putus dan percobaan ulang yang berhasil. Periksa label dan pesan tanpa menampilkan respons mentah.
 
-Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `F/package.json`, `F/package-lock.json`, `F/index.html`, `F/src/main.ts`.
+### T33
 
-**Kriteria penerimaan**
+- [ ] **Pertahankan tema dan navigasi Inggris**
 
-- [x] Build bersih memasang dependensi dari lockfile dan mengemas HTML, JS dan CSS dalam JAR.
-- [ ] Pengguna memverifikasi UI dan API dari origin yang sama di browser.
+Prasyarat [T32](#t32). Ukuran M. Berkas `U/platform/Shell.vue`, `U/platform/theme.css`, `V/theme.test.ts`, `E/theme.spec.ts`, `E/login.spec.ts`.
 
-**Verifikasi**
+- [ ] **Kriteria penerimaan** — Sidebar, breadcrumb, aksi akun dan toggle tema memakai label Inggris. Preferensi Light atau Dark bertahan setelah muat ulang, dengan fokus keyboard yang terlihat.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run theme.test.ts`
+- [ ] **Skenario** — Ganti tema dua arah, buka ulang Shell dan uji tombol sidebar serta label pembaca layar.
 
-- [x] `mvn -B clean verify` lulus, termasuk dua tes MockMvc dan FrontendJarIT.
-- [ ] Buka JAR tanpa proses Node, muat ulang halaman dan periksa aset.
+### C1
 
-### T03
+Tinjauan setelah T31–T33.
 
-- [x] **Siapkan uji kelayakan draw.io lokal** — Uji kandidat distribusi pada halaman khusus pengujian di JAR tanpa menyertakannya dalam rilis.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Periksa hasil pengujian YAML dan login. Pemilik menguji migrasi dua kali pada database uji kosong dan baseline V1–V7 yang sesuai, lalu memeriksa tema setelah reload.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-Prasyarat T02. Ukuran M. Berkas utama `pom.xml`, `src/test/resources/diagram.html`, `docs/drawio.md`, `T/DiagramBundleTest.java`.
+## Tahap 2 — Dialog dan navigasi draf
 
-**Kriteria penerimaan**
+Lingkup ui-foundation.
 
-- [x] Catat tag, checksum, lisensi, aset dan batas distribusi dalam [catatan evaluasi](../docs/drawio.md).
-- [x] Uji browser headless draw.io terisolasi sesuai izin pengguna. Dua bentuk bertahan setelah ekspor dan buka ulang XML.
+### T34
 
-**Verifikasi**
+- [ ] **Edit tautan lewat modal bersama**
 
-- [x] `mvn -B clean verify` dan build evaluasi dengan `-Ddrawio.war` lulus, termasuk DiagramBundleTest dan FrontendJarIT.
-- [ ] Gunakan profil browser bersih, blokir semua origin lain, periksa font, bahasa dan permintaan jaringan.
+Prasyarat [T33](#t33). Ukuran M. Berkas `S/Modal.vue`, `U/editor/Toolbar.vue`, `U/platform/theme.css`, `V/linkDialog.test.ts`.
 
-### Review 1 setelah T01–T03
+- [ ] **Kriteria penerimaan** — Modal memiliki judul, fokus terkunci, Escape, pengembalian fokus dan validasi dekat input. Buat, ubah dan hapus tautan HTTP(S) pada seleksi tanpa prompt atau alert.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run linkDialog.test.ts`
+- [ ] **Skenario** — Uji URL invalid, input kosong, Tab, Escape dan klik ganda. Pembatalan mempertahankan isi dan seleksi.
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] JAR menyajikan Vue. Catat hasil uji A2 dan kendala sebelum integrasi diagram.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+### T35
 
-## Tahap 2 — Akun lokal
+- [ ] **Lindungi draf saat navigasi**
 
-### T04
+Prasyarat [T34](#t34). Ukuran M. Berkas `F/src/App.vue`, `U/wiki/Wiki.vue`, `U/wiki/Page.vue`, `S/UnsavedChangesModal.vue`, `V/navigation.test.ts`.
 
-- [x] **Siapkan uji migrasi PostgreSQL terisolasi** — Jalankan Flyway pada database uji kosong dan tabel akun lokal.
+- [ ] **Kriteria penerimaan** — Stay mempertahankan URL, sesi dan draf. Discard changes meneruskan navigasi atau logout satu kali. Reload dan tutup tab tetap memakai beforeunload.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run navigation.test.ts`
+- [ ] **Skenario** — Simulasikan hashchange, Back, tautan Home, logout, batal, dan logout gagal. Draf yang gagal disimpan tetap dapat disalin.
 
-Prasyarat T01. Ukuran M. Berkas utama `pom.xml`, `R/application-test.yml`, `M/V1__accounts.sql`, `T/MigrationTest.java`.
+### T36
 
-**Kriteria penerimaan**
+- [ ] **Konfirmasi tindakan Trash dalam aplikasi**
 
-- [ ] Startup kedua tidak mengulang migrasi. Konfigurasi hanya menunjuk skema uji.
+Prasyarat [T35](#t35). Ukuran M. Berkas `U/wiki/Wiki.vue`, `U/wiki/Trash.vue`, `S/Toast.vue`, `V/trash.test.ts`, `E/document.spec.ts`.
 
-**Verifikasi**
+- [ ] **Kriteria penerimaan** — Move to Trash dan Delete permanently memakai modal dengan label Inggris. Penghapusan permanen memerlukan judul tepat. Restore dan toast sukses mengikuti hasil server. Terjemahkan aksi dan dialog wiki, termasuk pindah halaman.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run trash.test.ts`
+- [ ] **Skenario** — Uji judul salah, anak aktif, batal, kegagalan server, konfirmasi berulang dan pulihkan. Ganti penanganan dialog browser di Playwright.
 
-- [x] `mvn -Dtest=MigrationTest test`
-- [ ] Mulai dua kali dan periksa tabel riwayat migrasi serta skema tujuan.
+### C2
 
-Database wiki-dms dibuat kosong pada postgres-stagging-db, public. Build dan uji konfigurasi lulus. [MigrationProbe](../docs/local.md) menunggu pengguna.
+Tinjauan setelah T34–T36.
 
-### T05
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Tinjau alur keyboard pada kedua tema. Batalkan tautan, pindah halaman dan penghapusan. Pastikan tidak ada permintaan mutasi saat batal.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-- [x] **Buat akun internal** — Sediakan perintah internal satu kali untuk membuat akun tanpa endpoint registrasi.
+## Tahap 3 — Konten berbahasa Inggris
 
-Prasyarat T04. Ukuran M. Berkas utama `pom.xml`, `J/identity/ProvisionAccount.java`, `T/ProvisionTest.java`, `docs/accounts.md`.
+Lingkup ui-foundation.
 
-**Kriteria penerimaan**
+### T37
 
-- [ ] Dua akun bisa dibuat, hash tersimpan, duplikat ditolak dan rahasia tidak muncul pada log.
+- [ ] **Tampilkan ruang dan pohon dalam bahasa Inggris**
 
-**Verifikasi**
+Prasyarat [T36](#t36). Ukuran M. Berkas `U/wiki/Spaces.vue`, `U/wiki/Tree.vue`, `U/wiki/api.ts`, `E/space.spec.ts`, `E/page.spec.ts`.
 
-- [x] `mvn -Dtest=ProvisionTest test`
-- [ ] Coba akun duplikat dan pastikan akun asli tetap bisa diverifikasi.
+- [ ] **Kriteria penerimaan** — Kontrol ruang, pohon, pemindahan dan pesan API konsisten dalam bahasa Inggris. Nama ruang serta judul buatan pengguna tidak berubah. Gunakan locator Inggris untuk alur ruang dan halaman.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [ ] **Skenario** — Periksa build dan locator pembuatan ruang serta halaman. Pemilik menguji judul kosong, halaman hilang dan perpindahan gagal.
 
-ProvisionTest lulus dengan JDBC tiruan dan hash berbeda. Uji terminal dan database menunggu pengguna. Lihat [panduan akun](../docs/accounts.md).
+### T38
 
-### T06
+- [ ] **Terjemahkan pengalaman menulis**
 
-- [x] **Masuk lewat formulir** — Hubungkan formulir Indonesia ke sesi cookie Spring Security dan identitas pengguna.
+Prasyarat [T37](#t37). Ukuran M. Berkas `U/wiki/Page.vue`, `U/editor/blocks.ts`, `U/editor/images.ts`, `V/save.test.ts`, `V/images.test.ts`.
 
-Prasyarat T02, T05. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `J/identity/SessionApi.java`, `F/src/main.ts`, `U/identity/Login.vue`, `T/LoginTest.java`.
+- [ ] **Kriteria penerimaan** — Status simpan, menu sisipkan, nama blok, alt gambar serta pesan validasi dan konflik memakai Inggris. Isi, label gambar pengguna dan draf yang gagal disimpan tetap utuh. Label format yang tersisa diganti bersama toolbar T43.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run save.test.ts images.test.ts`
+- [ ] **Skenario** — Uji Save berhasil, konflik dan gambar invalid. Buka dokumen lama dan bandingkan data sebelum serta sesudah.
 
-**Kriteria penerimaan**
+### T39
 
-- [ ] Login valid membuka halaman awal. Kredensial salah memberi pesan umum dan tidak memberi akses.
+- [ ] **Gunakan bahasa Inggris untuk Teams dan draw.io**
 
-**Verifikasi**
+Prasyarat [T38](#t38). Ukuran M. Berkas `U/teams-link/TeamsDialog.vue`, `U/teams-link/teams.ts`, `U/diagram/DiagramDialog.vue`, `V/teams.test.ts`, `V/diagram.test.ts`.
 
-- [x] `mvn -Dtest=LoginTest test`
-- [ ] Coba dua akun, login gagal dan akses API anonim.
+- [ ] **Kriteria penerimaan** — Dialog, fallback kartu, validasi dan pesan gagal berbahasa Inggris. Editor lokal meminta lang=en. Pembatalan dan pemeriksaan pesan dari iframe tetap berlaku.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run teams.test.ts diagram.test.ts`
+- [ ] **Skenario** — Uji pesan salah origin, ekspor gagal dan URL Teams invalid. Periksa parameter bahasa dan label kartu tanpa mengubah URL.
 
-LoginTest lulus dengan sesi MockMvc dan akun sintetis. Login lewat browser belum dijalankan.
+### C3
 
-### Review 2 setelah T04–T06
+Tinjauan setelah T37–T39.
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Dua akun internal dapat masuk ke database uji yang sama.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Periksa UI DMS untuk teks Indonesia yang tersisa, termasuk pesan gagal, judul modal dan label aksesibilitas. Label format di toolbar diperiksa pada C5. Pemilik menguji dua akun dan draw.io lokal dalam bahasa Inggris.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-## Tahap 3 — Sesi dan antarmuka
+## Tahap 4 — Penyimpanan gambar tanpa NAS
 
-### T07
+Lingkup database-images.
 
-- [x] **Keluar dan akhiri sesi** — Tambahkan Keluar, respons sesi habis dan pemeriksaan CSRF pada perubahan.
+### T40
 
-Prasyarat T06. Ukuran M. Berkas utama `J/identity/SecurityConfig.java`, `U/identity/session.ts`, `F/src/main.ts`, `T/LogoutTest.java`.
+- [ ] **Simpan dan baca biner gambar melalui PostgreSQL**
 
-**Kriteria penerimaan**
+Prasyarat [T31](#t31). Ukuran M. Berkas `M/V8__image_bytes.sql`, `J/storage/ImageStore.java`, `T/storage/ImageTest.java`, `T/storage/StorageFailureTest.java`, `T/MigrationTest.java`.
 
-- [ ] Akses setelah keluar ditolak dan tindakan tanpa token valid gagal.
+- [ ] **Kriteria penerimaan** — Migrasi baru membatalkan perubahan bila ada metadata atau referensi lama yang memerlukan file. Pada baseline kosong, simpan data BYTEA dan size_bytes yang cocok. GET per UUID mengembalikan byte dan MIME asli tanpa I/O gambar ke disk. Pertahankan kompatibilitas pemanggil sampai worker dilepas pada T41.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=MigrationTest,ImageTest,StorageFailureTest test`
+- [ ] **Skenario** — Uji PNG, JPEG dan WebP tepat 5.242.880 byte, satu byte di atas, file palsu, ID hilang serta kegagalan SQL. Pastikan tes lama tidak lagi bergantung pada file.
 
-**Verifikasi**
+### T41
 
-- [x] `mvn -Dtest=LogoutTest test`
-- [ ] Keluar dari satu tab lalu buka API dari tab kedua.
+- [ ] **Lepas referensi terakhir tanpa penghapusan file**
 
-MockMvc membuktikan logout membatalkan sesi dan CSRF wajib. Pemeriksaan dua tab menunggu pengguna.
+Prasyarat [T40](#t40). Ukuran M. Berkas `M/V9__release_image.sql`, `J/storage/ImageCleanup.java`, `R/application-local.yaml`, `T/storage/StorageFailureTest.java`, `T/LocalPackageIT.java`.
 
-### T08
+- [ ] **Kriteria penerimaan** — Ganti fungsi pelepasan lewat migrasi baru agar mengecek referensi akhir, termasuk Trash, tanpa memasukkan antrean. Hentikan worker dan persyaratan path gambar. Biarkan file serta antrean historis tak tersentuh. Verifikasi JAR tidak lagi meminta DMS_IMAGE_DIR maupun DMS_IMAGES_PATH.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=StorageFailureTest,ImageTest test`
+- [ ] **Skenario** — Uji kontrak tanpa worker atau path gambar. Pemilik memeriksa pelepasan dan pemasangan ulang dalam transaksi sama, dua referensi bersamaan, serta hapus permanen terakhir.
 
-- [x] **Siapkan pengujian UI dari login** — Pasang lint, pemeriksaan tipe, Vitest dan Playwright untuk alur masuk dan keluar.
+### T42
 
-Prasyarat T07. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `F/tsconfig.json`, `F/eslint.config.js`, `E/login.spec.ts`.
+- [ ] **Buktikan transaksi gambar dan preview**
 
-**Kriteria penerimaan**
+Prasyarat [T41](#t41), [T39](#t39). Ukuran M. Berkas `T/storage/ImageTransactionProbe.java`, `V/images.test.ts`, `V/save.test.ts`, `docs/local.md`, `docs/acceptance.md`.
 
-- [ ] Skrip UI dapat diulang dengan data uji dan gagal jika login rusak.
+- [ ] **Kriteria penerimaan** — Draf hanya mengirim gambar yang masih dipakai. Probe eksplisit menguji rollback konflik, penggantian preview dan pelepasan bersamaan pada data uji. Panduan startup serta restart tidak mensyaratkan NAS.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run images.test.ts save.test.ts`
+- [ ] **Skenario** — Batalkan paste, drop dan preview pengganti. Pemilik menjalankan mvn -Dtest=ImageTransactionProbe test lalu memeriksa byte, jumlah referensi dan rollback dengan dua sesi.
 
-**Verifikasi**
+### C4
 
-- [ ] `npm --prefix frontend run test:e2e -- login.spec.ts`
-- [ ] Jalankan lint, typecheck dan uji login dari instalasi bersih.
+Tinjauan setelah T40–T42.
 
-Lint, typecheck dan Vitest lulus sesudah npm ci. Playwright mendeteksi login.spec.ts dengan --list. Eksekusi browser menunggu pengguna.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Tinjau migrasi tambahan sebelum dipakai. Pemilik menguji database tanpa gambar dan fixture terpisah dengan metadata lama. Verifikasi rollback, referensi bersama dan restart tanpa direktori gambar.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-### T09
+## Tahap 5 — Toolbar format
 
-- [x] **Pilih tema dan navigasi** — Buat kerangka Vue dengan sidebar, breadcrumb, kontrol tema dan slot isi.
+Lingkup editor-toolbar.
 
-Prasyarat T08. Ukuran M. Berkas utama `F/src/main.ts`, `U/platform/Shell.vue`, `U/platform/theme.css`, `F/tests/unit/theme.test.ts`, `E/theme.spec.ts`.
+### T43
 
-**Kriteria penerimaan**
+- [ ] **Gunakan ikon pada kontrol format teks**
 
-- [ ] Tema biru pastel bertahan setelah refresh. Kontrol dapat dijangkau keyboard dan fokus terlihat.
+Prasyarat [T34](#t34), [T38](#t38). Ukuran M. Berkas `F/package.json`, `F/package-lock.json`, `U/editor/Toolbar.vue`, `U/editor/ToolbarButton.vue`, `V/toolbar.test.ts`.
 
-**Verifikasi**
+- [ ] **Kriteria penerimaan** — Pasang Lucide Vue lokal dengan lockfile. Tampilkan Paragraph, H1–H6, bold, italic, underline, strike, highlight, warna dan link dengan tooltip Inggris, status aktif dan nama aksesibel.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts`
+- [ ] **Skenario** — Pilih rentang, gunakan keyboard dan ganti heading. Bandingkan seleksi, aria-pressed dan hasil format pada kedua tema.
 
-- [ ] `npm --prefix frontend run test:e2e -- theme.spec.ts`
-- [ ] Uji kedua tema, kontras, tab dan muat ulang.
+### T44
 
-Vitest menguji tema, penyimpanan preferensi dan panel. Build, lint dan typecheck lulus. Verifikasi keyboard di browser menunggu pengguna.
+- [ ] **Batalkan dan ulangi perubahan draf**
 
-### Review 3 setelah T07–T09
+Prasyarat [T43](#t43). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/ToolbarButton.vue`, `U/platform/theme.css`, `V/toolbar.test.ts`.
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Keluar membatalkan sesi dan tema bertahan.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+- [ ] **Kriteria penerimaan** — Undo dan Redo hanya memengaruhi draf. Tombol yang tidak berlaku nonaktif. Menu tambahan menjaga semua kontrol dapat dijangkau di layar sempit.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts`
+- [ ] **Skenario** — Uji urutan ketik, format, Undo, Redo dan pembukaan menu tambahan lewat keyboard tanpa menyimpan data.
 
-## Tahap 4 — Gambar dan halaman pertama
+### T45
 
-### T10
+- [ ] **Simpan perataan paragraf dan judul**
 
-- [x] **Unggah dan baca gambar melalui sesi** — Simpan gambar valid ke direktori uji dan baca kembali berdasarkan ID stabil.
+Prasyarat [T43](#t43). Ukuran M. Berkas `U/editor/blocks.ts`, `U/editor/Toolbar.vue`, `J/wiki/DocumentValidator.java`, `T/wiki/DocumentTest.java`, `V/blocks.test.ts`.
 
-Prasyarat T07. Ukuran M. Berkas utama `M/V2__images.sql`, `J/storage/ImageApi.java`, `J/storage/ImageStore.java`, `T/ImageTest.java`.
+- [ ] **Kriteria penerimaan** — Left, Center, Right dan Justify bertahan dalam JSON dan tampilan baca. Server memeriksa nilai perataan. Dokumen V1 tanpa atribut tetap valid. Gunakan atribut ekstensi Tiptap yang kompatibel dengan lockfile.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=DocumentTest test` dan `npm --prefix frontend run test:unit -- --run blocks.test.ts`
+- [ ] **Skenario** — Uji keempat nilai pada paragraf dan heading, nilai asing serta dokumen tanpa atribut. Pastikan Save dan buka ulang mempertahankan susunan.
 
-**Kriteria penerimaan**
+### C5
 
-- [ ] PNG, JPEG, WebP sampai 5 MiB (5.242.880 byte) diterima. Pengguna anonim, isi palsu, dokumen dan ukuran berlebih ditolak.
+Tinjauan setelah T43–T45.
 
-**Verifikasi**
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pastikan toolbar hanya tampil di mode edit. Periksa hasil setelah Save dan perilaku menu saat layar sempit. Pastikan build dapat mengambil dependensi melalui registry yang diizinkan.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-- [x] `mvn -Dtest=ImageTest test`
-- [ ] Uji tiap format tepat di batas dan satu byte di atasnya. Baca kembali setelah restart.
+## Tahap 6 — Penyisipan konten kaya
 
-Uji penyimpanan langsung di direktori sementara lulus untuk ketiga format. Tidak ada endpoint unggah terpisah. Simpan halaman menghubungkan file pada T23.
+Lingkup editor-toolbar.
 
-### T11
+### T46
 
-- [x] **Buat ruang kerja** — Setelah hak pembuatan disepakati, tampilkan ruang yang dibuat dari sidebar.
+- [ ] **Akses daftar dan blok dari toolbar**
 
-Prasyarat T09. Ukuran M. Berkas utama `M/V3__spaces.sql`, `J/wiki/SpaceApi.java`, `U/wiki/Spaces.vue`, `U/platform/Shell.vue`, `E/space.spec.ts`.
+Prasyarat [T44](#t44), [T45](#t45). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/blocks.ts`, `U/wiki/Page.vue`, `V/blocks.test.ts`.
 
-**Kriteria penerimaan**
+- [ ] **Kriteria penerimaan** — Toolbar dan menu garis miring memakai perintah yang sama untuk daftar biasa, nomor, checklist, kutipan, kode, garis pemisah dan callout.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run blocks.test.ts`
+- [ ] **Skenario** — Bandingkan JSON hasil dua jalur. Uji urutan blok, status aktif, Undo dan pembatalan menu.
 
-- [ ] Ruang tersimpan di PostgreSQL, muncul setelah refresh dan mengikuti kebijakan akses.
+### T47
 
-**Verifikasi**
+- [ ] **Sisipkan gambar dan edit tabel dari toolbar**
 
-- [ ] `npm --prefix frontend run test:e2e -- space.spec.ts`
-- [ ] Buka dari dua sesi dan uji nama kosong serta aturan hak buat.
+Prasyarat [T46](#t46), [T42](#t42). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/wiki/Page.vue`, `V/toolbar.test.ts`, `V/images.test.ts`.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] **Kriteria penerimaan** — Picker, paste dan drop memakai jalur draf yang sama. Tabel menyediakan tambah baris, tambah kolom dan hapus hanya pada konteks yang tepat.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts images.test.ts`
+- [ ] **Skenario** — Uji picker dibatalkan, gambar invalid, perpindahan fokus sel, perubahan ukuran tabel dan pelepasan sebelum Save.
 
-### T12
+### T48
 
-- [x] **Buat dan buka halaman** — Tambahkan halaman berjudul dengan dokumen kosong, ID stabil dan URL langsung.
+- [ ] **Daftarkan aksi sisipkan dari modul editor**
 
-Prasyarat T11. Ukuran M. Berkas utama `M/V4__pages.sql`, `J/wiki/PageApi.java`, `U/wiki/Page.vue`, `U/wiki/Spaces.vue`, `E/page.spec.ts`.
+Prasyarat [T47](#t47), [T39](#t39). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/document.ts`, `U/wiki/Page.vue`, `V/document.test.ts`, `E/document.spec.ts`.
 
-**Kriteria penerimaan**
+- [ ] **Kriteria penerimaan** — Toolbar membuka dialog Teams dan draw.io yang sama dengan menu sisipkan. Aksi tambahan hanya tampil ketika penyedia terdaftar. Konten tak dikenal memblokir penyimpanan yang menghilangkan data.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run document.test.ts`
+- [ ] **Skenario** — Uji tanpa penyedia graph dan dengan penyedia uji. Perbarui locator Inggris, pastikan pembatalan dan pembukaan ulang menjaga blok lama.
 
-- [ ] Halaman muncul di ruangnya dan dapat dibuka ulang dari URL oleh akun kedua.
+### C6
 
-**Verifikasi**
+Tinjauan setelah T46–T48.
 
-- [ ] `npm --prefix frontend run test:e2e -- page.spec.ts`
-- [ ] Uji judul kosong, URL setelah refresh dan akses tanpa sesi.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Verifikasi dokumen campuran V1 di kedua tema. Pemilik membuka ulang hasil Save dan memastikan tidak ada blok hilang maupun tombol kosong.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+## Tahap 7 — Visibilitas dan tautan publik
 
-### Review 4 setelah T10–T12
+Lingkup guest-access.
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Gambar dibaca ulang dan halaman dibuka dari URL langsung.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+### T49
 
-## Tahap 5 — Pohon dan tempat sampah
+- [ ] **Simpan visibilitas secara atomik**
 
-### T13
+Prasyarat [T42](#t42), [T39](#t39). Ukuran M. Berkas `M/V10__page_visibility.sql`, `J/wiki/PageApi.java`, `T/wiki/ConflictTest.java`, `U/wiki/Page.vue`, `V/save.test.ts`.
 
-- [x] **Buat halaman anak** — Pilih induk dalam ruang yang sama dan tampilkan jalur halaman.
+- [ ] **Kriteria penerimaan** — Semua halaman lama dan baru Private. Anggota memilih Public atau Private dan mengirim nilai bersama konten, referensi serta modified. Perpindahan tidak mengubah pilihan.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=ConflictTest test` dan `npm --prefix frontend run test:unit -- --run save.test.ts`
+- [ ] **Skenario** — Pastikan pembatalan, kegagalan dan konflik tidak mengubah visibilitas tersimpan. Uji nilai tak dikenal dan dua sesi.
 
-Prasyarat T12. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `J/wiki/PageTree.java`, `U/wiki/Tree.vue`, `U/wiki/Page.vue`, `E/tree.spec.ts`.
+### T50
 
-**Kriteria penerimaan**
+- [ ] **Pulihkan semua halaman sebagai Private**
 
-- [ ] Pohon dan breadcrumb konsisten setelah refresh. Induk lintas ruang ditolak.
+Prasyarat [T49](#t49). Ukuran M. Berkas `J/wiki/TrashApi.java`, `T/wiki/TrashTest.java`, `U/wiki/Trash.vue`, `V/trash.test.ts`.
 
-**Verifikasi**
+- [ ] **Kriteria penerimaan** — Restore mengaktifkan ulang dalam status Private pada transaksi yang sama. ID, konten, aturan induk dan referensi tetap utuh. UI memberi tahu pengguna bahwa publikasi ulang diperlukan.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=TrashTest test` dan `npm --prefix frontend run test:unit -- --run trash.test.ts`
+- [ ] **Skenario** — Pulihkan halaman yang sebelumnya Public, ulangi Restore dan verifikasi perilaku ketika induk terhapus.
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Buat tiga tingkat dan coba induk yang tidak valid.
+### T51
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] **Izinkan GET publik dengan tampilan baca terbatas**
 
-### T14
+Prasyarat [T50](#t50). Ukuran M. Berkas `J/identity/SecurityConfig.java`, `J/wiki/PublicPageApi.java`, `J/wiki/ReaderDocument.java`, `T/wiki/PublicPageTest.java`, `T/identity/GuestAccessTest.java`.
 
-- [x] **Pindahkan halaman** — Ubah induk melalui pemilih tujuan yang memvalidasi hierarki di server.
+- [ ] **Kriteria penerimaan** — GET publik hanya menyajikan halaman aktif Public. Susun respons dari atribut yang diizinkan, tanpa akun, XML sumber, metadata privat atau referensi induk tersembunyi. Halaman Private, dalam Trash dan hilang mengembalikan 404 seragam.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PublicPageTest,GuestAccessTest test`
+- [ ] **Skenario** — Uji akses langsung, sesi habis, konten bersarang dan metode tulis. Verifikasi API anggota serta editor draw.io tetap terlindungi.
 
-Prasyarat T13. Ukuran M. Berkas utama `J/wiki/PageTree.java`, `J/wiki/PageApi.java`, `U/wiki/Tree.vue`, `E/move.spec.ts`.
+### C7
 
-**Kriteria penerimaan**
+Tinjauan setelah T49–T51.
 
-- [ ] ID dan anak tetap sama, breadcrumb berubah dan siklus ditolak.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Sebelum membuka pembacaan anonim, tinjau payload yang boleh keluar, status 404, default Private dan Restore. Periksa bahwa jalur tulis tetap memerlukan sesi serta CSRF.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-**Verifikasi**
+## Tahap 8 — Navigasi dan aset guest
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Pindahkan cabang, lalu coba jadikan turunannya sebagai induk.
+Lingkup guest-access.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+### T52
 
-### T15
+- [ ] **Buka tautan halaman tanpa login**
 
-- [x] **Hapus ke tempat sampah** — Blokir penghapusan induk dengan anak aktif. Tampilkan tempat sampah dan izinkan semua pengguna masuk menghapus permanen setelah mengetik judul.
+Prasyarat [T51](#t51), [T48](#t48). Ukuran M. Berkas `F/src/App.vue`, `U/wiki/GuestReader.vue`, `U/platform/Shell.vue`, `U/wiki/Page.vue`, `V/guestReader.test.ts`.
 
-Prasyarat T14. Ukuran M. Berkas utama `M/V5__trash.sql`, `J/wiki/TrashApi.java`, `U/platform/Shell.vue`, `U/wiki/Trash.vue`, `E/trash.spec.ts`.
+- [ ] **Kriteria penerimaan** — URL halaman publik bisa di-refresh tanpa login. Guest melihat isi, Sign in dan tema, tanpa mode edit, Trash, area akun atau konversi. Saat halaman tidak tersedia, kosongkan tampilan lama.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run guestReader.test.ts`
+- [ ] **Skenario** — Simulasikan tautan valid, 404 dan masuk dari URL yang sama. Periksa tampilan baca tidak mengaktifkan toolbar atau mengubah checklist.
 
-**Kriteria penerimaan**
+### T53
 
-- [ ] Halaman hilang dari pohon aktif dan tampil di Tempat Sampah. Akses anonim ditolak.
+- [ ] **Telusuri pohon publik tanpa mengekspos induk privat**
 
-**Verifikasi**
+Prasyarat [T52](#t52). Ukuran M. Berkas `J/wiki/PublicPageApi.java`, `J/wiki/PublicTree.java`, `T/wiki/PublicTreeTest.java`, `U/wiki/GuestReader.vue`, `V/guestReader.test.ts`.
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Hapus daun dan uji kasus induk sesuai keputusan sebelum tugas ini.
+- [ ] **Kriteria penerimaan** — Server memproyeksikan ruang, pohon dan breadcrumb dari halaman Public aktif. Anak tampil di leluhur publik terdekat atau akar. Ruang kosong dan ID tersembunyi tidak ikut respons.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PublicTreeTest test` dan `npm --prefix frontend run test:unit -- --run guestReader.test.ts`
+- [ ] **Skenario** — Uji rantai campuran empat tingkat, induk privat di akar, ruang kosong dan keadaan tanpa konten. Bandingkan pohon anggota yang tetap lengkap.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+### T54
 
-### Review 5 setelah T13–T15
+- [ ] **Batasi gambar dan preview berdasarkan referensi aktif**
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Pohon konsisten setelah pindah dan hapus.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+Prasyarat [T51](#t51), [T41](#t41). Ukuran M. Berkas `J/identity/SecurityConfig.java`, `J/storage/ImageApi.java`, `J/storage/ImageStore.java`, `T/storage/ImageAccessTest.java`, `T/identity/GuestAccessTest.java`.
 
-## Tahap 6 — Pemulihan dan Simpan
+- [ ] **Kriteria penerimaan** — GET gambar bagi guest menguji keberadaan referensi Public aktif saat membaca byte. URL privat dan hilang tidak dapat dibedakan. Anggota tetap dapat membaca gambar yang dipertahankan di Trash. Respons tidak dipakai ulang melewati cek akses.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=ImageAccessTest,GuestAccessTest test`
+- [ ] **Skenario** — Uji gambar dan preview yang dipakai dua Public serta satu Private. Cabut satu lalu keduanya, ulangi setelah logout dan cek header cache.
 
-### T16
+### C8
 
-- [x] **Pulihkan halaman** — Aktifkan kembali halaman yang sama sesuai aturan tujuan pemulihan.
+Tinjauan setelah T52–T54.
 
-Prasyarat T15. Ukuran M. Berkas utama `J/wiki/TrashApi.java`, `U/wiki/Trash.vue`, `E/restore.spec.ts`.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Periksa payload aktual dari data sintetis dengan induk privat dan dua halaman publik yang memakai gambar sama. Pastikan perubahan visibilitas terakhir mencabut akses berikutnya.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-**Kriteria penerimaan**
+## Tahap 9 — Peralihan sesi dan pencabutan akses
 
-- [ ] ID tidak berubah, tidak ada duplikasi, dan induk yang hilang ditangani sesuai keputusan.
+Lingkup guest-access.
 
-**Verifikasi**
+### T55
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Pulihkan sekali lalu ulangi permintaan. Periksa pohon dan tempat sampah.
+- [ ] **Tutup tampilan privat saat sesi berakhir**
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+Prasyarat [T53](#t53), [T54](#t54). Ukuran M. Berkas `F/src/App.vue`, `U/identity/session.ts`, `U/wiki/api.ts`, `U/wiki/Wiki.vue`, `V/sessionChange.test.ts`.
 
-### T17
+- [ ] **Kriteria penerimaan** — Logout dan sesi kedaluwarsa menutup data anggota serta mengabaikan respons lama. Draf privat yang belum tersimpan tidak ditampilkan pada mode guest. Gangguan jaringan dibedakan dari sesi berakhir.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run sessionChange.test.ts`
+- [ ] **Skenario** — Simulasikan pergantian tab, respons terlambat, 401, sesi berbeda dan koneksi putus. Pastikan draf tidak terkirim atau terlihat oleh guest.
 
-- [x] **Simpan teks Tiptap** — Pasang Tiptap Vue dan hubungkan paragraf ke aksi Simpan di halaman.
+### T56
 
-Prasyarat T10, T12. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `U/wiki/Page.vue`, `J/wiki/PageApi.java`, `T/SaveTest.java`.
+- [ ] **Pertahankan aturan tulis untuk semua akun**
 
-**Kriteria penerimaan**
+Prasyarat [T55](#t55). Ukuran M. Berkas `T/identity/LoginTest.java`, `T/identity/LogoutTest.java`, `T/identity/GuestAccessTest.java`, `E/login.ts`, `E/login.spec.ts`.
 
-- [ ] Judul, JSONB, penulis dari sesi dan waktu server disimpan bersama. Simpan A lalu B hanya menyisakan B.
+- [ ] **Kriteria penerimaan** — Dua anggota masih dapat masuk dari halaman guest. Mutasi tanpa sesi atau CSRF, akses Trash dan daftar internal ditolak. Login gagal tetap generik.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=LoginTest,LogoutTest,GuestAccessTest test`
+- [ ] **Skenario** — Uji matriks metode baca dan tulis, CSRF hilang serta logout. Pemilik mengulang login valid dan invalid lewat Sign in.
 
-**Verifikasi**
+### T57
 
-- [x] Vitest menjalankan `frontend/tests/unit/save.test.ts`.
-- [ ] Muat ulang dari akun kedua dan periksa satu isi halaman di database uji.
+- [ ] **Uji publikasi sampai pencabutan terakhir**
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+Prasyarat [T56](#t56). Ukuran M. Berkas `E/guest.spec.ts`, `E/document.spec.ts`, `docs/acceptance.md`.
 
-### T18
+- [ ] **Kriteria penerimaan** — Skenario browser memeriksa Public, Private, Trash, Restore Private dan publikasi ulang. Akses preview dan gambar teruji melalui URL langsung serta sidebar tanpa XML. Tautan Teams tetap tunduk pada izin eksternal.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [ ] **Skenario** — Periksa tipe skrip dan fixture tanpa data riil. Pemilik menjalankan guest.spec.ts dan document.spec.ts dalam konteks terpisah, termasuk navigasi mundur.
 
-- [x] **Pertahankan draf belum tersimpan** — Tambahkan indikator perubahan, peringatan navigasi dan penanganan gagal simpan.
+### C9
 
-Prasyarat T17. Ukuran M. Berkas utama `U/wiki/Page.vue`, `U/editor/SaveBar.vue`, `E/draft.spec.ts`.
+Tinjauan setelah T55–T57.
 
-**Kriteria penerimaan**
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pemilik menjalankan alur guest, dua akun dan pengaktifan ulang dari Trash. Catat bukti respons halaman dan aset pada setiap perubahan hak baca termasuk setelah logout.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-- [ ] Tidak ada autosave. Klik ganda mengirim satu permintaan. Kegagalan mempertahankan teks lokal.
+## Tahap 10 — Graph native pertama
 
-**Verifikasi**
+Lingkup cinematic-flow.
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Batalkan navigasi, putuskan respons uji lalu coba lagi.
+### T58
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] **Render graph contoh dari library lokal**
 
-### Review 6 setelah T16–T18
+Prasyarat [T57](#t57), [T48](#t48). Ukuran M. Berkas `G/vendor/cinematic-flow.js`, `G/vendor/source.md`, `G/engine.ts`, `G/GraphCanvas.vue`, `V/graphCanvas.test.ts`.
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Pemulihan dan Simpan manual bekerja tanpa autosave.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+- [ ] **Kriteria penerimaan** — Catat revisi, checksum dan penyesuaian sumber berizin. Adapter Vue memuat graph contoh pada canvas lokal, mengubah tema saat aktif dan melepas listener, timer serta animasi saat ditutup.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphCanvas.test.ts`
+- [ ] **Skenario** — Mount dua instance, ganti tema, unmount dan buka kembali. Verifikasi sumber tidak diambil saat runtime dan event hanya ditangani satu kali.
 
-## Tahap 7 — Konflik dan blok Tiptap
+### T59
 
-### T19
+- [ ] **Buat dan simpan graph pertama**
 
-- [x] **Cegah penimpaan dari tab lama** — Periksa waktu perubahan secara atomik saat menyimpan halaman aktif.
+Prasyarat [T58](#t58). Ukuran M. Berkas `M/V11__graphs.sql`, `J/graph/GraphApi.java`, `T/graph/GraphTest.java`, `G/GraphEditor.vue`, `U/platform/Shell.vue`.
 
-Prasyarat T15, T18. Ukuran M. Berkas utama `J/wiki/PageApi.java`, `T/ConflictTest.java`, `U/editor/SaveBar.vue`, `E/conflict.spec.ts`.
+- [ ] **Kriteria penerimaan** — Anggota membuka Tools → Cinematic Flow dan menyimpan graph bernama dengan satu process. Server menyimpan ID, JSONB terstruktur, penulis sesi dan modified. Nama kosong dan perubahan guest ditolak. Validasi bentuk dasar JSON dan tolak atribut yang belum didukung.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphTest test`
+- [ ] **Skenario** — Uji payload sederhana dan invalid, identitas server serta akses tanpa sesi. Pemilik mencoba New graph, mengubah label dan Save graph.
 
-**Kriteria penerimaan**
+### T60
 
-- [ ] Konflik atau halaman terhapus menolak simpan dan draf tetap bisa disalin. Transaksi gagal menjaga data tersimpan.
+- [ ] **Buka dan perbarui graph tersimpan**
 
-**Verifikasi**
+Prasyarat [T59](#t59). Ukuran M. Berkas `J/graph/GraphApi.java`, `T/graph/GraphTest.java`, `G/GraphLibrary.vue`, `G/GraphEditor.vue`, `V/graphLibrary.test.ts`.
 
-- [x] ConflictTest lulus saat build Maven.
-- [ ] Gunakan dua sesi dan simulasi kegagalan transaksi PostgreSQL.
+- [ ] **Kriteria penerimaan** — Daftar anggota membuka graph terbaru untuk edit. Save graph memeriksa modified, konflik mempertahankan draf dan pembatalan tidak mengubah data server. Menutup editor kotor memakai modal bersama.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphTest test` dan `npm --prefix frontend run test:unit -- --run graphLibrary.test.ts`
+- [ ] **Skenario** — Uji daftar kosong, buka ID, ubah nama, klik ganda, kegagalan dan dua penyimpanan dengan token yang sama.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+### C10
 
-### T20
+Tinjauan setelah T58–T60.
 
-- [x] **Format teks dari toolbar** — Daftarkan H1–H6, tebal, miring, garis bawah, coret, warna, sorotan dan tautan.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Periksa asal revisi library dan paket yang dihasilkan. Pemilik membuat graph pertama dari menu Tools, membuka ulang tanpa internet dan mengganti tema tanpa mengotori draf.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-Prasyarat T18. Ukuran M. Berkas utama `U/editor/Toolbar.vue`, `U/wiki/Page.vue`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/format.spec.ts`.
+## Tahap 11 — Penyuntingan struktur graph
 
-**Kriteria penerimaan**
+Lingkup cinematic-flow.
 
-- [ ] Format tampil kembali setelah simpan. Validasi server menolak dokumen tak dikenal dan clipboard tidak menjalankan HTML mentah.
+### T61
 
-**Verifikasi**
+- [ ] **Susun node lewat palet dan panel properti**
 
-- [x] DocumentTest lulus saat build Maven.
-- [ ] Periksa toolbar dan tampilan format di browser.
-- [ ] Tempel teks berformat dan uji blok tak dikenal tanpa kehilangan isi terakhir.
+Prasyarat [T60](#t60). Ukuran M. Berkas `G/GraphEditor.vue`, `J/graph/GraphApi.java`, `G/Properties.vue`, `G/graphModel.ts`, `V/graphModel.test.ts`.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] **Kriteria penerimaan** — Editor layar penuh memiliki palet kiri, canvas tengah dan properti kanan. Tambah, geser, ubah atau hapus process, conditional, input, output, database dan thread. Label, posisi, ukuran dan warna tersimpan. Perluas skema server untuk properti node.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphModel.test.ts`
+- [ ] **Skenario** — Uji keenam tipe, koordinat setelah zoom, warna khusus, penghapusan dan muat ulang model dari data tersimpan.
 
-### T21
+### T62
 
-- [x] **Sisipkan blok lewat perintah garis miring** — Buat registrasi blok untuk mode baca dan edit serta menu Sisipkan dengan pintasan garis miring.
+- [ ] **Hubungkan node melalui port**
 
-Prasyarat T20. Ukuran M. Berkas utama `U/editor/blocks.ts`, `U/editor/Insert.vue`, `U/wiki/Page.vue`, `J/wiki/DocumentValidator.java`, `E/blocks.spec.ts`.
+Prasyarat [T61](#t61). Ukuran M. Berkas `G/engine.ts`, `G/graphModel.ts`, `J/graph/GraphValidator.java`, `J/graph/GraphApi.java`, `T/graph/GraphValidatorTest.java`.
 
-**Kriteria penerimaan**
+- [ ] **Kriteria penerimaan** — Buat, labeli, ubah dan hapus koneksi berarah. Model dan server menolak ID duplikat, nilai posisi tak valid, port atau ujung hilang. Menghapus node tidak meninggalkan koneksi rusak.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphValidatorTest test`
+- [ ] **Skenario** — Uji port masuk dan keluar, arah, dua label cabang, putus koneksi dan payload invalid. Pastikan koneksi utuh setelah export dan load.
 
-- [ ] Daftar, checklist, kutipan, pemisah dan kotak informasi tetap berurutan. Batal tidak mengubah isi.
+### T63
 
-**Verifikasi**
+- [ ] **Kelola grup serta riwayat draf graph**
 
-- [x] Vitest menjalankan `frontend/tests/unit/blocks.test.ts`.
-- [ ] Gunakan keyboard untuk menyisipkan tiap blok dan buka ulang.
+Prasyarat [T62](#t62). Ukuran M. Berkas `G/GraphEditor.vue`, `G/graphModel.ts`, `G/engine.ts`, `J/graph/GraphValidator.java`, `V/graphHistory.test.ts`.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] **Kriteria penerimaan** — Buat, pindah, ubah dan lepaskan grup dengan anggota valid. Undo dan Redo memulihkan struktur termasuk koneksi. Pan, zoom dan Fit to screen hanya mengubah viewport.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphHistory.test.ts`
+- [ ] **Skenario** — Uji anggota ganda atau hilang, Undo setelah hapus node dalam grup, Redo dan Fit setelah resize. Periksa data ekspor tanpa posisi viewport.
 
-### Review 7 setelah T19–T21
+### C11
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Konflik tidak menghapus draf. Format dan blok bertahan.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+Tinjauan setelah T61–T63.
 
-## Tahap 8 — Konten kaya dan gambar
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Bandingkan JSON sebelum dan sesudah Save graph, termasuk grup, posisi, ukuran, warna, ID dan port. Tinjau pembatalan serta pembukaan ulang dengan tema berbeda.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-### T22
+## Tahap 12 — Simulasi aliran
 
-- [x] **Tambahkan tabel dan kode** — Sediakan tabel dan blok kode dengan penyorotan sintaks melalui registrasi blok.
+Lingkup cinematic-flow.
 
-Prasyarat T21. Ukuran M. Berkas utama `F/package.json`, `F/package-lock.json`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `E/code-table.spec.ts`.
+### T64
 
-**Kriteria penerimaan**
+- [ ] **Atur urutan, warna dan jeda aliran**
 
-- [ ] Sel dan kode bertahan setelah refresh. Kode tampil sebagai teks.
+Prasyarat [T63](#t63). Ukuran M. Berkas `G/Properties.vue`, `G/graphModel.ts`, `J/graph/GraphValidator.java`, `T/graph/GraphValidatorTest.java`, `V/graphModel.test.ts`.
 
-**Verifikasi**
+- [ ] **Kriteria penerimaan** — Atur urutan langkah, warna dan delay. JSONB mempertahankan pengaturan di luar ekspor bawaan. Tolak nilai negatif, referensi langkah hilang dan atribut instruksi tak dikenal.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphValidatorTest test` dan `npm --prefix frontend run test:unit -- --run graphModel.test.ts`
+- [ ] **Skenario** — Uji validasi anggota grup, delay nol, langkah berurutan, warna khusus serta simpan dan muat ulang. Pastikan kegagalan validasi menjaga data lama.
 
-- [x] Vitest menjalankan `frontend/tests/unit/blocks.test.ts`.
-- [ ] Uji tabel beberapa baris serta kode dengan karakter HTML.
+### T65
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] **Pratinjau cabang sukses dan gagal**
 
-### T23
+Prasyarat [T64](#t64). Ukuran M. Berkas `G/Properties.vue`, `G/simulation.ts`, `G/GraphEditor.vue`, `J/graph/GraphValidator.java`, `V/simulation.test.ts`.
 
-- [x] **Tempel gambar ke halaman** — Pratinjau clipboard dan drag-and-drop tetap di browser. Tulis ke penyimpanan hanya saat Simpan bersama konten.
+- [ ] **Kriteria penerimaan** — Aturan cabang terstruktur mengarahkan aliran ke jalur terpilih. Pengguna dapat meninjau masing-masing hasil sebelum menyimpan tanpa kode pengguna atau permintaan eksternal. Server menolak aturan cabang di luar format yang disepakati.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run simulation.test.ts`
+- [ ] **Skenario** — Gunakan jam uji untuk dua jalur dan jeda berbeda. Uji cabang tidak lengkap, data tak dikenal dan penanganan siklus tanpa eksekusi tanpa batas.
 
-Prasyarat T10, T21. Ukuran M. Berkas utama `U/editor/ImageBlock.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/image.spec.ts`.
+### T66
 
-**Kriteria penerimaan**
+- [ ] **Putar graph dengan kontrol terisolasi**
 
-- [ ] Gambar muncul setelah restart. Halaman lain tetap bisa menggunakan ID yang sama.
+Prasyarat [T65](#t65). Ukuran M. Berkas `G/GraphPlayer.vue`, `G/GraphCanvas.vue`, `G/GraphEditor.vue`, `G/engine.ts`, `V/graphPlayer.test.ts`.
 
-**Verifikasi**
+- [ ] **Kriteria penerimaan** — Play, Pause dan Reset bekerja saat edit dan baca. Dua instance independen, tema langsung mengikuti DMS. Reset tidak mengubah definisi dan posisi partikel tidak tersimpan.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphPlayer.test.ts`
+- [ ] **Skenario** — Jalankan dua pemutar, jeda satu, ganti tema dan reset yang lain. Pastikan tidak ada timer ganda, indikator perubahan palsu atau perubahan warna pengguna.
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Uji kedua cara input dan tolak referensi gambar yang tidak ada.
+### C12
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+Tinjauan setelah T64–T66.
 
-### T24
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Gunakan jam simulasi terkontrol untuk membandingkan urutan dan cabang sebelum dan sesudah simpan. Periksa tidak ada callback dari input pengguna dan tidak ada animasi tersisa setelah keluar.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-- [x] **Tangani NAS penuh** — Lindungi transaksi gagal. Hapus gambar yang dilepas saat Simpan atau hapus permanen setelah referensi terakhir hilang. Catat untuk dicoba ulang jika NAS gagal.
+## Tahap 13 — Graph bersama dalam wiki
 
-Prasyarat T23. Ukuran M. Berkas utama `J/storage/ImageStore.java`, `U/editor/ImageBlock.vue`, `T/StorageFailureTest.java`, `E/image-error.spec.ts`.
+Lingkup cinematic-flow.
 
-**Kriteria penerimaan**
+### T67
 
-- [ ] Tidak muncul sukses palsu, referensi rusak atau kehilangan draf. Aset aktif dan terhapus tetap aman.
+- [ ] **Simpan referensi graph pada halaman secara atomik**
 
-**Verifikasi**
+Prasyarat [T66](#t66), [T49](#t49). Ukuran M. Berkas `M/V12__page_graph.sql`, `J/wiki/PageApi.java`, `J/wiki/DocumentValidator.java`, `J/graph/GraphReferences.java`, `T/wiki/PageGraphTest.java`.
 
-- [x] StorageFailureTest lulus saat build Maven.
-- [ ] Gunakan simulasi gagal tulis pada penyimpanan uji dan batalkan unggahan. Jangan memenuhi NAS asli.
+- [ ] **Kriteria penerimaan** — Blok Tiptap menyimpan ID stabil. Save halaman memeriksa graph dan menyelaraskan relasi unik pada transaksi yang sama. Referensi invalid atau konflik membatalkan seluruh Save. Menghapus halaman tidak menghapus graph.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PageGraphTest test`
+- [ ] **Skenario** — Uji blok duplikat, ID tidak ada, penggantian dan rollback. Terapkan penguncian graph berurutan untuk referensi lama dan baru saat publikasi.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+### T68
 
-### Review 8 setelah T22–T24
+- [ ] **Konfirmasi perubahan graph yang tampil publik**
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Gambar, tabel dan kode bertahan. Kegagalan tulis terlihat.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+Prasyarat [T67](#t67). Ukuran M. Berkas `J/graph/GraphApi.java`, `J/graph/GraphReferences.java`, `T/graph/PublicGraphTest.java`, `G/GraphEditor.vue`, `V/publicGraph.test.ts`.
 
-## Tahap 9 — Teams dan diagram
+- [ ] **Kriteria penerimaan** — Server memeriksa ulang pemakaian publik saat menyimpan di bawah penguncian yang sama dengan publikasi halaman. Tanpa konfirmasi, tolak perubahan graph publik dan tampilkan modal. Konfirmasi tidak boleh melewati konflik modified.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PublicGraphTest test` dan `npm --prefix frontend run test:unit -- --run publicGraph.test.ts`
+- [ ] **Skenario** — Uji batal, setuju, konflik setelah setuju dan halaman dipublikasikan sesudah editor terbuka. Batal menjaga draf serta seluruh pembaca tetap melihat data lama.
 
-### T25
+### T69
 
-- [x] **Sisipkan tautan Teams** — Hubungkan /teams dan Sisipkan ke dialog URL HTTPS dan label serta kartu yang bisa diedit.
+- [ ] **Sisipkan graph tersimpan melalui Tiptap**
 
-Prasyarat T21. Ukuran M. Berkas utama `U/teams-link/TeamsLink.vue`, `U/editor/blocks.ts`, `J/wiki/DocumentValidator.java`, `E/teams.spec.ts`.
+Prasyarat [T68](#t68), [T48](#t48). Ukuran M. Berkas `G/GraphBlock.ts`, `G/GraphPicker.vue`, `U/editor/document.ts`, `U/wiki/Page.vue`, `V/graphBlock.test.ts`.
 
-**Kriteria penerimaan**
+- [ ] **Kriteria penerimaan** — Insert graph memilih graph tersimpan dari toolbar dan merender GraphPlayer. Save halaman membuat referensi. Batal tidak menghapus graph mandiri. Dua halaman yang dibuka ulang memakai graph terkini.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphBlock.test.ts`
+- [ ] **Skenario** — Uji batal pilih, batal halaman, dua blok berbeda, penggantian dan buka ulang setelah perubahan graph. Pastikan halaman tidak perlu disimpan ulang.
 
-- [ ] Parameter URL utuh, label berupa teks dan kartu membuka tab baru. Batal dan hapus tidak mengubah file eksternal.
+### C13
 
-**Verifikasi**
+Tinjauan setelah T67–T69.
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Coba host tiruan, skema salah dan tautan valid. Periksa tidak ada pengambilan metadata, upload, URL lengkap di log atau Graph API.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Uji penyimpanan terpisah untuk graph dan halaman. Verifikasi penyimpanan graph publik selalu meminta konfirmasi sebelum akses guest ke graph diaktifkan.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+## Tahap 14 — Graph untuk pembaca publik
 
-### T26
+Lingkup cinematic-flow.
 
-- [x] **Buka draw.io dari halaman** — Setelah bukti A2 lolos, paketkan aset terkunci dan buka dialog lokal dari menu.
+### T70
 
-Prasyarat T03, T21. Ukuran M. Berkas utama `pom.xml`, `U/diagram/DiagramDialog.vue`, `U/editor/blocks.ts`, `E/diagram-open.spec.ts`, `docs/drawio.md`.
+- [ ] **Putar graph pada halaman Public**
 
-**Kriteria penerimaan**
+Prasyarat [T69](#t69), [T54](#t54). Ukuran M. Berkas `J/identity/SecurityConfig.java`, `J/graph/PublicGraphApi.java`, `J/wiki/ReaderDocument.java`, `G/GraphBlock.ts`, `T/graph/GuestGraphTest.java`.
 
-- [ ] Editor memuat aset lokal dalam bahasa Indonesia. Pesan hanya diterima dari origin, jendela dan tipe yang sesuai.
+- [ ] **Kriteria penerimaan** — Jalur GET publik mengembalikan hanya definisi pemutaran ketika ada referensi Public aktif. Daftar anggota, penulis dan pemakai lain tetap privat. Akses langsung diperiksa ulang tanpa menggunakan cache lama.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GuestGraphTest test`
+- [ ] **Skenario** — Uji dua halaman publik dan satu privat. Hapus referensi satu per satu, ubah ke Private, pindahkan ke Trash dan periksa 404. Guest tidak dapat menulis.
 
-**Verifikasi**
+### T71
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Buka dari JAR tanpa internet dan batalkan. Uji pesan dari jendela lain.
+- [ ] **Buktikan perubahan lintas sesi pada graph bersama**
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+Prasyarat [T70](#t70). Ukuran M. Berkas `T/graph/GraphSharingProbe.java`, `E/graph.spec.ts`, `docs/acceptance.md`.
 
-### T27
+- [ ] **Kriteria penerimaan** — Probe eksplisit memeriksa urutan transaksi publikasi dan edit graph. Skenario browser mencakup konfirmasi, konflik, dua halaman, dua pemutar dan pencabutan akses. Graph mandiri tetap ada setelah blok atau halaman terakhir dihapus.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [ ] **Skenario** — Pemilik menjalankan mvn -Dtest=GraphSharingProbe test dan graph.spec.ts dengan data sintetis. Periksa dua urutan commit dan hasil baca sesudahnya.
 
-- [x] **Simpan dan edit diagram** — Terima XML dan pratinjau PNG lokal sebagai satu blok. Simpan keduanya bersama isi halaman.
+### T72
 
-Prasyarat T23, T26. Ukuran M. Berkas utama `U/diagram/DiagramDialog.vue`, `U/diagram/DiagramBlock.vue`, `J/wiki/DocumentValidator.java`, `J/wiki/PageApi.java`, `E/diagram.spec.ts`.
+- [ ] **Verifikasi editor graph dalam JAR lokal**
 
-**Kriteria penerimaan**
+Prasyarat [T71](#t71). Ukuran M. Berkas `T/FrontendJarIT.java`, `E/graph-offline.spec.ts`, `docs/local.md`.
 
-- [ ] Konfirmasi dialog hanya mengubah draf. Setelah Simpan, XML dan PNG cocok. Batal atau gagal ekspor menjaga diagram tersimpan.
+- [ ] **Kriteria penerimaan** — Paket membawa aset library yang digunakan Vue. Uji browser memblokir origin eksternal saat membuat, membuka, memutar dan mengganti tema. Tidak ada CDN, iframe graph atau proses Node saat runtime.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [ ] **Skenario** — Periksa hasil build dan inventaris aset. Pemilik menjalankan clean verify dan graph-offline.spec.ts dari profil browser bersih menggunakan JAR lokal.
 
-**Verifikasi**
+### C14
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Gambar, simpan, buka ulang, edit, batalkan lalu uji kegagalan ekspor.
+Tinjauan setelah T70–T72.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pemilik memeriksa dua sesi editor bersamaan dan satu sesi guest. Pastikan pembaruan graph terlihat setelah reload dan akses ditolak setelah referensi publik terakhir hilang.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-### Review 9 setelah T25–T27
+## Tahap 15 — Konversi file draw.io
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Kartu Teams serta edit diagram lokal bertahan saat halaman dibuka ulang.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+Lingkup drawio-converter.
 
-## Tahap 10 — Verifikasi dan serah terima lokal
+### T73
 
-### T28
+- [ ] **Impor file XML sederhana ke draf graph**
 
-- [x] **Siapkan uji dokumen lengkap dengan dua akun** — Jalankan alur terpadu dengan data uji dan tinjau seluruh syarat V1.
+Prasyarat [T72](#t72). Ukuran M. Berkas `C/ImportDialog.vue`, `C/readDiagram.ts`, `C/mapCells.ts`, `G/GraphEditor.vue`, `V/importDiagram.test.ts`.
 
-Prasyarat T16, T19, T22, T24, T25, T27. Ukuran S. Berkas utama `E/document.spec.ts`, `docs/acceptance.md`.
+- [ ] **Kriteria penerimaan** — File .drawio atau .xml berisi mxGraphModel atau mxfile biasa menghasilkan preview process dan koneksi. Batasi ukuran, kedalaman dan jumlah elemen sebelum memproses data besar. Tolak XML rusak, kosong, DTD dan entitas eksternal.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run importDiagram.test.ts`
+- [ ] **Skenario** — Uji satu diagram valid, satu file rusak, batas tepat dan satu di atas, URL resource serta pembatalan. Pastikan tidak ada request keluar atau Save graph.
 
-**Kriteria penerimaan**
+### T74
 
-- [ ] Setelah simpan A lalu B, pindah, hapus dan pulihkan, hanya B tersedia beserta gambar, diagram dan tautan. Tanpa sesi semua konten ditolak.
+- [ ] **Pilih halaman dari diagram terkompresi**
 
-**Verifikasi**
+Prasyarat [T73](#t73). Ukuran M. Berkas `C/readDiagram.ts`, `C/decodePage.ts`, `C/ImportDialog.vue`, `V/importDiagram.test.ts`, `V/fixtures/drawio.ts`.
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Ulangi pada kedua tema dengan keyboard dan muat ulang dari JAR.
+- [ ] **Kriteria penerimaan** — Pemilih halaman muncul sebelum konversi multi-halaman. Decode hanya halaman pilihan dengan batas ukuran hasil dekompresi. Format biasa dan terkompresi yang setara menghasilkan model yang sama. Gunakan decoder lokal dengan batas keluaran selama dekompresi.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run importDiagram.test.ts`
+- [ ] **Skenario** — Uji halaman kedua, input terpotong, Base64 invalid, pembatalan dan keluaran yang melebihi batas. Pastikan hasil parsial dibuang saat gagal.
 
-Implementasi dan uji otomatis tanpa layanan lulus. Verifikasi runtime oleh pengguna tetap terbuka.
+### T75
 
-### T29
+- [ ] **Konversi bentuk, grup dan koneksi**
 
-- [x] **Verifikasi paket lokal dari build bersih** — Siapkan satu JAR berisi UI, API dan editor diagram menggunakan profil lokal.
+Prasyarat [T74](#t74). Ukuran M. Berkas `C/mapCells.ts`, `C/geometry.ts`, `C/ImportDialog.vue`, `V/mapCells.test.ts`, `V/fixtures/drawio.ts`.
 
-Prasyarat T28. Ukuran S. Berkas utama `pom.xml`, `docs/local.md`.
+- [ ] **Kriteria penerimaan** — Petakan rectangle, diamond, cylinder dan ellipse sesuai arah. Pertahankan label teks, posisi absolut dari grup, ukuran, keanggotaan, port dan arah. Preview menampilkan jumlah node dan koneksi.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run mapCells.test.ts`
+- [ ] **Skenario** — Bandingkan ID unik, posisi grup bertingkat, ujung terhubung, label cabang dan jumlah elemen pada fixture biasa serta terkompresi.
 
-**Kriteria penerimaan**
+### C15
 
-- [x] Konfigurasi JAR mengambil direktori gambar dari lingkungan. Aset statis disertakan tanpa node_modules.
+Tinjauan setelah T73–T75.
 
-**Verifikasi**
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Bandingkan fixture XML mentah dan terkompresi, termasuk multi-halaman. Tinjau bentuk ambigu dan penolakan input di luar batas tanpa menimpa graph tersimpan.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
-- [x] `mvn -B clean verify`
-- [x] Periksa daftar aset JAR dan jalur konfigurasi lokal tanpa memulai aplikasi.
+## Tahap 16 — Konversi dari halaman wiki
 
-Build bersih, 21 tes Java termasuk pemeriksaan isi JAR dan header iframe, 13 tes Vue, lint, pemeriksaan tipe, serta tiga uji ulang draw.io dari disk lulus. JAR lokal menunggu dijalankan pengguna.
+Lingkup drawio-converter.
 
-### T30
+### T76
 
-- [x] **Serahkan panduan menjalankan DMS** — Dokumentasikan prasyarat, perintah lokal, penghentian dan pemeriksaan hasil oleh pemilik host.
+- [ ] **Tinjau elemen yang tidak bisa dikonversi persis**
 
-Prasyarat T29. Ukuran S. Berkas utama `docs/local.md`, `docs/acceptance.md`.
+Prasyarat [T75](#t75). Ukuran M. Berkas `C/mapCells.ts`, `C/ImportDialog.vue`, `C/ImportReport.vue`, `V/mapCells.test.ts`.
 
-**Kriteria penerimaan**
+- [ ] **Kriteria penerimaan** — Tampilkan peringatan per elemen untuk ikon khusus, gambar, ellipse atau cabang ambigu dan koneksi terputus. Bentuk asing menjadi process berlabel. Jangan membuat ujung atau aturan animasi rekaan.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run mapCells.test.ts`
+- [ ] **Skenario** — Uji HTML sebagai teks biasa, SVG khusus, gambar tertanam, ellipse ambigu, sisi tanpa target dan label duplikat. Hasil yang valid tetap dapat diedit.
 
-- [x] Panduan membedakan mode pengembangan dan JAR. Sintaks perintah dan tautan lokal sudah diperiksa.
-- [ ] Setelah pengguna menjalankan ulang aplikasi dan masuk, data uji serta gambar tetap ada.
+### T77
 
-**Verifikasi**
+- [ ] **Buka konversi dari blok draw.io**
 
-- [ ] `npm --prefix frontend run test:e2e -- document.spec.ts`
-- [ ] Pemilik host mengulangi alur dokumen lokal dan mencatat hasil. Tandai belum diuji sampai ada hasil.
+Prasyarat [T76](#t76), [T69](#t69). Ukuran M. Berkas `U/wiki/Page.vue`, `U/diagram/DiagramDialog.vue`, `C/ImportDialog.vue`, `G/GraphEditor.vue`, `V/convertBlock.test.ts`.
 
-### Review 10 setelah T28–T30
+- [ ] **Kriteria penerimaan** — Convert to Cinematic Flow memakai XML sumber dari blok milik anggota. Pertahankan draf halaman termasuk perubahan lokal, posisi blok, file preview dan XML asli saat beralih editor.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run convertBlock.test.ts`
+- [ ] **Skenario** — Uji konversi berhasil, XML rusak, batal pada tiap layar dan guest. Periksa tidak ada graph tersimpan sebelum Save graph.
 
-- [x] Build bersih dan tes tanpa layanan lulus pada verifikasi akhir.
-- [ ] Lengkapi uji runtime sesuai [aturan verifikasi](plan.md#verifikasi).
-- [ ] Pemilik host mengonfirmasi alur dua akun dan restart lokal.
-- [ ] Catat hasil, keterbatasan dan tinjauan pengguna sebelum tahap berikutnya.
+### T78
+
+- [ ] **Simpan hasil baru dan tawarkan penyisipan**
+
+Prasyarat [T77](#t77). Ukuran M. Berkas `G/GraphEditor.vue`, `U/wiki/Page.vue`, `G/GraphBlock.ts`, `V/convertBlock.test.ts`, `E/converter.spec.ts`.
+
+- [ ] **Kriteria penerimaan** — Save graph membuat graph mandiri baru lewat kedua jalur. Dari wiki, pengguna boleh menambah referensi di samping sumber. Membatalkan penyisipan mempertahankan graph. Save halaman saja yang memublikasikan referensi.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run convertBlock.test.ts graphBlock.test.ts`
+- [ ] **Skenario** — Uji konflik Save halaman, batal sesudah Save graph dan pemuatan ulang. Pemilik membuka lagi XML asli dan mengedit graph hasil secara independen.
+
+### C16
+
+Tinjauan setelah T76–T78.
+
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Pemilik menjalankan konversi dari file dan blok pada kedua tema. Verifikasi semua pembatalan, peringatan, pemutaran dan edit ulang sumber asli saat internet diblokir.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
+
+## Tahap 17 — Verifikasi dan serah terima lokal
+
+Lingkup semua delta.
+
+### T79
+
+- [ ] **Periksa regresi editor lokal dalam bahasa Inggris**
+
+Prasyarat [T78](#t78). Ukuran M. Berkas `T/DiagramBundleTest.java`, `src/test/resources/diagram.html`, `F/tests/offline/dialog.ts`, `F/tests/offline/diagram.mjs`, `docs/drawio.md`.
+
+- [ ] **Kriteria penerimaan** — Fixture dan pemeriksaan bundle menguji bahasa Inggris serta aset yang benar-benar digunakan. Pertahankan pemeriksaan origin, pesan, ekspor PNG dan edit XML tanpa internet.
+- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=DiagramBundleTest test`
+- [ ] **Skenario** — Periksa fixture dan inventaris aset. Pemilik menjalankan alur draw.io dengan jaringan eksternal diblokir dan membuka XML sebelum serta sesudah konversi.
+
+### T80
+
+- [ ] **Ulangi alur dokumen setelah upgrade dan restart**
+
+Prasyarat [T79](#t79). Ukuran M. Berkas `E/document.spec.ts`, `E/guest.spec.ts`, `E/converter.spec.ts`, `docs/acceptance.md`.
+
+- [ ] **Kriteria penerimaan** — Matriks mencakup database baru dan upgrade V1–V7 tanpa file gambar lama, halaman lama Private, dua akun, graph bersama, Teams, gambar dan guest. Periksa kedua tema, keyboard, konflik, Trash dan restart tanpa NAS.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [ ] **Skenario** — Pemilik menjalankan seluruh Playwright lalu memeriksa kembali ID, isi, gambar, preview, pemutaran serta visibilitas sesudah restart. Pisahkan hasil per lingkungan.
+
+### T81
+
+- [ ] **Serahkan langkah verifikasi satu JAR**
+
+Prasyarat [T80](#t80). Ukuran M. Berkas `docs/local.md`, `docs/acceptance.md`, `docs/accounts.md`.
+
+- [ ] **Kriteria penerimaan** — Panduan berisi perintah aktual, konfigurasi eksternal, prasyarat registry, skema wiki dan satu JAR. Tidak ada langkah NAS atau OpenShift. Catat bukti yang tersedia dan tandai sisa uji lokal secara eksplisit.
+- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [ ] **Skenario** — Cocokkan panduan dengan build, konfigurasi dan nama artefak. Pemilik memverifikasi langkah dari terminal baru. Catat hasil tanpa rahasia atau klaim uji yang belum dijalankan.
+
+### C17
+
+Tinjauan setelah T79–T81.
+
+- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [ ] Tinjau hasil JUnit, Vitest, build, migrasi, dua akun, guest dan restart. Catat terpisah hasil lulus, gagal dan yang belum dijalankan oleh pemilik. Jangan menyatakan siap bila masih ada bukti wajib yang belum diperoleh.
+- [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.

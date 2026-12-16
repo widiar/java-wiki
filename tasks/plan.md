@@ -1,114 +1,89 @@
-Source spec: SPEC.md
+Source spec: spec/capability-map.md
 
-# DMS V1 — Rencana implementasi lokal
+# DMS V2 — Rencana implementasi lokal
 
-**Status** Spesifikasi disetujui dalam percakapan. Rencana disetujui untuk pengembangan lokal. Acuan [spesifikasi](../SPEC.md), [peta modul](../spec/capability-map.md) dan arahan terbaru pengguna tentang lingkungan lokal.
+**Status** Disetujui untuk implementasi lokal. Acuan utama adalah [peta V2](../spec/capability-map.md#dms-v2--peta-perubahan) dan tujuh delta yang ditautkan di tabel. [V1](../SPEC.md) tetap berlaku di luar perubahan itu. Pekerjaan dimulai di T31 agar nomor V1 tetap unik. [Checklist V2](todo.md) menjadi sumber status tunggal.
 
-## Lingkup dan penanggung jawab
+Tujuan V2 adalah membuka halaman yang dipilih tim kepada pembaca tanpa login, menyimpan aset dalam PostgreSQL, memperbarui editor Inggris dan menyediakan graph interaktif yang dapat digunakan ulang atau dikonversi dari draw.io. Hasil akhirnya tetap satu aplikasi Java 25, Spring Boot, Vue dan Tiptap dalam `target/dms.jar`.
 
-Host ini hanya untuk development lokal. Pengguna menjalankan aplikasi, database, proses pendukung dan uji yang memerlukan aplikasi aktif. Agen menyiapkan perubahan, instruksi dan pemeriksaan yang tidak memulai layanan. Perintah di dokumen adalah target untuk tahap implementasi. Catat hasil aktual dari pengguna sebelum menandai uji runtime lulus. Tidak ada pengecekan CLI atau cluster OpenShift, deployment, pembuatan image maupun akses produksi dalam rencana ini. Verifikasi deployment pada spesifikasi tetap di luar tahap lokal.
+## Dasar perencanaan
 
-Saat inspeksi hanya ada spesifikasi. Java 25 Azul Zulu, Maven 3.10.3, Node 26.14.0 dan npm 11.21.3 tersedia. Belum ada build, lockfile, skema atau pengujian aplikasi. Pilih dan kunci patch dependensi setelah uji kompatibilitas pada T01–T03 dan T17. Jangan menganggap versi kandidat sudah lolos.
+- [Rencana V1](v1/plan.md) dan [checklist V1](v1/todo.md) diarsipkan tanpa perubahan. Semua 103 butir terbuka tetap terbuka. Tautan relatif lama ke luar arsip masih mengacu pada lokasi semula. Gunakan [panduan lokal](../docs/local.md) dan [catatan penerimaan](../docs/acceptance.md) dari root proyek.
+- Flyway dan SQL V1–V7 sudah memakai `wiki`. Tes migrasi, probe, tes kemasan serta panduan masih memiliki rujukan konfigurasi yang lama. T31 menyelaraskan pembacaan YAML dan tujuan uji tanpa mengedit migrasi terpasang. T32 menyelaraskan bahasa halaman di tes JAR.
+- V1 menggunakan `ImageStore` berbasis file, trigger tertunda, dan `ImageCleanup`. Pemilik menyatakan tidak ada gambar lama untuk dipindahkan. Pengujian upgrade tetap mencakup penghentian aman bila kondisi aktual berbeda.
+- V1 menampilkan login wajib lewat `App.vue`. API anggota mengirim dokumen termasuk XML, sehingga guest memerlukan proyeksi baca tersendiri. Tiptap memakai `documentExtensions`, `draftFiles` dan `DocumentValidator`. Ketiganya harus tetap sepakat tentang isi yang dapat dibuka dan disimpan.
 
-## Arsitektur dan aliran data
+## Dependensi dan urutan
 
-- Satu proyek Maven berdasarkan fitur. Saat development, Vue 3 + TypeScript dilayani Vite dengan proksi API lokal. Saat dikemas, Spring Boot 4 menyajikan aset Vue dan draw.io dari JAR yang sama. Nama artefak usulan `target/dms.jar`.
-- Spring Security menyediakan sesi dan identitas penulis. Akun dibuat internal. Flyway menambah skema per fitur pada PostgreSQL uji terisolasi. Konfigurasi database dan direktori gambar lokal disediakan dari luar repo. Jangan gunakan data produksi.
-- Satu baris halaman dengan ID stabil, induk, ruang, judul, JSONB Tiptap, penulis, waktu ubah dan penanda penghapusan. Simpan mengganti isi dan referensi aset dalam transaksi tunggal. Usulan pemeriksaan waktu ubah atomik mencegah draf lama menimpa perubahan lain tanpa riwayat. Hapus dan Pulihkan hanya mengubah status dan posisi sesuai keputusan pengguna.
-- Tulis gambar ke direktori lokal uji sebelum menghubungkan ID ke halaman. Kegagalan transaksi mempertahankan isi tersimpan. Lindungi gambar yang dipakai bersama dan di tempat sampah. Jangan menghapus file yatim otomatis tanpa kebijakan.
-- Blok Teams menyimpan URL dan label. Diagram memakai XML serta ID pratinjau PNG lokal. Dialog hanya mengubah draf. Simpan halaman menjadi satu-satunya aksi persisten untuk isi.
+```text
+schema-alignment ──→ database-images ──┐
+schema-alignment ──────────────────────┼─→ guest-access ────┐
+ui-foundation ─────────────────────────┘                    ├─→ cinematic-flow ─→ drawio-converter
+ui-foundation ───────────────────────────→ editor-toolbar ──┘
+```
 
-## Dependensi
+Pekerjaan skema dan UI bisa dimulai terpisah. Peralihan gambar dan toolbar dapat berjalan terpisah setelah dasar masing-masing siap. Integrasi yang memakai berkas yang sama seperti `Page.vue`, validator dan konfigurasi sesi mengikuti prasyarat per tugas. Urutkan semua migrasi dan integrasi lintas modul. Angka migrasi di bawah adalah usulan berdasarkan V7 sebagai versi terakhir di repo. Periksa ulang sebelum membuat berkas baru.
 
-Panah berarti prasyarat → konsumen. Detail dependensi langsung ada di setiap tugas.
+## Keputusan teknis yang diusulkan
 
-- JAR → Vue → uji kelayakan draw.io. Ini eksperimen terisolasi. Integrasi editor menunggu T26.
-- PostgreSQL → akun → sesi → kerangka Vue → ruang → halaman → pohon → tempat sampah.
-- Sesi → penyimpanan gambar. Halaman dan penyimpanan → editor → blok. Blok membuka jalur tabel, Teams, gambar dan diagram.
-- Semua jalur bertemu pada uji dokumen lengkap → JAR lokal → serah terima.
-- Penyimpanan dan tema bisa dikerjakan terpisah setelah sesi tersedia. Urutkan migrasi Flyway dan perubahan bersama pada registrasi blok agar tidak bertabrakan.
+1. **Gambar.** V8 menyimpan byte dan ukuran di `wiki.dms_image`. V9 menyelaraskan trigger dengan pemeriksaan referensi akhir dalam transaksi dan menghentikan penggunaan antrean file. Pertahankan UUID, batas 5 MiB, validasi format, penyimpanan draf di browser dan `GET /api/images/{id}`. Jangan menghapus file lama atau mengosongkan tabel antrean.
+2. **UI.** Satu modal bersama menangani input dan konfirmasi. Pakai toast untuk pemberitahuan tanpa pilihan. Fokus, navigasi, tema dan draf tetap terjaga di kedua tema. Gunakan Lucide Vue lokal dan kontrol Tiptap yang dapat didaftarkan per modul. Pertahankan peringatan bawaan khusus penutupan tab atau reload.
+3. **Visibilitas.** V10 memberi halaman lama dan baru nilai awal Private. Gunakan GET terbatas di `/api/public` untuk navigasi dan detail guest. Server menyaring dokumen, hierarki dan metadata. Gambar dan graph diperiksa terhadap relasi halaman Public aktif pada setiap pembacaan. Batasi penyimpanan respons oleh cache. Perubahan hak baca efektif pada permintaan berikutnya. Restore selalu Private.
+4. **Graph.** V11 menyimpan definisi graph JSONB dan metadata di `wiki`. V12 menghubungkan ID graph ke halaman. Save graph dan Save halaman memiliki transaksi dan pemeriksaan konflik terpisah. Editor hanya menyimpan data model dan aturan animasi terstruktur. Satu adapter membungkus revisi library yang dicatat dan dibundel lokal dengan izin pemilik.
+5. **Publikasi bersamaan.** Saat mengganti isi atau visibilitas halaman, kunci graph lama dan baru dalam urutan ID konsisten. Saat menyimpan graph, kunci graph dan baca ulang pemakaian publik setelah memperoleh kunci. Tanpa persetujuan perubahan publik, minta konfirmasi dan jangan menulis. Pada percobaan berikutnya periksa ulang `modified`. T71 menguji urutan commit kedua arah.
+6. **Konversi.** Satu jalur lokal menangani file dan XML dari blok. Validasi batas sebelum parsing dan selama dekompresi. Bentuk yang tidak dapat dipetakan persis menghasilkan peringatan. Draf baru dapat diperbaiki sebelum Save graph. Penyisipan ke halaman tetap opsional dan mempertahankan sumber.
 
 ## Daftar tugas
 
-[Rincian 30 tugas dan 10 titik review](todo.md). Urutan berikut adalah urutan pengerjaan yang diusulkan.
-
-
-### 1. JAR dan kelayakan draw.io
-
-- [T01](todo.md#t01) Jalankan Spring Boot dari JAR
-- [T02](todo.md#t02) Tampilkan Vue dari JAR
-- [T03](todo.md#t03) Uji kelayakan draw.io lokal
-
-### 2. Akun lokal
-
-- [T04](todo.md#t04) Uji migrasi PostgreSQL terisolasi
-- [T05](todo.md#t05) Buat akun internal
-- [T06](todo.md#t06) Masuk lewat formulir
-
-### 3. Sesi dan antarmuka
-
-- [T07](todo.md#t07) Keluar dan akhiri sesi
-- [T08](todo.md#t08) Jalankan pengujian UI dari login
-- [T09](todo.md#t09) Pilih tema dan navigasi
-
-### 4. Gambar dan halaman pertama
-
-- [T10](todo.md#t10) Unggah dan baca gambar melalui sesi
-- [T11](todo.md#t11) Buat ruang kerja
-- [T12](todo.md#t12) Buat dan buka halaman
-
-### 5. Pohon dan tempat sampah
-
-- [T13](todo.md#t13) Buat halaman anak
-- [T14](todo.md#t14) Pindahkan halaman
-- [T15](todo.md#t15) Hapus ke tempat sampah
-
-### 6. Pemulihan dan Simpan
-
-- [T16](todo.md#t16) Pulihkan halaman
-- [T17](todo.md#t17) Simpan teks Tiptap
-- [T18](todo.md#t18) Pertahankan draf belum tersimpan
-
-### 7. Konflik dan blok Tiptap
-
-- [T19](todo.md#t19) Cegah penimpaan dari tab lama
-- [T20](todo.md#t20) Format teks dari toolbar
-- [T21](todo.md#t21) Sisipkan blok lewat perintah garis miring
-
-### 8. Konten kaya dan gambar
-
-- [T22](todo.md#t22) Tambahkan tabel dan kode
-- [T23](todo.md#t23) Tempel gambar ke halaman
-- [T24](todo.md#t24) Tangani NAS penuh
-
-### 9. Teams dan diagram
-
-- [T25](todo.md#t25) Sisipkan tautan Teams
-- [T26](todo.md#t26) Buka draw.io dari halaman
-- [T27](todo.md#t27) Simpan dan edit diagram
-
-### 10. Verifikasi dan serah terima lokal
-
-- [T28](todo.md#t28) Uji dokumen lengkap dengan dua akun
-- [T29](todo.md#t29) Verifikasi paket lokal dari build bersih
-- [T30](todo.md#t30) Serahkan panduan menjalankan DMS
+| Tahap | Hasil | Delta | Urutan | Tinjauan |
+|---|---|---|---|---|
+| 1 | [Konfigurasi dan akses awal](todo.md#t31) | [schema-alignment](../spec/SPEC-schema-alignment.md), [ui-foundation](../spec/SPEC-ui-foundation.md) | [T31](todo.md#t31) · [T32](todo.md#t32) · [T33](todo.md#t33) | [C1](todo.md#c1) |
+| 2 | [Dialog dan navigasi draf](todo.md#t34) | [ui-foundation](../spec/SPEC-ui-foundation.md) | [T34](todo.md#t34) · [T35](todo.md#t35) · [T36](todo.md#t36) | [C2](todo.md#c2) |
+| 3 | [Konten berbahasa Inggris](todo.md#t37) | [ui-foundation](../spec/SPEC-ui-foundation.md) | [T37](todo.md#t37) · [T38](todo.md#t38) · [T39](todo.md#t39) | [C3](todo.md#c3) |
+| 4 | [Penyimpanan gambar tanpa NAS](todo.md#t40) | [database-images](../spec/SPEC-database-images.md) | [T40](todo.md#t40) · [T41](todo.md#t41) · [T42](todo.md#t42) | [C4](todo.md#c4) |
+| 5 | [Toolbar format](todo.md#t43) | [editor-toolbar](../spec/SPEC-editor-toolbar.md) | [T43](todo.md#t43) · [T44](todo.md#t44) · [T45](todo.md#t45) | [C5](todo.md#c5) |
+| 6 | [Penyisipan konten kaya](todo.md#t46) | [editor-toolbar](../spec/SPEC-editor-toolbar.md) | [T46](todo.md#t46) · [T47](todo.md#t47) · [T48](todo.md#t48) | [C6](todo.md#c6) |
+| 7 | [Visibilitas dan tautan publik](todo.md#t49) | [guest-access](../spec/SPEC-guest-access.md) | [T49](todo.md#t49) · [T50](todo.md#t50) · [T51](todo.md#t51) | [C7](todo.md#c7) |
+| 8 | [Navigasi dan aset guest](todo.md#t52) | [guest-access](../spec/SPEC-guest-access.md) | [T52](todo.md#t52) · [T53](todo.md#t53) · [T54](todo.md#t54) | [C8](todo.md#c8) |
+| 9 | [Peralihan sesi dan pencabutan akses](todo.md#t55) | [guest-access](../spec/SPEC-guest-access.md) | [T55](todo.md#t55) · [T56](todo.md#t56) · [T57](todo.md#t57) | [C9](todo.md#c9) |
+| 10 | [Graph native pertama](todo.md#t58) | [cinematic-flow](../spec/SPEC-cinematic-flow.md) | [T58](todo.md#t58) · [T59](todo.md#t59) · [T60](todo.md#t60) | [C10](todo.md#c10) |
+| 11 | [Penyuntingan struktur graph](todo.md#t61) | [cinematic-flow](../spec/SPEC-cinematic-flow.md) | [T61](todo.md#t61) · [T62](todo.md#t62) · [T63](todo.md#t63) | [C11](todo.md#c11) |
+| 12 | [Simulasi aliran](todo.md#t64) | [cinematic-flow](../spec/SPEC-cinematic-flow.md) | [T64](todo.md#t64) · [T65](todo.md#t65) · [T66](todo.md#t66) | [C12](todo.md#c12) |
+| 13 | [Graph bersama dalam wiki](todo.md#t67) | [cinematic-flow](../spec/SPEC-cinematic-flow.md) | [T67](todo.md#t67) · [T68](todo.md#t68) · [T69](todo.md#t69) | [C13](todo.md#c13) |
+| 14 | [Graph untuk pembaca publik](todo.md#t70) | [cinematic-flow](../spec/SPEC-cinematic-flow.md) | [T70](todo.md#t70) · [T71](todo.md#t71) · [T72](todo.md#t72) | [C14](todo.md#c14) |
+| 15 | [Konversi file draw.io](todo.md#t73) | [drawio-converter](../spec/SPEC-drawio-converter.md) | [T73](todo.md#t73) · [T74](todo.md#t74) · [T75](todo.md#t75) | [C15](todo.md#c15) |
+| 16 | [Konversi dari halaman wiki](todo.md#t76) | [drawio-converter](../spec/SPEC-drawio-converter.md) | [T76](todo.md#t76) · [T77](todo.md#t77) · [T78](todo.md#t78) | [C16](todo.md#c16) |
+| 17 | [Verifikasi dan serah terima lokal](todo.md#t79) | semua delta | [T79](todo.md#t79) · [T80](todo.md#t80) · [T81](todo.md#t81) | [C17](todo.md#c17) |
 
 ## Verifikasi
 
-Pada setiap review, periksa perubahan dan jalur gagal, perbarui panduan terkait, lalu rekam hasil pengujian. Perintah build dan uji berikut adalah panduan bagi pengguna bila melibatkan proses lokal. Sampai skrip tersedia, tandai pemeriksaan terkait belum tersedia.
+Perintah dari root. Tes baru yang dinamai di checklist dibuat bersama perilakunya. Setiap tugas memiliki uji terfokus, kriteria penerimaan dan berkas sasaran. Di setiap checkpoint, catat bukti per jenis pemeriksaan. Biarkan bukti yang belum diterima tetap terbuka. Setiap perubahan kontrak UI harus sekaligus menjaga tes terkait, termasuk locator Inggris.
 
-1. Build bersih dan uji Java dengan `mvn -B clean verify` menggunakan konfigurasi uji terisolasi. Uji terfokus tercantum per tugas.
-2. Setelah T08, jalankan `npm --prefix frontend ci`, `npm --prefix frontend run lint` dan `npm --prefix frontend run typecheck`. Setelah T09, tambah `npm --prefix frontend run test:unit -- --run`.
-3. Pengguna menjalankan `mvn spring-boot:run -Dspring-boot.run.profiles=local` dan `npm --prefix frontend run dev` pada dua terminal, atau `java -jar target/dms.jar --spring.profiles.active=local` untuk paket tunggal. Jalankan hanya satu mode pada satu waktu. Untuk uji browser gunakan `npm --prefix frontend run test:e2e` dengan URL lokal uji yang sesuai.
-4. Bukti akhir harus mencakup login dua akun, konflik tanpa riwayat, unggah dan kegagalan tulis, Teams, draw.io tanpa koneksi keluar, pemulihan isi terakhir dan restart lokal. Jangan tandai lulus berdasarkan build saja.
-
-## Risiko dan keputusan terkini
-
-| Sebelum | Risiko atau keputusan | Tindakan |
+| Pelaksana saat implementasi | Pemeriksaan | Perintah |
 |---|---|---|
-| T03 dan T26 | Distribusi lokal draw.io belum terbukti | Ikuti [syarat A2](../spec/SPEC-diagram.md). Jika gagal, dokumentasikan dan minta keputusan. Jangan beralih otomatis ke layanan luar. Jalur wiki tetap dapat direncanakan secara terpisah. |
-| T04 | Database uji | PostgreSQL 19 pada postgres-stagging-db, 5433, wiki-dms/public. Pengguna menjalankan integrasi. |
-| T10 | Penyimpanan | /mnt/data/ai/dms-data/images, 5.242.880 byte. Tulis hanya saat Simpan. |
-| T11 | Ruang | Semua pengguna yang masuk bisa membuat ruang. |
-| T15–T16 | Hapus | Blokir induk beranak aktif, pulihkan ke akar bila induk terhapus. Hapus permanen dari tempat sampah sesudah mengetik judul oleh pengguna yang masuk. |
-| T24 | File dilepas | Hapus setelah Simpan atau hapus permanen bila referensi terakhir hilang termasuk tempat sampah. Catat kegagalan untuk dicoba ulang. |
+| Agen, tanpa layanan | Unit Java | `mvn -B test` |
+| Agen, tanpa layanan | Lint dan tipe | `npm --prefix frontend run lint && npm --prefix frontend run typecheck` |
+| Agen, tanpa layanan | Unit Vue | `npm --prefix frontend run test:unit -- --run` |
+| Agen, tanpa layanan | Build JAR | `mvn -B clean package` |
+| Pemilik lingkungan | Migrasi sintetis pada target uji yang sudah diperiksa | `mvn -Dtest=MigrationProbe test` |
+| Pemilik lingkungan | Verifikasi integrasi dan isi JAR | `mvn -B clean verify` |
+| Pemilik lingkungan | Menjalankan aplikasi lokal | `java -jar target/dms.jar --spring.profiles.active=local --server.address=127.0.0.1` |
+| Pemilik lingkungan | Browser dari terminal lain, JAR sudah aktif | `npm --prefix frontend run test:e2e` |
+
+Pemilik menjalankan probe tambahan yang disebut di T42 dan T71 hanya pada data uji. Untuk satu skenario gunakan `npm --prefix frontend run test:e2e -- guest.spec.ts` dengan nama berkas terkait. Gunakan akun sintetis terpisah dan sesi guest bersih. Catat hasil pada [catatan penerimaan](../docs/acceptance.md) saat implementasi. Tidak ada pemeriksaan OpenShift, deployment, akses produksi atau eksekusi aplikasi dan database oleh agen.
+
+## Risiko dan mitigasi
+
+| Risiko | Dampak | Pemeriksaan |
+|---|---|---|
+| Konfigurasi atau checksum lama berbeda | Migrasi salah sasaran atau gagal | T31 menolak target salah. Hentikan bila riwayat berbeda, tanpa clean atau repair otomatis. |
+| Akses registry npm dari jaringan kantor pernah menerima 403 | Maven memanggil npm saat generate-resources, termasuk untuk tes Java | Verifikasi sumber paket yang diizinkan dan lockfile sebelum T43. Catat kendala pengambilan paket terpisah dari kegagalan tes. Jangan mengubah registry global. |
+| Referensi lama atau rollback transaksi | Gambar hilang atau tertinggal | T40–T42 memeriksa prasyarat, transaksi, referensi bersama, Trash dan restart. |
+| Data privat terkirim ke guest | Pembaca melihat isi, XML atau nama induk privat | T49–T57 menguji server, tautan langsung, cache, sesi usang dan pemulihan. T70 mengulang aturan untuk graph. |
+| Konfirmasi graph terlewati | Perubahan muncul pada pembaca publik tanpa peringatan | T67–T71 mencoba dua sesi yang saling mendahului dan penolakan draf kedaluwarsa. |
+| Library kehilangan atribut atau animasi terus hidup | Graph berubah setelah dibuka ulang atau navigasi melambat | T58–T66 membandingkan model, jam simulasi dan pelepasan resource. |
+| XML sangat besar atau konversi tidak lengkap | Browser macet atau data sumber hilang | T73–T78 menguji batas, sumber tak berubah, peringatan, pembatalan dan pemutaran ulang. |
+
+## Hal yang perlu ditinjau
+
+Keputusan produk mengikuti tujuh delta. Penomoran migrasi, pemisahan GET publik dan strategi penguncian di atas adalah usulan implementasi. Batas yang disetujui adalah 5 MiB per file, 20 MiB setelah dekompresi, 20.000 elemen XML dan kedalaman 64. Jangan menganggap data lama, akses registry kantor atau hasil uji runtime sudah diverifikasi melalui rencana ini.
