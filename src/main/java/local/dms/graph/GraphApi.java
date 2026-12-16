@@ -4,7 +4,6 @@ import java.security.Principal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -19,16 +18,8 @@ record GraphApi(JdbcTemplate db, JsonMapper json) {
     record Graph(long id, String name, JsonNode definition, Instant modified) {}
 
     static String validate(Input input) {
-        var graph = input.definition();
-        if (input.name() == null || input.name().isBlank() || input.name().length() > 240 || graph == null
-                || !graph.isObject() || graph.size() != 3 || !graph.path("nodes").isArray()
-                || graph.path("nodes").size() != 1 || !graph.path("edges").isArray() || !graph.path("edges").isEmpty()
-                || !graph.path("groups").isArray() || !graph.path("groups").isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        var node = graph.get("nodes").get(0);
-        if (!node.isObject() || !node.propertyNames().equals(Set.of("id","label","type","color","x","y","width","height"))
-                || !"process".equals(node.path("type").asString("")) || !node.path("label").isString()) {
+        GraphValidator.validate(input.definition());
+        if (input.name() == null || input.name().isBlank() || input.name().length() > 240) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         return input.name().strip();

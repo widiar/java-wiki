@@ -13,3 +13,17 @@ export function newGraph(): Graph {
   return { nodes: [{ id: crypto.randomUUID(), type: 'process', label: 'Process', x: 0, y: 0, width: 180, height: 86, color: 'blue' }],
     edges: [], groups: [] }
 }
+
+export function addNode(graph: Graph, type: NodeType, point = { x: graph.nodes.length * 230, y: 0 }) {
+  const node: GraphNode = { id: crypto.randomUUID(), type, label: type[0].toUpperCase() + type.slice(1),
+    color: type === 'conditional' ? 'amber' : 'blue', ...point, width: 168, height: type === 'conditional' ? 140 : 86 }
+  graph.nodes.push(node)
+  return node.id
+}
+
+export function removeNode(graph: Graph, id: string) {
+  graph.nodes = graph.nodes.filter(n => n.id !== id)
+  graph.edges = graph.edges.filter(edge => edge.from !== id && edge.to !== id)
+  graph.groups.forEach(group => { group.nodeIds = group.nodeIds.filter(member => member !== id) })
+  graph.groups = graph.groups.filter(group => group.nodeIds.length)
+}

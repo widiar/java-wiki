@@ -4,12 +4,29 @@ import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
 import GraphCanvas from './GraphCanvas.vue'
-import { newGraph, type SavedGraph } from './graphModel'
+import Properties from './Properties.vue'
+import { addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
 const emit = defineEmits<{ close: []; saved: [graph: SavedGraph] }>()
 const props = defineProps<{ initial?: SavedGraph }>()
 const name = ref(props.initial?.name ?? '')
 const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : newGraph())
+const selected = ref<string | undefined>(graph.value.nodes[0]?.id)
+const canvas = ref<InstanceType<typeof GraphCanvas>>()
+function insert(type: NodeType, point?: { x: number; y: number }) {
+  selected.value = addNode(graph.value, type, point)
+}
+function drop(event: DragEvent) {
+  const type = event.dataTransfer?.getData('application/x-flow-node') as NodeType
+  if (!nodeTypes.includes(type)) return
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  insert(type, canvas.value?.flow()?._screenToWorld(event.clientX - rect.left, event.clientY - rect.top))
+}
+function move(node: GraphNode) {
+  const target = graph.value.nodes.find(n => n.id === node.id)
+  if (target) Object.assign(target, { x: node.x, y: node.y })
+  selected.value = node.id
+}
 const snapshot = JSON.stringify([name.value, graph.value])
 const dirty = computed(() => JSON.stringify([name.value, graph.value]) !== snapshot)
 const leaving = ref(false)
@@ -48,8 +65,13 @@ async function save() {
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="flow-layout">
-      <GraphCanvas :graph="graph" editable />
-      <label>Label<input v-model="graph.nodes[0].label" /></label>
+      <section class="palette">
+        <h3>Components</h3>
+        <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"
+          @dragstart="$event.dataTransfer?.setData('application/x-flow-node', type)">{{ type }}</button>
+      </section>
+      <GraphCanvas ref="canvas" :graph="graph" editable @dragover.prevent @drop.prevent="drop" @select="selected = $event" @move="move" />
+      <Properties v-model="graph" v-model:selected="selected" />
     </div>
   </Modal>
 </template>
@@ -59,5 +81,10 @@ async function save() {
 .graph-editor h2 { font-size: 1rem; color: var(--accent); margin-bottom: .5rem; }
 .flow-bar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .workspace .flow-bar input { flex: 1; min-width: 9rem; }
-.flow-layout { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) 15rem; gap: 1rem; min-height: 0; }
+.flow-layout { flex: 1; display: grid; grid-template-columns: 10rem minmax(0,1fr) 15rem; gap: 1rem; min-height: 0; }
+@media (max-width: 48rem) {
+  .flow-layout { display: flex; flex-direction: column; overflow: auto; }
+  .flow-layout .palette, .flow-layout .properties { overflow: visible; min-height: auto; }
+  .graph-editor .palette button { width: auto; display: inline-flex; }
+}
 </style>

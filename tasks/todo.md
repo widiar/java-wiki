@@ -446,12 +446,12 @@ Lingkup cinematic-flow.
 
 ### T61
 
-- [ ] **Susun node lewat palet dan panel properti**
+- [x] **Susun node lewat palet dan panel properti**
 
 Prasyarat [T60](#t60). Ukuran M. Berkas `G/GraphEditor.vue`, `J/graph/GraphApi.java`, `G/Properties.vue`, `G/graphModel.ts`, `V/graphModel.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Editor layar penuh memiliki palet kiri, canvas tengah dan properti kanan. Tambah, geser, ubah atau hapus process, conditional, input, output, database dan thread. Label, posisi, ukuran dan warna tersimpan. Perluas skema server untuk properti node.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphModel.test.ts`
+- [x] **Kriteria penerimaan** — Editor layar penuh memiliki palet kiri, canvas tengah dan properti kanan. Tambah, geser, ubah atau hapus process, conditional, input, output, database dan thread. Label, posisi, ukuran dan warna tersimpan. Perluas skema server untuk properti node.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphModel.test.ts`
 - [ ] **Skenario** — Uji keenam tipe, koordinat setelah zoom, warna khusus, penghapusan dan muat ulang model dari data tersimpan.
 
 ### T62
