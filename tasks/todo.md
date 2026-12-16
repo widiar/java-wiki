@@ -26,12 +26,12 @@ Lingkup schema-alignment, ui-foundation.
 
 ### T31
 
-- [ ] **Selaraskan bootstrap lokal dengan wiki**
+- [x] **Selaraskan bootstrap lokal dengan wiki**
 
 Prasyarat tidak ada. Ukuran M. Berkas `R/application-local.yaml`, `T/MigrationTest.java`, `T/MigrationProbe.java`, `T/LocalPackageIT.java`, `docs/local.md`.
 
 - [ ] **Kriteria penerimaan** — Konfigurasi YAML efektif, JDBC, riwayat dan Flyway memakai database `wiki-dms` dengan skema `wiki`. Probe menolak target lain sebelum menulis. Paket diuji terhadap daftar migrasi sumber, tanpa jumlah tetap atau nilai rahasia.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=MigrationTest test`
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=MigrationTest test`
 - [ ] **Skenario** — Uji konfigurasi benar, skema keliru dan clean aktif. Pada JAR, pemilik memastikan tidak ada objek DMS di skema lain dan migrasi ulang menerapkan nol perubahan.
 
 ### T32

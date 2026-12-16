@@ -4,25 +4,25 @@ Jalankan perintah dari root proyek di Bash. JAR hasil build tersedia di `target/
 
 ## 1. Siapkan terminal
 
-Database kosong `wiki-dms` sudah dibuat di container `postgres-stagging-db`, PostgreSQL 19.0, port 5433. Skema yang digunakan adalah `public`. Gunakan akun PostgreSQL yang punya izin membuat tabel, indeks, fungsi dan trigger di database ini. Kredensial PostgreSQL berbeda dari akun yang digunakan untuk masuk ke halaman DMS.
+Database kosong `wiki-dms` sudah dibuat di container `postgres-stagging-db`, PostgreSQL 19.0, port 5433. Skema yang digunakan adalah `wiki`. Gunakan akun PostgreSQL yang punya izin membuat tabel, indeks, fungsi dan trigger di database ini. Kredensial PostgreSQL berbeda dari akun yang digunakan untuk masuk ke halaman DMS.
 
 ```bash
 cd /mnt/data/ai/projects/dms-app
 source /mnt/data/ai/tools/java-env.sh
-export DMS_DB_HOST=100.122.215.73
-export DMS_IMAGE_DIR=/mnt/data/ai/dms-data/images
-test -d "$DMS_IMAGE_DIR" && test -w "$DMS_IMAGE_DIR" && echo 'Direktori gambar siap'
-read -rp 'Pengguna PostgreSQL: ' DMS_DB_USER
-read -rsp 'Kata sandi PostgreSQL: ' DMS_DB_PASSWORD
+export DATASOURCE_URL="jdbc:postgresql://127.0.0.1:5433/wiki-dms?currentSchema=wiki"
+export DMS_IMAGES_PATH=/mnt/data/ai/dms-data/images
+test -d "$DMS_IMAGES_PATH" && test -w "$DMS_IMAGES_PATH" && echo 'Direktori gambar siap'
+read -rp 'Pengguna PostgreSQL: ' DATASOURCE_USERNAME
+read -rsp 'Kata sandi PostgreSQL: ' DATASOURCE_PASSWORD
 echo
-export DMS_DB_USER DMS_DB_PASSWORD
+export DATASOURCE_USERNAME DATASOURCE_PASSWORD
 ```
 
 Biarkan terminal ini terbuka. Nilai di atas berlaku untuk sesi terminal ini. Jangan masukkan kata sandi dalam argumen perintah, source code, chat atau log.
 
 ## 2. Inisialisasi sekali
 
-JAR sudah dikemas dengan tujuh migrasi. Perintah MigrationProbe di bawah menerapkannya ke `wiki-dms.public`, kemudian menguji bahwa eksekusi kedua tidak mengulang migrasi. Tunggu sampai sukses sebelum lanjut. Aplikasi juga menjalankan Flyway saat startup.
+Periksa URL uji sebelum menjalankan perintah. MigrationProbe menerapkan migrasi dari proyek ke skema `wiki` dalam database `wiki-dms`, kemudian menguji bahwa eksekusi kedua tidak mengulang migrasi. Tunggu sampai sukses sebelum lanjut. Aplikasi juga menjalankan Flyway saat startup. Bila checksum berbeda, hentikan dan tinjau riwayat tanpa clean atau repair otomatis.
 
 ```bash
 mvn -Dtest=MigrationProbe test
@@ -62,7 +62,7 @@ Buka URL lokal yang dicetak Vite, biasanya [localhost:5173](http://localhost:517
 
 ### Berhenti dan mulai lagi
 
-Tekan Ctrl+C di setiap terminal yang menjalankan layanan. Untuk restart, jalankan ulang mode pilihan. Jika menggunakan terminal baru, ulangi langkah 1. Akun, ruang, halaman dan metadata gambar tetap berada di PostgreSQL. Gambar berada di direktori HDD. Setelah sesi berakhir, hapus variabel rahasia dengan `unset DMS_DB_USER DMS_DB_PASSWORD`.
+Tekan Ctrl+C di setiap terminal yang menjalankan layanan. Untuk restart, jalankan ulang mode pilihan. Jika menggunakan terminal baru, ulangi langkah 1. Akun, ruang, halaman dan metadata gambar tetap berada di PostgreSQL. Gambar berada di direktori HDD. Setelah sesi berakhir, hapus variabel rahasia dengan `unset DATASOURCE_USERNAME DATASOURCE_PASSWORD`.
 
 ## 4. Alur penggunaan
 

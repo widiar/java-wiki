@@ -7,6 +7,8 @@ spring:
       max-file-size: 5242880B
 
   datasource:
+    hikari:
+      schema: wiki
     url: ${DATASOURCE_URL}
     username: ${DATASOURCE_USERNAME}
     password: ${DATASOURCE_PASSWORD}
