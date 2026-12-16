@@ -194,12 +194,12 @@ Lingkup editor-toolbar.
 
 ### T43
 
-- [ ] **Gunakan ikon pada kontrol format teks**
+- [x] **Gunakan ikon pada kontrol format teks**
 
 Prasyarat [T34](#t34), [T38](#t38). Ukuran M. Berkas `F/package.json`, `F/package-lock.json`, `U/editor/Toolbar.vue`, `U/editor/ToolbarButton.vue`, `V/toolbar.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Pasang Lucide Vue lokal dengan lockfile. Tampilkan Paragraph, H1–H6, bold, italic, underline, strike, highlight, warna dan link dengan tooltip Inggris, status aktif dan nama aksesibel.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts`
+- [x] **Kriteria penerimaan** — Pasang Lucide Vue lokal dengan lockfile. Tampilkan Paragraph, H1–H6, bold, italic, underline, strike, highlight, warna dan link dengan tooltip Inggris, status aktif dan nama aksesibel.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts`
 - [ ] **Skenario** — Pilih rentang, gunakan keyboard dan ganti heading. Bandingkan seleksi, aria-pressed dan hasil format pada kedua tema.
 
 ### T44

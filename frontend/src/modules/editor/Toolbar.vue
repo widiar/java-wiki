@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { Bold, Italic, Underline, Strikethrough, Highlighter, Link } from 'lucide-vue-next'
+import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
 import type { Editor } from '@tiptap/vue-3'
 
 const props = defineProps<{ editor: Editor }>()
 const marks = [
-  ['bold', 'Tebal', 'B'], ['italic', 'Miring', 'I'], ['underline', 'Garis bawah', 'U'],
-  ['strike', 'Coret', 'S'], ['highlight', 'Sorot', 'Sorot'],
-]
+  ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
+  ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
+] as const
 function heading(event: Event) {
   const level = Number((event.target as HTMLSelectElement).value) as 1 | 2 | 3 | 4 | 5 | 6
   const chain = props.editor.chain().focus()
@@ -37,15 +39,15 @@ function apply() {
 </script>
 
 <template>
-  <div class="tools" role="group" aria-label="Format teks">
-    <select aria-label="Gaya paragraf" :value="editor.getAttributes('heading').level ?? 0" @change="heading">
-      <option value="0">Paragraf</option>
-      <option v-for="n in 6" :key="n" :value="n">Judul {{ n }}</option>
+  <div class="tools" role="group" aria-label="Text formatting">
+    <select aria-label="Paragraph style" :value="editor.getAttributes('heading').level ?? 0" @change="heading">
+      <option value="0">Paragraph</option>
+      <option v-for="n in 6" :key="n" :value="n">Heading {{ n }}</option>
     </select>
-    <button v-for="[name, label, text] in marks" :key="name" :title="label" :aria-label="label"
-      :aria-pressed="editor.isActive(name)" :class="name" @click="editor.chain().focus().toggleMark(name).run()">{{ text }}</button>
-    <input aria-label="Warna teks" type="color" @change="editor.chain().focus().setColor(($event.target as HTMLInputElement).value).run()" />
-    <button aria-label="Link" @click="link">Link</button>
+    <ToolbarButton v-for="[name, label, icon] in marks" :key="name" :label="label" :icon="icon"
+      :active="editor.isActive(name)" @click="editor.chain().focus().toggleMark(name).run()" />
+    <input aria-label="Text color" title="Text color" type="color" @change="editor.chain().focus().setColor(($event.target as HTMLInputElement).value).run()" />
+    <ToolbarButton label="Link" :icon="Link" :active="editor.isActive('link')" @click="link" />
     <Modal v-if="linking" title="Edit link" @cancel="linking = false">
       <form @submit.prevent="apply">
         <label>URL<input v-model="url" autofocus placeholder="https://" /></label>
@@ -69,9 +71,7 @@ function apply() {
 <style>
 .tools { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; padding: .4rem 0; }
 .tools [aria-pressed=true] { background: var(--tint); color: var(--accent); }
-.tools .bold { font-weight: 800; }
-.tools .italic { font-style: italic; }
-.tools .underline { text-decoration: underline; }
-.tools .strike { text-decoration: line-through; }
+.workspace .tools .tool-button { padding: .45rem; border-radius: .35rem; }
+.workspace .tools .tool-button[aria-pressed=true] { background: var(--tint); color: var(--accent); }
 .workspace .tools input[type=color] { padding: .15rem; width: 2rem; height: 2rem; }
 </style>
