@@ -17,7 +17,7 @@ class LocalPackageIT {
             var config = new String(jar.getInputStream(properties).readAllBytes(), StandardCharsets.UTF_8);
             assertFalse(config.contains("/mnt/data/"), "Host path leaked into JAR");
             assertTrue(config.contains("${DATASOURCE_PASSWORD}"));
-            assertTrue(config.contains("${DMS_IMAGES_PATH}"));
+            assertFalse(config.contains("DMS_IMAGE"));
             try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/db/migration"))) {
                 var prefix = "BOOT-INF/classes/db/migration/";
                 var expected = files.map(file -> prefix + file.getFileName()).sorted().toList();

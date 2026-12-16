@@ -22,4 +22,10 @@ class StorageFailureTest {
         assertEquals(404, assertThrows(ResponseStatusException.class, () -> store.read(id)).getStatusCode().value());
         assertThrows(DataAccessResourceFailureException.class, () -> store.read(id));
     }
+    @Test
+    void noFilesystemWorkerOrDirectoryIsRequired() throws Exception {
+        var resource = new org.springframework.core.io.ClassPathResource("application-local.yaml");
+        assertFalse(resource.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).contains("dms.images"));
+        assertThrows(ClassNotFoundException.class, () -> Class.forName("local.dms.storage.ImageCleanup"));
+    }
 }

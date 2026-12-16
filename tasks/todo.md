@@ -162,12 +162,12 @@ Prasyarat [T31](#t31). Ukuran M. Berkas `M/V8__image_bytes.sql`, `J/storage/Imag
 
 ### T41
 
-- [ ] **Lepas referensi terakhir tanpa penghapusan file**
+- [x] **Lepas referensi terakhir tanpa penghapusan file**
 
 Prasyarat [T40](#t40). Ukuran M. Berkas `M/V9__release_image.sql`, `J/storage/ImageCleanup.java`, `R/application-local.yaml`, `T/storage/StorageFailureTest.java`, `T/LocalPackageIT.java`.
 
 - [ ] **Kriteria penerimaan** — Ganti fungsi pelepasan lewat migrasi baru agar mengecek referensi akhir, termasuk Trash, tanpa memasukkan antrean. Hentikan worker dan persyaratan path gambar. Biarkan file serta antrean historis tak tersentuh. Verifikasi JAR tidak lagi meminta DMS_IMAGE_DIR maupun DMS_IMAGES_PATH.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=StorageFailureTest,ImageTest test`
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=StorageFailureTest,ImageTest test`
 - [ ] **Skenario** — Uji kontrak tanpa worker atau path gambar. Pemilik memeriksa pelepasan dan pemasangan ulang dalam transaksi sama, dua referensi bersamaan, serta hapus permanen terakhir.
 
 ### T42

@@ -17,6 +17,3 @@ spring:
     schemas: wiki
     default-schema: wiki
     clean-disabled: true
-
-
-dms.images: ${DMS_IMAGES_PATH}
