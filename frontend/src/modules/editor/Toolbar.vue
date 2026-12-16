@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
+import { List, ListOrdered, ListChecks, Quote, Minus, MessageSquare, SquareCode } from '@lucide/vue'
+import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
 import type { Editor } from '@tiptap/vue-3'
@@ -11,6 +13,12 @@ function updateState() { revision.value++ }
 props.editor.on('transaction', updateState)
 onBeforeUnmount(() => props.editor.off('transaction', updateState))
 const alignments = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight], ['justify', AlignJustify]] as const
+const blockIcons: Partial<Record<string, typeof List>> = { bulletList: List, orderedList: ListOrdered, taskList: ListChecks, blockquote: Quote,
+  horizontalRule: Minus, callout: MessageSquare, codeBlock: SquareCode }
+const tools = blocks.flatMap(block => {
+  const icon = blockIcons[block.type]
+  return icon ? [{ ...block, icon }] : []
+})
 const marks = [
   ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
   ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
@@ -74,6 +82,8 @@ function apply() {
       <button @click="editor.chain().focus().addColumnAfter().run()">＋ Kolom</button>
       <button @click="editor.chain().focus().deleteTable().run()">Hapus tabel</button>
     </template>
+    <ToolbarButton v-for="block in tools" :key="block.type" :icon="block.icon" :label="block.label"
+      :active="editor.isActive(block.type)" @click="block.insert(editor); editor.commands.focus()" />
     <details class="extra-tools">
       <summary>More</summary>
       <div class="tools"><slot /></div>

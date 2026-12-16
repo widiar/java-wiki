@@ -236,12 +236,12 @@ Lingkup editor-toolbar.
 
 ### T46
 
-- [ ] **Akses daftar dan blok dari toolbar**
+- [x] **Akses daftar dan blok dari toolbar**
 
 Prasyarat [T44](#t44), [T45](#t45). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/blocks.ts`, `U/wiki/Page.vue`, `V/blocks.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Toolbar dan menu garis miring memakai perintah yang sama untuk daftar biasa, nomor, checklist, kutipan, kode, garis pemisah dan callout.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run blocks.test.ts`
+- [x] **Kriteria penerimaan** — Toolbar dan menu garis miring memakai perintah yang sama untuk daftar biasa, nomor, checklist, kutipan, kode, garis pemisah dan callout.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run blocks.test.ts`
 - [ ] **Skenario** — Bandingkan JSON hasil dua jalur. Uji urutan blok, status aktif, Undo dan pembatalan menu.
 
 ### T47

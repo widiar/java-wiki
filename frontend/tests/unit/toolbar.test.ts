@@ -36,3 +36,12 @@ it('undoes and redoes a draft without losing the selection', async () => {
   view.unmount()
   editor.destroy()
 })
+it('uses the same commands for icon and slash menu blocks', async () => {
+  for (const [name, type] of [['Checklist', 'taskList'], ['Code block', 'codeBlock'], ['Callout', 'callout']]) {
+    const { editor, view, button } = setup()
+    await button(name).trigger('click')
+    expect(editor.getJSON().content?.[0]?.type).toBe(type)
+    view.unmount()
+    editor.destroy()
+  }
+})
