@@ -414,12 +414,12 @@ Prasyarat [T57](#t57), [T48](#t48). Ukuran M. Berkas `G/vendor/cinematic-flow.js
 
 ### T59
 
-- [ ] **Buat dan simpan graph pertama**
+- [x] **Buat dan simpan graph pertama**
 
 Prasyarat [T58](#t58). Ukuran M. Berkas `M/V11__graphs.sql`, `J/graph/GraphApi.java`, `T/graph/GraphTest.java`, `G/GraphEditor.vue`, `U/platform/Shell.vue`.
 
 - [ ] **Kriteria penerimaan** — Anggota membuka Tools → Cinematic Flow dan menyimpan graph bernama dengan satu process. Server menyimpan ID, JSONB terstruktur, penulis sesi dan modified. Nama kosong dan perubahan guest ditolak. Validasi bentuk dasar JSON dan tolak atribut yang belum didukung.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphTest test`
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=GraphTest test`
 - [ ] **Skenario** — Uji payload sederhana dan invalid, identitas server serta akses tanpa sesi. Pemilik mencoba New graph, mengubah label dan Save graph.
 
 ### T60

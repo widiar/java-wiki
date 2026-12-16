@@ -3,6 +3,8 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
+import GraphEditor from '../cinematic-flow/GraphEditor.vue'
+const graphOpen = ref(false)
 import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
 import Trash from './Trash.vue'
@@ -130,6 +132,8 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 <template>
   <Shell :username="username" @logout="logout">
     <template #sidebar>
+      <h3>Tools</h3>
+      <button @click="graphOpen = true">Cinematic Flow</button>
       <Spaces v-slot="{ space }">
         <Tree :pages="pages.filter(p => p.space === space.id)" :parent="null" :active="current?.id" />
         <button v-if="creating !== space.id" @click="creating = space.id; parent = null">＋ New page</button>
@@ -151,6 +155,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       </template>
     </template>
     <slot />
+    <GraphEditor v-if="graphOpen" @close="graphOpen = false" @saved="graphOpen = false; notice = 'Graph saved.'" />
     <Toast :text="notice" @clear="notice = ''" />
     <Modal v-if="removing" title="Move page to Trash?" :busy="deleting" @cancel="removing = false">
       <p>{{ current?.title }}</p>
