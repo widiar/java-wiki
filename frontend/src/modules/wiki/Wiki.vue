@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
 import Trash from './Trash.vue'
@@ -29,19 +30,30 @@ function markDirty(value: boolean) {
   emit('dirty', value)
 }
 
-function leave() {
-  return !dirty.value || window.confirm('Tinggalkan perubahan yang belum disimpan?')
+const pending = ref<() => void>()
+function leave(action: () => void) {
+  if (dirty.value) pending.value = action
+  else action()
 }
-
+function discard() {
+  const action = pending.value
+  pending.value = undefined
+  action?.()
+}
+function logout() {
+  leave(() => emit('logout'))
+}
 function navigate() {
-  if (!leave()) {
-    history.replaceState(null, '', location.pathname + location.search + activeHash)
-    return
-  }
-  activeHash = location.hash
-  markDirty(false)
-  current.value = undefined
-  load()
+  const target = location.hash
+  if (target === activeHash) return
+  if (dirty.value) history.replaceState(null, '', location.pathname + location.search + activeHash)
+  leave(() => {
+    activeHash = target
+    history.replaceState(null, '', location.pathname + location.search + target)
+    markDirty(false)
+    current.value = undefined
+    load()
+  })
 }
 
 function saved(page: Document) {
@@ -108,7 +120,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 </script>
 
 <template>
-  <Shell :username="username" @logout="leave() && emit('logout')">
+  <Shell :username="username" @logout="logout">
     <template #sidebar>
       <Spaces v-slot="{ space }">
         <Tree :pages="pages.filter(p => p.space === space.id)" :parent="null" :active="current?.id" />
@@ -125,12 +137,13 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       </Spaces>
       <a href="#trash">Tempat Sampah</a>
     </template>
-    <template #breadcrumb><a href="/">Beranda</a>
+    <template #breadcrumb><a href="#">Beranda</a>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
         / <a :href="'#page-' + p.id">{{ p.title }}</a>
       </template>
     </template>
     <slot />
+    <UnsavedChangesModal v-if="pending" @stay="pending = undefined" @discard="discard" />
     <p v-if="error" role="alert">{{ error }}</p>
     <Trash v-if="trash" @restored="selectPage" />
     <template v-else-if="current">

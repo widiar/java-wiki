@@ -78,12 +78,12 @@ Prasyarat [T33](#t33). Ukuran M. Berkas `S/Modal.vue`, `U/editor/Toolbar.vue`, `
 
 ### T35
 
-- [ ] **Lindungi draf saat navigasi**
+- [x] **Lindungi draf saat navigasi**
 
 Prasyarat [T34](#t34). Ukuran M. Berkas `F/src/App.vue`, `U/wiki/Wiki.vue`, `U/wiki/Page.vue`, `S/UnsavedChangesModal.vue`, `V/navigation.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Stay mempertahankan URL, sesi dan draf. Discard changes meneruskan navigasi atau logout satu kali. Reload dan tutup tab tetap memakai beforeunload.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run navigation.test.ts`
+- [x] **Kriteria penerimaan** — Stay mempertahankan URL, sesi dan draf. Discard changes meneruskan navigasi atau logout satu kali. Reload dan tutup tab tetap memakai beforeunload.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run navigation.test.ts`
 - [ ] **Skenario** — Simulasikan hashchange, Back, tautan Home, logout, batal, dan logout gagal. Draf yang gagal disimpan tetap dapat disalin.
 
 ### T36

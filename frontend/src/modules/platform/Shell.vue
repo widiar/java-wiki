@@ -23,7 +23,7 @@ function toggleTheme() {
         </svg>DMS
       </strong>
       <nav aria-label="Main navigation">
-        <a href="/" class="home">Home</a>
+        <a href="#" class="home">Home</a>
         <slot name="sidebar" />
       </nav>
       <footer>
