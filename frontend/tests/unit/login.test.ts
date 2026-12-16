@@ -21,3 +21,12 @@ it('menampilkan pesan umum dan menghapus kata sandi saat login ditolak', async (
   expect(form.get<HTMLInputElement>('input[name=password]').element.value).toBe('')
   expect(form.emitted('authenticated')).toBeUndefined()
 })
+
+it('follows the saved dark theme and returns to public pages from the card', async () => {
+  localStorage.setItem('dms-theme', 'dark')
+  const form = mount(Login)
+  expect(form.get('main').attributes('data-theme')).toBe('dark')
+  await form.get('.back').trigger('click')
+  expect(form.emitted('back')).toHaveLength(1)
+  localStorage.removeItem('dms-theme')
+})

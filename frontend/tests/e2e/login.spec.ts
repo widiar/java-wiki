@@ -16,6 +16,6 @@ test('failed sign-in returns to public reading without granting write access', a
   await page.getByLabel('Password').fill('invalid-test-only')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('alert')).toHaveText('Invalid username or password.')
-  await page.getByLabel('Return to public pages').click()
+  await page.getByRole('button', { name: 'Back to public pages' }).click()
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 })

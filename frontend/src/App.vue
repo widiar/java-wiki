@@ -68,10 +68,7 @@ onUnmounted(() => {
   <main v-if="failed && !user" role="alert">Server unavailable. <button @click="refresh">Try again</button></main>
   <main v-else-if="user === undefined" role="status">Checking session…</main>
   <GuestReader v-else-if="user === null && !signingIn" @login="signingIn = true" />
-  <template v-else-if="user === null">
-    <Login @authenticated="refresh" />
-    <button aria-label="Return to public pages" class="back-public" @click="signingIn = false">Back to public pages</button>
-  </template>
+  <Login v-else-if="user === null" @authenticated="refresh" @back="signingIn = false" />
   <Wiki v-else :key="user" :username="user" @dirty="dirty = $event" @logout="logout">
     <p v-if="failed" role="alert">Cannot refresh session. <button @click="refresh">Retry</button></p>
     <p v-if="logoutError" role="alert">Sign out failed. Try again.</p>
@@ -79,7 +76,7 @@ onUnmounted(() => {
 </template>
 
 <style>
-.back-public { position: fixed; top: 1rem; left: 1rem; }
+html:has(dialog[open]) { overflow: hidden; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #142e52; }
 input, button { font: inherit; }
