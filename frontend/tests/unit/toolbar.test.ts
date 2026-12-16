@@ -21,3 +21,18 @@ it('exposes formatting as named icons that preserve selection', async () => {
   view.unmount()
   editor.destroy()
 })
+
+it('undoes and redoes a draft without losing the selection', async () => {
+  const { editor, view, button } = setup()
+  expect(button('Undo').attributes('disabled')).toBeDefined()
+  await button('Bold').trigger('click')
+  await new Promise(resolve => requestAnimationFrame(() => resolve(true)))
+  await button('Undo').trigger('click')
+  expect(editor.getHTML()).toBe('<p>abc</p>')
+  await new Promise(resolve => requestAnimationFrame(() => resolve(true)))
+  await button('Redo').trigger('click')
+  expect(editor.isActive('bold')).toBe(true)
+  expect(view.get('summary').text()).toBe('More')
+  view.unmount()
+  editor.destroy()
+})

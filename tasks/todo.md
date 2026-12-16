@@ -204,12 +204,12 @@ Prasyarat [T34](#t34), [T38](#t38). Ukuran M. Berkas `F/package.json`, `F/packag
 
 ### T44
 
-- [ ] **Batalkan dan ulangi perubahan draf**
+- [x] **Batalkan dan ulangi perubahan draf**
 
 Prasyarat [T43](#t43). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/ToolbarButton.vue`, `U/platform/theme.css`, `V/toolbar.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Undo dan Redo hanya memengaruhi draf. Tombol yang tidak berlaku nonaktif. Menu tambahan menjaga semua kontrol dapat dijangkau di layar sempit.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts`
+- [x] **Kriteria penerimaan** — Undo dan Redo hanya memengaruhi draf. Tombol yang tidak berlaku nonaktif. Menu tambahan menjaga semua kontrol dapat dijangkau di layar sempit.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts`
 - [ ] **Skenario** — Uji urutan ketik, format, Undo, Redo dan pembukaan menu tambahan lewat keyboard tanpa menyimpan data.
 
 ### T45

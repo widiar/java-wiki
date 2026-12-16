@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Bold, Italic, Underline, Strikethrough, Highlighter, Link } from 'lucide-vue-next'
+import { ref, onBeforeUnmount } from 'vue'
+import { Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from 'lucide-vue-next'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
 import type { Editor } from '@tiptap/vue-3'
 
 const props = defineProps<{ editor: Editor }>()
+const revision = ref(0)
+function updateState() { revision.value++ }
+props.editor.on('transaction', updateState)
+onBeforeUnmount(() => props.editor.off('transaction', updateState))
 const marks = [
   ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
   ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
@@ -39,7 +43,9 @@ function apply() {
 </script>
 
 <template>
-  <div class="tools" role="group" aria-label="Text formatting">
+  <div class="tools" :data-revision="revision" role="group" aria-label="Text formatting">
+    <ToolbarButton label="Undo" :icon="Undo2" :disabled="!editor.can().undo()" @click="editor.chain().focus().undo().run()" />
+    <ToolbarButton label="Redo" :icon="Redo2" :disabled="!editor.can().redo()" @click="editor.chain().focus().redo().run()" />
     <select aria-label="Paragraph style" :value="editor.getAttributes('heading').level ?? 0" @change="heading">
       <option value="0">Paragraph</option>
       <option v-for="n in 6" :key="n" :value="n">Heading {{ n }}</option>
@@ -64,11 +70,17 @@ function apply() {
       <button @click="editor.chain().focus().addColumnAfter().run()">＋ Kolom</button>
       <button @click="editor.chain().focus().deleteTable().run()">Hapus tabel</button>
     </template>
-    <slot />
+    <details class="extra-tools">
+      <summary>More</summary>
+      <div class="tools"><slot /></div>
+    </details>
   </div>
 </template>
 
 <style>
+.extra-tools summary { padding: .4rem; cursor: pointer; color: var(--accent); }
+.extra-tools[open] { flex-basis: 100%; }
+.tools[role=group] { border-block: 1px solid var(--line); margin-block: .6rem; background: var(--paper); }
 .tools { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; padding: .4rem 0; }
 .tools [aria-pressed=true] { background: var(--tint); color: var(--accent); }
 .workspace .tools .tool-button { padding: .45rem; border-radius: .35rem; }
