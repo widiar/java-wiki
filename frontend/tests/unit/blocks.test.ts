@@ -18,3 +18,17 @@ it('membuka kembali setiap blok terdaftar', () => {
 it('menyediakan tabel dan kode', () => {
   expect(blocks.map(b => b.type)).toEqual(expect.arrayContaining(['table', 'codeBlock']))
 })
+
+it('preserves paragraph and heading alignment after reloading JSON', () => {
+  for (const textAlign of ['left','center','right','justify']) {
+    const editor = new Editor({ extensions, content: '<p>abc</p><h1>head</h1>' })
+    editor.commands.selectAll()
+    editor.commands.updateAttributes('paragraph', { textAlign })
+    editor.commands.updateAttributes('heading', { textAlign })
+    editor.commands.setContent(editor.getJSON())
+    const dom = new DOMParser().parseFromString(editor.getHTML(), 'text/html')
+    expect(dom.querySelector('p')?.style.textAlign).toBe(textAlign)
+    expect(dom.querySelector('h1')?.style.textAlign).toBe(textAlign)
+    editor.destroy()
+  }
+})

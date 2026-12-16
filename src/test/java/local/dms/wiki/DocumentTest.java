@@ -22,4 +22,16 @@ class DocumentTest {
                  {"type":"link","attrs":{"href":"javascript:alert(1)"}}]}]}
                 """));
     }
+
+    @Test
+    void validatesAlignment() {
+        for (String value : new String[]{"left", "center", "right", "justify"}) {
+            check("""
+                    {"type":"paragraph","attrs":{"textAlign":"%s"}}
+                    """.formatted(value));
+        }
+        assertThrows(ResponseStatusException.class, () -> check("""
+                {"type":"heading","attrs":{"level":1,"textAlign":"other"}}
+                """));
+    }
 }

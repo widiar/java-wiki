@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount } from 'vue'
-import { Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from 'lucide-vue-next'
+import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
 import type { Editor } from '@tiptap/vue-3'
@@ -10,6 +10,7 @@ const revision = ref(0)
 function updateState() { revision.value++ }
 props.editor.on('transaction', updateState)
 onBeforeUnmount(() => props.editor.off('transaction', updateState))
+const alignments = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight], ['justify', AlignJustify]] as const
 const marks = [
   ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
   ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
@@ -52,6 +53,9 @@ function apply() {
     </select>
     <ToolbarButton v-for="[name, label, icon] in marks" :key="name" :label="label" :icon="icon"
       :active="editor.isActive(name)" @click="editor.chain().focus().toggleMark(name).run()" />
+    <ToolbarButton v-for="[textAlign, icon] in alignments" :key="textAlign" :label="'Align ' + textAlign"
+      :icon="icon" :active="editor.isActive({ textAlign })"
+      @click="editor.chain().focus().updateAttributes('paragraph', { textAlign }).updateAttributes('heading', { textAlign }).run()" />
     <input aria-label="Text color" title="Text color" type="color" @change="editor.chain().focus().setColor(($event.target as HTMLInputElement).value).run()" />
     <ToolbarButton label="Link" :icon="Link" :active="editor.isActive('link')" @click="link" />
     <Modal v-if="linking" title="Edit link" @cancel="linking = false">

@@ -1,7 +1,7 @@
 import { TableKit } from "@tiptap/extension-table"
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight"
 import { common, createLowlight } from "lowlight"
-import { Node, type Editor } from '@tiptap/core'
+import { Extension, Node, type Editor } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
 import Highlight from '@tiptap/extension-highlight'
@@ -16,7 +16,23 @@ const Callout = Node.create({
   renderHTML: () => ['div', { 'data-callout': '' }, 0],
 })
 
+const Alignment = Extension.create({
+  name: 'alignment',
+  addGlobalAttributes() {
+    const valid = (value: string) => ['left', 'center', 'right', 'justify'].includes(value)
+    return [{
+      types: ['heading', 'paragraph'],
+      attributes: { textAlign: {
+        default: null,
+        parseHTML: element => valid(element.style.textAlign) ? element.style.textAlign : null,
+        renderHTML: attrs => valid(attrs.textAlign) ? { style: 'text-align: ' + attrs.textAlign } : {},
+      } },
+    }]
+  },
+})
+
 export const extensions = [
+  Alignment,
   StarterKit.configure({ codeBlock: false, link: { openOnClick: 'whenNotEditable', defaultProtocol: 'https' } }),
   TextStyle, Color, Highlight, TaskItem, TaskList, Callout,
   TableKit, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),

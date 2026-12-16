@@ -214,19 +214,19 @@ Prasyarat [T43](#t43). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/editor/Toolba
 
 ### T45
 
-- [ ] **Simpan perataan paragraf dan judul**
+- [x] **Simpan perataan paragraf dan judul**
 
 Prasyarat [T43](#t43). Ukuran M. Berkas `U/editor/blocks.ts`, `U/editor/Toolbar.vue`, `J/wiki/DocumentValidator.java`, `T/wiki/DocumentTest.java`, `V/blocks.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Left, Center, Right dan Justify bertahan dalam JSON dan tampilan baca. Server memeriksa nilai perataan. Dokumen V1 tanpa atribut tetap valid. Gunakan atribut ekstensi Tiptap yang kompatibel dengan lockfile.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=DocumentTest test` dan `npm --prefix frontend run test:unit -- --run blocks.test.ts`
+- [x] **Kriteria penerimaan** — Left, Center, Right dan Justify bertahan dalam JSON dan tampilan baca. Server memeriksa nilai perataan. Dokumen V1 tanpa atribut tetap valid. Gunakan atribut ekstensi Tiptap yang kompatibel dengan lockfile.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=DocumentTest test` dan `npm --prefix frontend run test:unit -- --run blocks.test.ts`
 - [ ] **Skenario** — Uji keempat nilai pada paragraf dan heading, nilai asing serta dokumen tanpa atribut. Pastikan Save dan buka ulang mempertahankan susunan.
 
 ### C5
 
 Tinjauan setelah T43–T45.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pastikan toolbar hanya tampil di mode edit. Periksa hasil setelah Save dan perilaku menu saat layar sempit. Pastikan build dapat mengambil dependensi melalui registry yang diizinkan.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

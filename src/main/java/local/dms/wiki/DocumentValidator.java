@@ -41,6 +41,11 @@ final class DocumentValidator {
             require(!node.path("attrs").path("label").asString("").isBlank());
         }
         if ("text".equals(type)) require(node.path("text").isString() && !node.path("text").asString().isEmpty());
+        var alignment = node.path("attrs").get("textAlign");
+        if (alignment != null && !alignment.isNull()) {
+            require(Set.of("heading", "paragraph").contains(type));
+            require(Set.of("left", "center", "right", "justify").contains(alignment.asString("")));
+        }
         if ("heading".equals(type)) {
             int level = node.path("attrs").path("level").asInt(0);
             require(level >= 1 && level <= 6);
