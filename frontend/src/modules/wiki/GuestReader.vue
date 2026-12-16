@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, shallowRef } from 'vue'
+import { computed, ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { EditorContent, Editor } from '@tiptap/vue-3'
+import { branch, type Item } from './tree'
+import Tree from './Tree.vue'
 import Shell from '../platform/Shell.vue'
 import { documentExtensions } from '../editor/document'
 import { draftFiles } from '../editor/images'
@@ -8,6 +10,8 @@ import { api, message } from './api'
 
 defineEmits<{ login: [] }>()
 type Page = { id: number; title: string; content: string }
+const pages = ref<(Item & { spaceName: string })[]>([])
+const spaces = computed(() => new Map(pages.value.map(p => [p.space, p.spaceName])))
 const current = ref<Page>()
 const editor = shallowRef<Editor>()
 const error = ref('')
@@ -23,6 +27,10 @@ async function load() {
   busy.value = true
   try {
     const id = location.hash.match(/^#page-(\d+)$/)?.[1]
+    pages.value = []
+    const tree = await api<typeof pages.value>('public/pages')
+    if (token !== request) return
+    pages.value = tree
     if (!id) return
     const page = await api<Page>('public/pages/' + id)
     if (token !== request) return
@@ -50,12 +58,25 @@ onUnmounted(() => {
 </script>
 <template>
   <Shell @login="$emit('login')">
+    <template #sidebar>
+      <section v-for="[space, name] in spaces" :key="space" class="spaces">
+        <h2>{{ name }}</h2>
+        <Tree :pages="pages.filter(p => p.space === space)" :parent="null" :active="current?.id" />
+      </section>
+    </template>
+    <template #breadcrumb>
+      <a href="#">Home</a>
+      <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
+        / <a :href="'#page-' + p.id">{{ p.title }}</a>
+      </template>
+    </template>
     <p v-if="busy" role="status">Loading…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <article v-else-if="current">
       <h1>{{ current.title }}</h1>
       <EditorContent :editor="editor" />
     </article>
+    <p v-else-if="!pages.length">No public pages yet.</p>
     <p v-else>Browse public pages or sign in to access your workspace.</p>
   </Shell>
 </template>

@@ -27,3 +27,12 @@ it('renders a direct public URL without editing, and clears stale content on a m
   view.unmount()
   history.replaceState(null, '', '/')
 })
+
+it('lists only the spaces returned for the public tree', async () => {
+  vi.mocked(api).mockResolvedValue([{ space: 8, spaceName: 'Visible space', id: 1, title: 'Guide', parent: null }])
+  const view = mount(App)
+  await flushPromises()
+  expect(view.text()).toContain('Visible space')
+  expect(view.get('a[href="#page-1"]').text()).toBe('Guide')
+  view.unmount()
+})

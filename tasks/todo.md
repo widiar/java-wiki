@@ -330,12 +330,12 @@ Prasyarat [T51](#t51), [T48](#t48). Ukuran M. Berkas `F/src/App.vue`, `U/wiki/Gu
 
 ### T53
 
-- [ ] **Telusuri pohon publik tanpa mengekspos induk privat**
+- [x] **Telusuri pohon publik tanpa mengekspos induk privat**
 
 Prasyarat [T52](#t52). Ukuran M. Berkas `J/wiki/PublicPageApi.java`, `J/wiki/PublicTree.java`, `T/wiki/PublicTreeTest.java`, `U/wiki/GuestReader.vue`, `V/guestReader.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Server memproyeksikan ruang, pohon dan breadcrumb dari halaman Public aktif. Anak tampil di leluhur publik terdekat atau akar. Ruang kosong dan ID tersembunyi tidak ikut respons.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PublicTreeTest test` dan `npm --prefix frontend run test:unit -- --run guestReader.test.ts`
+- [x] **Kriteria penerimaan** — Server memproyeksikan ruang, pohon dan breadcrumb dari halaman Public aktif. Anak tampil di leluhur publik terdekat atau akar. Ruang kosong dan ID tersembunyi tidak ikut respons.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=PublicTreeTest test` dan `npm --prefix frontend run test:unit -- --run guestReader.test.ts`
 - [ ] **Skenario** — Uji rantai campuran empat tingkat, induk privat di akar, ruang kosong dan keadaan tanpa konten. Bandingkan pohon anggota yang tetap lengkap.
 
 ### T54
