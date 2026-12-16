@@ -2,16 +2,19 @@
 import { ref, shallowRef } from 'vue'
 import Modal from '../../../shared/Modal.vue'
 import { FILE_LIMIT, readDiagram, type Diagram } from './readDiagram'
+import { decodePage } from './decodePage'
 import { mapCells, type Conversion } from './mapCells'
 
 const emit = defineEmits<{ close: []; ready: [conversion: Conversion] }>()
 const pages = shallowRef<Diagram[]>([])
+const selected = ref(0)
 const error = ref('')
 const busy = ref(false)
 async function openFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  selected.value = 0
   pages.value = []
   error.value = ''
   busy.value = true
@@ -21,17 +24,25 @@ async function openFile(event: Event) {
   } catch (e) { error.value = (e as Error).message }
   finally { input.value = ''; busy.value = false }
 }
-function convert() {
+async function convert() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
   try {
-    const model = pages.value[0]?.model
-    if (!model) throw new Error('No diagram model found.')
+    const model = await decodePage(pages.value[selected.value])
     emit('ready', mapCells(model))
   } catch (e) { error.value = (e as Error).message }
+  finally { busy.value = false }
 }
 </script>
 <template>
   <Modal title="Import draw.io" @cancel="emit('close')">
     <input aria-label="Diagram file" type="file" accept=".drawio,.xml" :disabled="busy" @change="openFile" />
+    <label v-if="pages.length > 1">Choose one of {{ pages.length }} diagram pages
+      <select v-model="selected" :disabled="busy">
+        <option v-for="(page, i) in pages" :key="i" :value="i">{{ page.name }}</option>
+      </select>
+    </label>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="dms-actions">
       <button @click="emit('close')">Cancel</button>

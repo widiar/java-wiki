@@ -624,12 +624,12 @@ Prasyarat [T72](#t72). Ukuran M. Berkas `C/ImportDialog.vue`, `C/readDiagram.ts`
 
 ### T74
 
-- [ ] **Pilih halaman dari diagram terkompresi**
+- [x] **Pilih halaman dari diagram terkompresi**
 
 Prasyarat [T73](#t73). Ukuran M. Berkas `C/readDiagram.ts`, `C/decodePage.ts`, `C/ImportDialog.vue`, `V/importDiagram.test.ts`, `V/fixtures/drawio.ts`.
 
-- [ ] **Kriteria penerimaan** — Pemilih halaman muncul sebelum konversi multi-halaman. Decode hanya halaman pilihan dengan batas ukuran hasil dekompresi. Format biasa dan terkompresi yang setara menghasilkan model yang sama. Gunakan decoder lokal dengan batas keluaran selama dekompresi.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run importDiagram.test.ts`
+- [x] **Kriteria penerimaan** — Pemilih halaman muncul sebelum konversi multi-halaman. Decode hanya halaman pilihan dengan batas ukuran hasil dekompresi. Format biasa dan terkompresi yang setara menghasilkan model yang sama. Gunakan decoder lokal dengan batas keluaran selama dekompresi.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run importDiagram.test.ts`
 - [ ] **Skenario** — Uji halaman kedua, input terpotong, Base64 invalid, pembatalan dan keluaran yang melebihi batas. Pastikan hasil parsial dibuang saat gagal.
 
 ### T75

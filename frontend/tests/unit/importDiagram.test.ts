@@ -16,3 +16,16 @@ it('bounds XML size, depth and element count and rejects dangerous or empty cont
   expect(() => parseXml('<a>'.repeat(65) + '</a>'.repeat(65))).toThrow()
   expect(() => parseXml('<a>' + '<b/>'.repeat(20000) + '</a>')).toThrow()
 })
+
+import { deflateRawSync } from 'node:zlib'
+import { decodePage } from '../../src/modules/cinematic-flow/converter/decodePage'
+it('only expands the selected page and enforces the inflated limit', async () => {
+  const data = deflateRawSync(encodeURIComponent(xml)).toString('base64')
+  const pages = readDiagram('<mxfile><diagram>bad</diagram><diagram name="Next">' + data + '</diagram></mxfile>')
+  expect(pages.map(p => p.name)).toEqual(['Page 1','Next'])
+  const model = await decodePage(pages[1])
+  expect(mapCells(model).graph.nodes[0].label).toBe('Start')
+  await expect(decodePage(pages[0])).rejects.toThrow()
+  await expect(decodePage(pages[1], 16)).rejects.toThrow(/limit/)
+  await expect(decodePage({ name: 'Broken', compressed: '!!' })).rejects.toThrow()
+})
