@@ -13,7 +13,7 @@ const page = { id: 1, title: 'Slash', content: '{"type":"doc","content":[{"type"
 it('suggests commands when typing a slash and replaces the query with the chosen block', async () => {
   const view = mount(Page, { props: { page }, attachTo: document.body })
   await flushPromises()
-  await view.get('button').trigger('click')
+  await view.get('[data-edit]').trigger('click')
   const editor = (view.get('.tiptap').element as HTMLElement & { editor: Editor }).editor
   editor.chain().focus().insertContent('/').run()
   await flushPromises()

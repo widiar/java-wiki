@@ -166,14 +166,17 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <p v-if="error" role="alert">{{ error }}</p>
     <Trash v-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">
-      <button :disabled="dirty" @click="removing = true">Delete</button>
-      <button v-if="!moving" :disabled="dirty" @click="moving = true; destination = null">Move</button>
-      <form v-else @submit.prevent="move">
-        <Select v-model="destination" label="Destination" :options="[{ value: null, label: 'Space root' }, ...destinations(pages, current.id).map(p => ({ value: p.id, label: p.title }))]" />
-        <button :disabled="dirty" type="submit">Move here</button>
-        <button type="button" @click="moving = false">Cancel</button>
-      </form>
-      <Page :key="current.id + current.modified" @dirty="markDirty" :page="current" @saved="saved" />
+      <Modal v-if="moving" title="Move page" @cancel="moving = false">
+        <form @submit.prevent="move">
+          <Select v-model="destination" label="Destination" :options="[{ value: null, label: 'Space root' }, ...destinations(pages, current.id).map(p => ({ value: p.id, label: p.title }))]" />
+          <div class="dms-actions">
+            <button type="button" @click="moving = false">Cancel</button>
+            <button class="primary" type="submit">Move here</button>
+          </div>
+        </form>
+      </Modal>
+      <Page :key="current.id + current.modified" @dirty="markDirty" :page="current" @saved="saved"
+        @move="moving = true; destination = null" @delete="removing = true" />
     </template>
     <template v-else>
       <h1>Welcome, {{ username }}</h1>

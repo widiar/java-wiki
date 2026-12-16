@@ -23,7 +23,7 @@ test('editing an independently saved graph requires confirmation after publicati
   await page.getByLabel('Page title').fill(name + ' page')
   await button('Create page').click()
   await button('Edit').click()
-  await page.getByLabel('Visibility').selectOption('PUBLIC')
+  await page.getByRole('button', { name: 'Publish to public' }).click()
   await page.locator('article [aria-label="Cinematic Flow"]').click()
   await button(name).click()
   await button('Save').click()

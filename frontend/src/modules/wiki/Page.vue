@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks } from '../editor/blocks'
 import { filterCommands, slashQuery } from '../editor/slash'
-import { Pilcrow, Heading1, Heading2, Heading3, ImagePlus } from '@lucide/vue'
+import { Pilcrow, Heading1, Heading2, Heading3, ImagePlus, Pencil, FolderInput, Trash2, Save, Globe, Lock } from '@lucide/vue'
 import type { Editor } from '@tiptap/vue-3'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
@@ -20,7 +20,7 @@ import { api, message } from './api'
 
 export type WikiPage = { id: number; title: string; content: string; author: string; modified: string; visibility?: 'PRIVATE' | 'PUBLIC' }
 const props = defineProps<{ page: WikiPage }>()
-const emit = defineEmits<{ saved: [page: WikiPage]; dirty: [value: boolean] }>()
+const emit = defineEmits<{ saved: [page: WikiPage]; dirty: [value: boolean]; move: []; delete: [] }>()
 const busy = ref(false)
 const dirty = ref(false)
 function warn(event: BeforeUnloadEvent) {
@@ -187,8 +187,24 @@ function edit() {
   editor.value?.setEditable(true, false)
 }
 
+const publishing = ref(false)
+const isPublic = computed(() => visibility.value === 'PUBLIC')
+function toggleVisibility() {
+  if (editing.value) visibility.value = isPublic.value ? 'PRIVATE' : 'PUBLIC'
+  else publishing.value = true
+}
+async function publish() {
+  visibility.value = isPublic.value ? 'PRIVATE' : 'PUBLIC'
+  if (!await save()) {
+    visibility.value = props.page.visibility ?? 'PRIVATE'
+    await nextTick()
+    dirty.value = false
+  }
+  publishing.value = false
+}
+
 async function save() {
-  if (!editor.value || busy.value) return
+  if (!editor.value || busy.value) return false
   busy.value = true
   error.value = ''
   editor.value.setEditable(false, false)
@@ -200,9 +216,11 @@ async function save() {
     dirty.value = false
     editor.value.setEditable(false, false)
     emit('saved', saved)
+    return true
   } catch (e) {
     error.value = message(e)
-    editor.value?.setEditable(true, false)
+    editor.value?.setEditable(editing.value, false)
+    return false
   } finally { busy.value = false }
 }
 </script>
@@ -212,13 +230,28 @@ async function save() {
     <div class="page-actions">
       <span v-if="dirty" role="status">{{ busy ? "Saving…" : "Unsaved changes" }}</span>
       <small>By {{ page.author }}</small>
-      <select v-if="editing" v-model="visibility" :disabled="busy" aria-label="Visibility">
-        <option value="PRIVATE">Private</option><option value="PUBLIC">Public</option>
-      </select>
-      <small v-else>{{ visibility === 'PUBLIC' ? 'Public' : 'Private' }}</small>
-      <button v-if="!editing" :disabled="!!error" @click="edit">Edit</button>
-      <button v-else data-save :disabled="busy || !title.trim()" @click="save">Save</button>
+      <span class="visibility-state" :class="{ public: isPublic }">
+        <component :is="isPublic ? Globe : Lock" :size="14" aria-hidden="true" />{{ isPublic ? 'Public' : 'Private' }}{{ editing && isPublic !== (page.visibility === 'PUBLIC') ? ' (unsaved)' : '' }}
+      </span>
+      <button data-visibility :disabled="busy || (!editing && !!error)" @click="toggleVisibility">
+        <component :is="isPublic ? Lock : Globe" :size="16" aria-hidden="true" />{{ isPublic ? 'Make private' : 'Publish to public' }}
+      </button>
     </div>
+    <div class="page-fab" role="toolbar" aria-label="Page actions">
+      <template v-if="!editing">
+        <button data-edit class="primary" :disabled="!!error" @click="edit"><Pencil :size="16" aria-hidden="true" />Edit</button>
+        <button @click="emit('move')"><FolderInput :size="16" aria-hidden="true" />Move</button>
+        <button class="danger" @click="emit('delete')"><Trash2 :size="16" aria-hidden="true" />Delete</button>
+      </template>
+      <button v-else data-save class="primary" :disabled="busy || !title.trim()" @click="save"><Save :size="16" aria-hidden="true" />Save</button>
+    </div>
+    <Modal v-if="publishing" :title="isPublic ? 'Make this page private?' : 'Publish this page?'" :busy="busy" @cancel="publishing = false">
+      <p>{{ isPublic ? 'Guests will no longer see this page or its images.' : 'Anyone with access to the application, including guests, will be able to read this page and its images.' }}</p>
+      <div class="dms-actions">
+        <button autofocus :disabled="busy" @click="publishing = false">Cancel</button>
+        <button class="primary" data-confirm-visibility :disabled="busy" @click="publish">{{ isPublic ? 'Make private' : 'Publish' }}</button>
+      </div>
+    </Modal>
     <p v-if="error" role="alert">{{ error }}</p>
     <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Title" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
@@ -262,8 +295,17 @@ async function save() {
   background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 .75rem 2rem #06153d26; }
 .slash-menu li { display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border-radius: .4rem; cursor: pointer; }
 .slash-menu li[aria-selected=true] { background: var(--tint); color: var(--accent); }
-.page-actions { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
-.workspace .page-actions button { background: var(--accent); color: var(--paper); padding-inline: 1.25rem; }
+.page-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; color: var(--muted); }
+.page-actions [role=status] { margin-right: auto; }
+.page-actions small { margin-right: auto; }
+.visibility-state { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; padding: .2rem .6rem; border-radius: 999px; background: var(--panel); }
+.visibility-state.public { background: var(--tint); color: var(--accent); }
+.workspace .page-actions [data-visibility] { border: 1px solid var(--accent); color: var(--accent); padding-inline: .9rem; border-radius: 999px; }
+.page-fab { position: fixed; z-index: 20; right: 1.5rem; bottom: 1.5rem; display: flex; gap: .35rem; padding: .35rem;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 .75rem 2rem #06153d2e; }
+.workspace .page-fab button { border-radius: 999px; padding: .55rem 1rem; }
+.workspace .page-fab button.primary { background: var(--accent); color: var(--paper); }
+.workspace .page-fab button.danger:hover { background: #fde4e4; color: #a42321; }
 .workspace input.page-title { margin: 1rem 0; font-size: 2rem; font-weight: 700; width: 100%; }
 .tiptap { line-height: 1.75; min-height: 12rem; }
 .tiptap[contenteditable=true] { padding: 1rem; border: 1px solid var(--line); border-radius: .6rem; }

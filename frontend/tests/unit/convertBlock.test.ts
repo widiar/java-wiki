@@ -13,7 +13,7 @@ async function edit() {
   const view = mount(Page, { props: { page }, global: { stubs: { GraphCanvas: true } } })
   await flushPromises()
   expect(view.find('[data-convert]').exists()).toBe(false)
-  await view.get('button').trigger('click')
+  await view.get('[data-edit]').trigger('click')
   await view.get('.page-title').setValue('Local draft')
   await view.get('[data-convert]').trigger('click')
   await view.get('dialog .primary').trigger('click')
