@@ -7,7 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 final class DocumentValidator {
-    private static final Set<String> NODES = Set.of("diagram", "teamsLink", "image", "paragraph", "text", "heading", "hardBreak",
+    private static final Set<String> NODES = Set.of("graph", "diagram", "teamsLink", "image", "paragraph", "text", "heading", "hardBreak",
             "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "listItem", "taskList", "taskItem", "callout",
             "table", "tableRow", "tableCell", "tableHeader");
     private static final Set<String> MARKS = Set.of("bold", "italic", "underline", "strike", "code",
@@ -26,6 +26,12 @@ final class DocumentValidator {
     private static void validateNode(JsonNode node, int depth) {
         String type = node.path("type").asString("");
         require(depth <= 64 && NODES.contains(type));
+        if ("graph".equals(type)) {
+            var attrs = node.path("attrs");
+            var id = attrs.path("id");
+            require(attrs.isObject() && attrs.size() == 1 && (id.isInt() || id.isLong()) && id.asLong() > 0);
+            require(!node.has("content"));
+        }
         if ("diagram".equals(type)) {
             String xml = node.path("attrs").path("xml").asString("");
             require(xml.startsWith("<mxfile") || xml.startsWith("<mxGraphModel"));

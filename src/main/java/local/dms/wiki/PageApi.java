@@ -107,6 +107,7 @@ class PageApi {
                 """, title(input.title()), input.content().toString(), input.visibility(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        local.dms.graph.GraphReferences.replace(db, id, input.content());
         db.update("DELETE FROM wiki.dms_page_image WHERE page_id = ?", id);
         for (UUID asset : new java.util.HashSet<>(refs.values())) {
             db.update("INSERT INTO wiki.dms_page_image VALUES (?, ?)", id, asset);

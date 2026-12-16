@@ -530,12 +530,12 @@ Lingkup cinematic-flow.
 
 ### T67
 
-- [ ] **Simpan referensi graph pada halaman secara atomik**
+- [x] **Simpan referensi graph pada halaman secara atomik**
 
 Prasyarat [T66](#t66), [T49](#t49). Ukuran M. Berkas `M/V12__page_graph.sql`, `J/wiki/PageApi.java`, `J/wiki/DocumentValidator.java`, `J/graph/GraphReferences.java`, `T/wiki/PageGraphTest.java`.
 
-- [ ] **Kriteria penerimaan** — Blok Tiptap menyimpan ID stabil. Save halaman memeriksa graph dan menyelaraskan relasi unik pada transaksi yang sama. Referensi invalid atau konflik membatalkan seluruh Save. Menghapus halaman tidak menghapus graph.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PageGraphTest test`
+- [x] **Kriteria penerimaan** — Blok Tiptap menyimpan ID stabil. Save halaman memeriksa graph dan menyelaraskan relasi unik pada transaksi yang sama. Referensi invalid atau konflik membatalkan seluruh Save. Menghapus halaman tidak menghapus graph.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=PageGraphTest test`
 - [ ] **Skenario** — Uji blok duplikat, ID tidak ada, penggantian dan rollback. Terapkan penguncian graph berurutan untuk referensi lama dan baru saat publikasi.
 
 ### T68
