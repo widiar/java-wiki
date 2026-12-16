@@ -24,3 +24,17 @@ it('keeps a public draft on cancel and only resubmits after confirmation', async
   expect(view.emitted('saved')).toHaveLength(1)
   view.unmount()
 })
+
+it('requires a fresh confirmation after a rejected attempt', async () => {
+  vi.clearAllMocks()
+  const initial = { id: 4, name: 'A', modified: 'now', definition: newGraph() }
+  vi.mocked(api).mockRejectedValueOnce(new RequestError(412)).mockRejectedValueOnce(new RequestError(409))
+  const view = mount(GraphEditor, { props: { initial }, global: { stubs: { GraphCanvas: true } } })
+  await view.get('.flow-bar .primary').trigger('click')
+  await flushPromises()
+  await view.get('dialog dialog .primary').trigger('click')
+  await flushPromises()
+  expect(view.get('[role=alert]').text()).toContain('Copy your graph')
+  expect(view.find('dialog dialog').exists()).toBe(false)
+  view.unmount()
+})

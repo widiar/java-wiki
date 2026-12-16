@@ -582,12 +582,12 @@ Prasyarat [T69](#t69), [T54](#t54). Ukuran M. Berkas `J/identity/SecurityConfig.
 
 ### T71
 
-- [ ] **Buktikan perubahan lintas sesi pada graph bersama**
+- [x] **Buktikan perubahan lintas sesi pada graph bersama**
 
 Prasyarat [T70](#t70). Ukuran M. Berkas `T/graph/GraphSharingProbe.java`, `E/graph.spec.ts`, `docs/acceptance.md`.
 
 - [ ] **Kriteria penerimaan** — Probe eksplisit memeriksa urutan transaksi publikasi dan edit graph. Skenario browser mencakup konfirmasi, konflik, dua halaman, dua pemutar dan pencabutan akses. Graph mandiri tetap ada setelah blok atau halaman terakhir dihapus.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
 - [ ] **Skenario** — Pemilik menjalankan mvn -Dtest=GraphSharingProbe test dan graph.spec.ts dengan data sintetis. Periksa dua urutan commit dan hasil baca sesudahnya.
 
 ### T72

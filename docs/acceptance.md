@@ -20,3 +20,5 @@
 Untuk database uji terisolasi yang sudah dimigrasi, pemilik dapat menjalankan `mvn -Dtest=ImageTransactionProbe test`. Probe memakai baris sintetis unik untuk rollback dan pelepasan serentak lalu membersihkan baris miliknya. Jangan gunakan database produksi.
 
 Pemilik menjalankan `npm --prefix frontend run test:e2e -- guest.spec.ts document.spec.ts` untuk memeriksa izin guest, gambar, pemulihan dan publikasi ulang.
+
+Pemilik dapat menjalankan `mvn -Dtest=GraphSharingProbe test` pada database uji terisolasi setelah migrasi. Dua transaksi menguji publikasi dan perubahan graph dengan urutan terbalik. Jalankan `npm --prefix frontend run test:e2e -- graph.spec.ts` untuk memeriksa peringatan, pembatalan, publikasi dan pencabutan akses.

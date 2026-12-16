@@ -60,6 +60,7 @@ async function save(confirmPublic = false) {
     emit('saved', saved)
   } catch (e) {
     if (e instanceof RequestError && e.status === 412) confirming.value = true
+    else if (e instanceof RequestError && e.status === 409) error.value = 'Graph changed in another session. Copy your graph changes before reopening it.'
     else error.value = message(e)
   }
   finally { busy.value = false }
