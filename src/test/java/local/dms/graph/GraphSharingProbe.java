@@ -24,8 +24,8 @@ class GraphSharingProbe {
         var definition = GraphTest.JSON.readTree(GraphTest.GRAPH);
         var page = tx.execute(status -> {
             db.update("INSERT INTO wiki.dms_account(username,password_hash) VALUES (?, 'disabled')", name);
-            var space = db.queryForObject("INSERT INTO wiki.dms_space(name) VALUES (?) RETURNING id", Long.class, name);
-            return db.queryForObject("INSERT INTO wiki.dms_page(space_id,title,author) VALUES (?,?,?) RETURNING id",
+            var space = db.queryForObject("INSERT INTO wiki.dms_space(name, slug) VALUES (?, ?) RETURNING id", Long.class, name, name);
+            return db.queryForObject("INSERT INTO wiki.dms_page(space_id,title,author,slug) VALUES (?,?,?,'probe') RETURNING id",
                     Long.class, space, name, name);
         });
         try (var pool = Executors.newSingleThreadExecutor()) {

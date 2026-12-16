@@ -11,7 +11,7 @@ import Spaces from './Spaces.vue'
 import Trash from './Trash.vue'
 import Page from './Page.vue'
 import Tree from './Tree.vue'
-import { branch, destinations, type Item } from './tree'
+import { branch, canonicalHash, destinations, pageFromHash, pageHref, type Item } from './tree'
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
@@ -61,11 +61,17 @@ function navigate() {
   })
 }
 
-function saved(page: Document) {
+async function saved(page: Document) {
   markDirty(false)
+  const renamed = current.value?.title !== page.title
   current.value = page
   const entry = pages.value.find(item => item.id === page.id)
   if (entry) entry.title = page.title
+  if (!renamed) return
+  try {
+    pages.value = await api<Item[]>('pages')
+    activeHash = canonicalHash(pages.value, page.id)
+  } catch (e) { error.value = message(e) }
 }
 
 function selectPage(id: number) {
@@ -100,14 +106,15 @@ async function load() {
   trash.value = location.hash === '#trash'
   moving.value = false
   const serial = ++request
-  const id = location.hash.match(/^#page-(\d+)$/)?.[1]
   error.value = ''
   try {
     const items = await api<Item[]>('pages')
+    const id = await pageFromHash(location.hash, items, query => api<number>('pages/resolve?' + query))
     const page = id ? await api<Document>('pages/' + id) : undefined
     if (serial !== request) return
     pages.value = items
     current.value = page
+    activeHash = canonicalHash(items, page?.id)
   } catch (e) {
     if (serial === request) error.value = message(e)
   }
@@ -149,7 +156,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     </template>
     <template #breadcrumb><a href="#">Home</a>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
-        / <a :href="'#page-' + p.id">{{ p.title }}</a>
+        / <a :href="pageHref(p)">{{ p.title }}</a>
       </template>
     </template>
     <slot />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { EditorContent, Editor } from '@tiptap/vue-3'
-import { branch, type Item } from './tree'
+import { branch, canonicalHash, pageFromHash, pageHref, type Item } from './tree'
 import Tree from './Tree.vue'
 import Shell from '../platform/Shell.vue'
 import { documentExtensions } from '../editor/document'
@@ -26,12 +26,12 @@ async function load() {
   error.value = ''
   busy.value = true
   try {
-    const id = location.hash.match(/^#page-(\d+)$/)?.[1]
     pages.value = []
     const tree = await api<typeof pages.value>('public/pages')
     if (token !== request) return
     pages.value = tree
-    if (!id) return
+    const id = await pageFromHash(location.hash, tree, query => api<number>('public/resolve?' + query))
+    if (token !== request || !id) return
     const page = await api<Page>('public/pages/' + id)
     if (token !== request) return
     editor.value = new Editor({
@@ -39,6 +39,7 @@ async function load() {
       content: JSON.parse(page.content), editable: false,
     })
     current.value = page
+    canonicalHash(tree, page.id)
   } catch (e) {
     if (token === request) error.value = message(e)
   } finally {
@@ -69,7 +70,7 @@ onUnmounted(() => {
     <template #breadcrumb>
       <a href="#">Home</a>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
-        / <a :href="'#page-' + p.id">{{ p.title }}</a>
+        / <a :href="pageHref(p)">{{ p.title }}</a>
       </template>
     </template>
     <p v-if="busy" role="status">Loading…</p>

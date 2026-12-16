@@ -11,12 +11,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/spaces")
 record SpaceApi(JdbcTemplate db) {
     record Name(String name) {}
-    record Space(long id, String name) {}
+    record Space(long id, String name, String slug) {}
 
     @GetMapping
     List<Space> list() {
-        return db.query("SELECT id, name FROM wiki.dms_space ORDER BY name",
-                (row, n) -> new Space(row.getLong(1), row.getString(2)));
+        return db.query("SELECT id, name, slug FROM wiki.dms_space ORDER BY name",
+                (row, n) -> new Space(row.getLong(1), row.getString(2), row.getString(3)));
     }
 
     @PostMapping
@@ -26,8 +26,9 @@ record SpaceApi(JdbcTemplate db) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         try {
-            long id = db.queryForObject("INSERT INTO wiki.dms_space(name) VALUES (?) RETURNING id", Long.class, name);
-            return new Space(id, name);
+            String slug = Slugs.forSpace(db, name);
+            long id = db.queryForObject("INSERT INTO wiki.dms_space(name, slug) VALUES (?, ?) RETURNING id", Long.class, name, slug);
+            return new Space(id, name, slug);
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }

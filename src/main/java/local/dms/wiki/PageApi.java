@@ -32,7 +32,7 @@ class PageApi {
     }
 
     record Create(long space, String title, Long parent) {}
-    record Item(long id, long space, Long parent, String title) {}
+    record Item(long id, long space, Long parent, String title, String slug, String spaceSlug) {}
     record Page(long id, String title, String content, String author, String modified, String visibility) {}
 
     static String title(String value) {
@@ -47,9 +47,12 @@ class PageApi {
     long create(@RequestBody Create input, Principal user) {
         PageTree.lockSpace(db, input.space());
         PageTree.checkParent(db, input.space(), input.parent());
+        String title = title(input.title());
+        String slug = Slugs.forPage(db, input.space(), title, null);
+        db.update("DELETE FROM wiki.dms_page_slug_history WHERE space_id = ? AND slug = ?", input.space(), slug);
         return db.queryForObject("""
-                INSERT INTO wiki.dms_page(space_id, title, author, parent_id) VALUES (?, ?, ?, ?) RETURNING id
-                """, Long.class, input.space(), title(input.title()), user.getName(), input.parent());
+                INSERT INTO wiki.dms_page(space_id, title, author, parent_id, slug) VALUES (?, ?, ?, ?, ?) RETURNING id
+                """, Long.class, input.space(), title, user.getName(), input.parent(), slug);
     }
 
     record Destination(Long parent) {}
@@ -77,8 +80,28 @@ class PageApi {
 
     @GetMapping
     List<Item> list() {
-        return db.query("SELECT id, space_id, parent_id, title FROM wiki.dms_page WHERE deleted_at IS NULL ORDER BY title, id",
-                (r, n) -> new Item(r.getLong(1), r.getLong(2), r.getObject(3, Long.class), r.getString(4)));
+        return db.query("""
+                SELECT p.id, p.space_id, p.parent_id, p.title, p.slug, s.slug FROM wiki.dms_page p
+                JOIN wiki.dms_space s ON s.id = p.space_id WHERE p.deleted_at IS NULL ORDER BY p.title, p.id
+                """, (r, n) -> new Item(r.getLong(1), r.getLong(2), r.getObject(3, Long.class), r.getString(4),
+                        r.getString(5), r.getString(6)));
+    }
+
+    /** The active page for a space and page slug, following slugs from earlier titles. */
+    static long resolve(JdbcTemplate db, String space, String slug, boolean publicOnly) {
+        return db.queryForList("""
+                SELECT p.id FROM wiki.dms_page p JOIN wiki.dms_space s ON s.id = p.space_id
+                LEFT JOIN wiki.dms_page_slug_history h ON h.space_id = s.id AND h.slug = ? AND h.page_id = p.id
+                WHERE s.slug = ? AND (p.slug = ? OR h.page_id IS NOT NULL) AND p.deleted_at IS NULL
+                  AND (NOT ? OR p.visibility = 'PUBLIC')
+                ORDER BY (p.slug = ?) DESC LIMIT 1
+                """, Long.class, slug, space, slug, publicOnly, slug).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @GetMapping("/resolve")
+    long resolve(@RequestParam String space, @RequestParam String slug) {
+        return resolve(db, space, slug, false);
     }
 
     @GetMapping("/{id}")
@@ -99,12 +122,14 @@ class PageApi {
         if (input.modified() == null || !("PUBLIC".equals(input.visibility()) || "PRIVATE".equals(input.visibility()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
+        String title = title(input.title());
+        String slug = rename(id, title);
         Map<String, UUID> refs = new HashMap<>();
         resolveImages(input.content(), files, refs);
         if (db.update("""
-                UPDATE wiki.dms_page SET title = ?, content = ?::jsonb, visibility = ?, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
+                UPDATE wiki.dms_page SET title = ?, slug = ?, content = ?::jsonb, visibility = ?, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
                 WHERE id = ? AND deleted_at IS NULL AND modified = ?
-                """, title(input.title()), input.content().toString(), input.visibility(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
+                """, title, slug, input.content().toString(), input.visibility(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         local.dms.graph.GraphReferences.replace(db, id, input.content());
@@ -113,6 +138,24 @@ class PageApi {
             db.update("INSERT INTO wiki.dms_page_image VALUES (?, ?)", id, asset);
         }
         return get(id);
+    }
+
+    /** The page slug for a title; a changed slug keeps the old one as a redirect. */
+    private String rename(long id, String title) {
+        var current = db.queryForList("SELECT space_id, title, slug FROM wiki.dms_page WHERE id = ?", id).stream()
+                .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        long space = ((Number) current.get("space_id")).longValue();
+        String old = (String) current.get("slug");
+        if (title.equals(current.get("title"))) return old;
+        PageTree.lockSpace(db, space);
+        String slug = Slugs.forPage(db, space, title, id);
+        if (slug.equals(old)) return slug;
+        db.update("DELETE FROM wiki.dms_page_slug_history WHERE space_id = ? AND slug = ?", space, slug);
+        db.update("""
+                INSERT INTO wiki.dms_page_slug_history(space_id, slug, page_id) VALUES (?, ?, ?)
+                ON CONFLICT (space_id, slug) DO UPDATE SET page_id = EXCLUDED.page_id
+                """, space, old, id);
+        return slug;
     }
 
     private void resolveImages(JsonNode node, Map<String, MultipartFile> files, Map<String, UUID> refs) {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { Item } from './tree'
+import { pageHref, type Item } from './tree'
 defineProps<{ pages: Item[]; parent: number | null; active?: number }>()
 </script>
 
 <template>
   <ul class="page-list">
     <li v-for="item in pages.filter(p => p.parent === parent)" :key="item.id">
-      <a :href="'#page-' + item.id" :aria-current="active === item.id ? 'page' : undefined">{{ item.title }}</a>
+      <a :href="pageHref(item)" :aria-current="active === item.id ? 'page' : undefined">{{ item.title }}</a>
       <Tree v-if="pages.some(p => p.parent === item.id)" :pages="pages" :parent="item.id" :active="active" />
     </li>
   </ul>

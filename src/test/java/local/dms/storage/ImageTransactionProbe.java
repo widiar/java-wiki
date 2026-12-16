@@ -24,11 +24,11 @@ class ImageTransactionProbe {
         var bytes = new byte[]{1, 2, 3};
         var pages = tx.execute(status -> {
             db.update("INSERT INTO wiki.dms_account(username,password_hash) VALUES (?, 'disabled')", name);
-            var space = db.queryForObject("INSERT INTO wiki.dms_space(name) VALUES (?) RETURNING id", Long.class, name);
+            var space = db.queryForObject("INSERT INTO wiki.dms_space(name, slug) VALUES (?, ?) RETURNING id", Long.class, name, name);
             db.update("INSERT INTO wiki.dms_image(id,media_type,data) VALUES (?,'image/png',?)", id, bytes);
             var keys = db.queryForList("""
-                    INSERT INTO wiki.dms_page(space_id,title,author,deleted_at)
-                    VALUES (?, 'active', ?, null), (?, 'trashed', ?, now()) RETURNING id
+                    INSERT INTO wiki.dms_page(space_id,title,author,deleted_at,slug)
+                    VALUES (?, 'active', ?, null, 'active'), (?, 'trashed', ?, now(), 'trashed') RETURNING id
                     """, Long.class, space, name, space, name);
             for (long key : keys) db.update("INSERT INTO wiki.dms_page_image VALUES (?, ?)", key, id);
             return keys;

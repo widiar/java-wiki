@@ -1,5 +1,6 @@
 package local.dms.wiki;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -14,7 +15,8 @@ class SpaceTest {
         var spaces = new SpaceApi(db);
         assertThrows(ResponseStatusException.class, () -> spaces.create(new SpaceApi.Name("  ")));
         verifyNoInteractions(db);
-        when(db.queryForObject(anyString(), eq(Long.class), eq("Tim"))).thenReturn(7L);
-        assertEquals(new SpaceApi.Space(7, "Tim"), spaces.create(new SpaceApi.Name(" Tim ")));
+        when(db.queryForList(anyString(), eq(String.class), eq("tim"), eq("tim-%"))).thenReturn(List.of("tim"));
+        when(db.queryForObject(anyString(), eq(Long.class), eq("Tim"), eq("tim-2"))).thenReturn(7L);
+        assertEquals(new SpaceApi.Space(7, "Tim", "tim-2"), spaces.create(new SpaceApi.Name(" Tim ")));
     }
 }

@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { branch, destinations } from '../../src/modules/wiki/tree'
+import { describe, expect, it, vi } from 'vitest'
+import { branch, canonicalHash, destinations, pageFromHash, pageHref } from '../../src/modules/wiki/tree'
 
 const pages = [
   { id: 1, parent: null, space: 1, title: 'Root' },
@@ -21,4 +21,29 @@ import { RequestError } from '../../src/modules/wiki/api'
 it('gives a readable error for a missing page or expired session', () => {
   expect(new RequestError(404).message).toContain('not found')
   expect(new RequestError(401).message).toContain('Sign in')
+})
+
+describe('slug URLs', () => {
+  const items = [{ id: 4, parent: null, space: 1, title: 'Getting Started', slug: 'getting-started', spaceSlug: 'eng' }]
+
+  it('resolves canonical, renamed and legacy hashes to page ids', async () => {
+    const resolve = vi.fn().mockResolvedValue(4)
+    expect(pageHref(items[0]!)).toBe('#/eng/getting-started')
+    expect(await pageFromHash('#/eng/getting-started', items, resolve)).toBe(4)
+    expect(resolve).not.toHaveBeenCalled()
+    expect(await pageFromHash('#/eng/old-title', items, resolve)).toBe(4)
+    expect(resolve).toHaveBeenCalledWith('space=eng&slug=old-title')
+    expect(await pageFromHash('#page-4', items, resolve)).toBe(4)
+    expect(await pageFromHash('#trash', items, resolve)).toBeUndefined()
+    expect(await pageFromHash('', items, resolve)).toBeUndefined()
+  })
+
+  it('replaces a legacy or old URL with the canonical slug without adding history', () => {
+    history.replaceState(null, '', '#page-4')
+    const length = history.length
+    expect(canonicalHash(items, 4)).toBe('#/eng/getting-started')
+    expect(location.hash).toBe('#/eng/getting-started')
+    expect(history.length).toBe(length)
+    history.replaceState(null, '', '/')
+  })
 })

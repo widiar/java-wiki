@@ -13,11 +13,16 @@ record PublicPageApi(JdbcTemplate db) {
     @GetMapping("/pages")
     java.util.List<PublicTree.Item> tree() {
         return PublicTree.project(db.query("""
-                SELECT p.id, p.space_id, s.name, p.parent_id, p.title, p.visibility = 'PUBLIC'
+                SELECT p.id, p.space_id, s.name, p.parent_id, p.title, p.visibility = 'PUBLIC', p.slug, s.slug
                 FROM wiki.dms_page p JOIN wiki.dms_space s ON p.space_id=s.id
                 WHERE p.deleted_at IS NULL ORDER BY s.name, p.title, p.id
                 """, (r, i) -> new PublicTree.Row(r.getLong(1), r.getLong(2), r.getString(3),
-                        r.getObject(4, Long.class), r.getString(5), r.getBoolean(6))));
+                        r.getObject(4, Long.class), r.getString(5), r.getBoolean(6), r.getString(7), r.getString(8))));
+    }
+
+    @GetMapping("/resolve")
+    long resolve(@RequestParam String space, @RequestParam String slug) {
+        return PageApi.resolve(db, space, slug, true);
     }
 
     @GetMapping("/pages/{id}")
