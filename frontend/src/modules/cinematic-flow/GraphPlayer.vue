@@ -9,7 +9,14 @@ import GraphCanvas from './GraphCanvas.vue'
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ graph: Graph; editable?: boolean }>()
 const branch = defineModel<Branch>('branch', { default: 'success' })
-const timeline = computed(() => schedule(props.graph, branch.value))
+const source = ref<string>()
+const timeline = computed(() => schedule(props.graph, branch.value, source.value))
+function trigger(id: string) {
+  reset()
+  source.value = id
+  if (timeline.value.length) play()
+  else source.value = undefined
+}
 const canvas = ref<InstanceType<typeof GraphCanvas>>()
 const flow = () => canvas.value?.flow?.()
 defineExpose({ flow })
@@ -25,6 +32,7 @@ function pause() {
 }
 function reset() {
   pause()
+  source.value = undefined
   const engine = flow()
   if (engine) engine.packets = []
   time = cursor = 0
@@ -65,12 +73,12 @@ onBeforeUnmount(reset)
 </script>
 <template>
   <div class="flow-player">
-    <GraphCanvas ref="canvas" :graph="graph" :editable="editable" v-bind="$attrs" />
+    <GraphCanvas ref="canvas" :graph="graph" :editable="editable" v-bind="$attrs" @trigger="trigger" />
     <div class="tools">
       <button v-if="playing" aria-label="Pause" @click="pause"><Pause :size="16" />Pause</button>
       <button v-else aria-label="Play" :disabled="!timeline.length" @click="play"><Play :size="16" />Play</button>
       <button aria-label="Reset" @click="reset"><RotateCcw :size="16" />Reset</button>
-      <Select v-if="!editable" v-model="branch" label="Playback path" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" />
+      <Select v-if="!editable" class="playback-path" v-model="branch" label="Playback path" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" />
       <small v-if="!timeline.length">No steps on this path</small>
     </div>
   </div>
@@ -78,4 +86,6 @@ onBeforeUnmount(reset)
 <style scoped>
 .flow-player { display: grid; min-width: 0; grid-template-rows: minmax(16rem,1fr) auto; min-height: 19rem; }
 .flow-player .tools { background: var(--panel); padding-inline: .5rem; border-radius: .5rem; }
+/* The playback controls sit at the clipped bottom edge of the embed. */
+.playback-path :deep([role=listbox]) { top: auto; bottom: calc(100% + .25rem); }
 </style>

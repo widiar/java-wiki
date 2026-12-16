@@ -227,6 +227,10 @@ export default class CinematicFlow {
          minWidth = 150;
          h = nodeConfig.height || 74;
          // Rhombus diamond narrows significantly towards top & bottom (sublabel is at cy + 18px)
+         // Keep compact draw.io decisions centered over their vertical exits.
+         if (nodeConfig.width && nodeConfig.width < 120 && !nodeConfig.sublabelCustom) {
+            return { width: Math.max(nodeConfig.width, labelWidth + 18, 80), height: h };
+         }
          const diamondWidthForSub = subWidth * 1.8 + 40;
          const diamondWidthForLabel = labelWidth + 80;
          const calculatedWidth = Math.ceil(
@@ -294,6 +298,7 @@ export default class CinematicFlow {
          label,
          sublabel,
          width: nodeConfig.width,
+         sublabelCustom: nodeConfig.sublabel || nodeConfig.sub,
          height: nodeConfig.height,
       });
 
@@ -302,8 +307,9 @@ export default class CinematicFlow {
          type,
          label,
          sublabel,
+         customSublabel: nodeConfig.sublabel || nodeConfig.sub,
          group: nodeConfig.group || null,
-         forcedState:
+         forcedState: typeof nodeConfig.condition === "boolean" ? nodeConfig.condition :
             nodeConfig.forcedState !== undefined
                ? nodeConfig.forcedState === "true" ||
                  nodeConfig.forcedState === true
@@ -420,6 +426,7 @@ export default class CinematicFlow {
          toPort, // 'top' | 'bottom' | 'left' | 'right' | null
          color,
          label,
+         sublabel: edgeConfig.sublabel || "",
          speedMultiplier: edgeConfig.speed || 1.0,
          condition: edgeConfig.condition || null, // e.g. 'true' (green) or 'false' (red)
       };
@@ -1202,6 +1209,7 @@ export default class CinematicFlow {
             toPort: e.toPort,
             color: e.color,
             label: e.label,
+            sublabel: e.sublabel,
             condition: e.condition,
          })),
          groups: this.groups,
@@ -1939,6 +1947,7 @@ export default class CinematicFlow {
 
       // 7. DMS: connection handles for the editor
       if (this.options.interactive && this.options.onConnect) this._drawPortHandles();
+      if (this.selectedNode) this._resizeHandles(true);
 
       this._animFrameId = requestAnimationFrame(this._renderLoop.bind(this));
    }
@@ -2189,6 +2198,14 @@ export default class CinematicFlow {
             pts.p2.y,
          );
 
+         if (edge.id === this.selectedEdge) {
+            ctx.save();
+            ctx.strokeStyle = "#438aff";
+            ctx.lineWidth = 9;
+            ctx.globalAlpha = 0.45;
+            ctx.stroke();
+            ctx.restore();
+         }
          // Line style
          ctx.strokeStyle = colorData.main;
          ctx.globalAlpha = fastMode ? 0.6 : 0.38;
@@ -2219,7 +2236,7 @@ export default class CinematicFlow {
          ctx.fill();
 
          // Draw connection label / condition badge if exists
-         if (edge.label || edge.condition) {
+         if (edge.label || edge.condition || edge.sublabel) {
             const midT = 0.5;
             const midPt = this._getBezierPoint(
                pts.p1,
@@ -2228,22 +2245,19 @@ export default class CinematicFlow {
                pts.p2,
                midT,
             );
-            this._drawEdgeLabel(
-               midPt.x,
-               midPt.y,
-               edge.label || edge.condition,
-               colorData,
-            );
+            edge.badge = this._drawEdgeLabel(midPt.x, midPt.y, edge.label || edge.condition || "", colorData, edge.sublabel);
          }
       });
    }
 
-   _drawEdgeLabel(x, y, text, colorData) {
+   _drawEdgeLabel(x, y, text, colorData, sublabel) {
       const ctx = this.ctx;
       const fontSize = Math.max(1, 10 * this.camera.scale);
       if (fontSize < 2.5) return; // Skip microscopic text when zoomed way out
       ctx.font = `600 ${fontSize}px 'JetBrains Mono', monospace`;
-      const tw = ctx.measureText(text).width;
+      const tw = Math.max(ctx.measureText(text).width, ctx.measureText(sublabel || "").width);
+      const offset = sublabel && text ? fontSize * 0.65 : 0;
+      const height = fontSize + offset * 2;
       const padX = 6 * this.camera.scale;
       const padY = 3 * this.camera.scale;
 
@@ -2253,9 +2267,9 @@ export default class CinematicFlow {
       this._roundRect(
          ctx,
          x - tw / 2 - padX,
-         y - fontSize / 2 - padY,
+         y - height / 2 - padY,
          tw + padX * 2,
-         fontSize + padY * 2,
+         height + padY * 2,
          4 * this.camera.scale,
       );
       ctx.fill();
@@ -2264,8 +2278,14 @@ export default class CinematicFlow {
       ctx.fillStyle = colorData.text || "#f8fafc";
       ctx.textBaseline = "middle";
       ctx.textAlign = "center";
-      ctx.fillText(text, x, y);
+      if (text) ctx.fillText(text, x, y - offset);
+      if (sublabel) {
+         ctx.font = "500 " + fontSize * 0.9 + "px sans-serif";
+         ctx.fillStyle = "#cbd5e1";
+         ctx.fillText(sublabel, x, y + offset);
+      }
       ctx.textAlign = "left";
+      return { x, y, halfWidth: tw / 2 + padX, halfHeight: height / 2 + padY };
    }
 
    _drawPackets() {
@@ -2658,12 +2678,12 @@ export default class CinematicFlow {
               ? this.COLORS.red.text
               : "#64748b";
       ctx.font = `500 ${Math.max(1, 8 * this.camera.scale)}px 'Plus Jakarta Sans', sans-serif`;
-      const stateSubtitle =
+      const stateSubtitle = node.customSublabel ? node.customSublabel :
          node.forcedState === true
             ? "● TRUE"
             : node.forcedState === false
               ? "● FALSE"
-              : node.sublabel || "AUTO EVAL";
+              : node.width < 120 ? "AUTO" : node.sublabel || "AUTO EVAL";
       ctx.fillText(stateSubtitle, cx, cy + 18 * this.camera.scale);
 
       // Ports with True (Green) and False (Red) indicators
@@ -3022,22 +3042,117 @@ export default class CinematicFlow {
    }
 
    // --- Interactive Drag & Connect Helpers ---
+   _edgeAt(x, y) {
+      for (const edge of this.edges) {
+         const pts = this._getEdgeEndpoints(edge);
+         if (!pts) continue;
+         const badge = edge.badge;
+         if (badge && Math.abs(x - badge.x) <= badge.halfWidth && Math.abs(y - badge.y) <= badge.halfHeight) return edge;
+         const { p1, cp1, cp2, p2 } = pts;
+         let a = p1;
+         for (let i = 1; i <= 32; i++) {
+            const b = this._getBezierPoint(p1, cp1, cp2, p2, i / 32);
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const t = Math.max(0, Math.min(1, ((x-a.x)*dx + (y-a.y)*dy) / (dx*dx + dy*dy || 1)));
+            if (Math.hypot(x-a.x-t*dx, y-a.y-t*dy) <= 7) return edge;
+            a = b;
+         }
+      }
+   }
+
+   _selectedEndpoints() {
+      if (!this.selectedEdge) return;
+      const edge = this.edges.find(e => e.id === this.selectedEdge);
+      return edge && this._getEdgeEndpoints(edge);
+   }
+
+   _resizeHandles(draw = false) {
+      const n = this.nodes.find(node => node.id === this.selectedNode);
+      if (!n || !this.options.onResize || this.selectedEdge) return [];
+      const a = this._worldToScreen(n.x, n.y);
+      const b = this._worldToScreen(n.x + n.width, n.y + n.height);
+      // Leave the midpoints free for the round connector ports.
+      const handles = ["nw","n","ne","e","se","s","sw","w"].map(dir => ({
+         node: n, dir,
+         x: dir.includes("w") ? a.x - 15 : dir.includes("e") ? b.x + 15 : (a.x+b.x)/2,
+         y: dir.includes("n") ? a.y - 15 : dir.includes("s") ? b.y + 15 : (a.y+b.y)/2,
+      }));
+      if (draw) {
+         const ctx = this.ctx;
+         ctx.save();
+         ctx.strokeStyle = "#458bec";
+         ctx.fillStyle = "#fff";
+         ctx.lineWidth = 1.5;
+         ctx.strokeRect(a.x-15, a.y-15, b.x-a.x+30, b.y-a.y+30);
+         for (const { x, y } of handles) {
+            ctx.fillRect(x-4,y-4,8,8);
+            ctx.strokeRect(x-4,y-4,8,8);
+         }
+         ctx.restore();
+      }
+      return handles;
+   }
+
+   _resizeAt(x, y) {
+      return this._resizeHandles().find(h => Math.abs(x-h.x) <= 6 && Math.abs(y-h.y) <= 6);
+   }
+
+   _resizeTo(event) {
+      const { node, dir, start, scale, minWidth } = this.resizing;
+      const dx = (event.clientX - this._mouseDownPos.x) / scale;
+      const dy = (event.clientY - this._mouseDownPos.y) / scale;
+      if (dir.includes("w") || dir.includes("e")) {
+         node.width = Math.max(minWidth, Math.round(start.width + (dir.includes("w") ? -dx : dx)));
+         if (dir.includes("w")) node.x = start.x + start.width - node.width;
+      }
+      if (dir.includes("n") || dir.includes("s")) {
+         node.height = Math.max(64, Math.round(start.height + (dir.includes("n") ? -dy : dy)));
+         if (dir.includes("n")) node.y = start.y + start.height - node.height;
+      }
+   }
+
    _bindEvents() {
       const c = this.canvas;
 
+      c.addEventListener("dblclick", e => {
+         const rect = c.getBoundingClientRect();
+         const x = e.clientX - rect.left, y = e.clientY - rect.top;
+         const p = this._screenToWorld(x, y);
+         const item = this._findNodeAt(p.x, p.y) || this._edgeAt(x, y);
+         if (item) this.options.onEdit?.(item.id);
+      });
+
       c.addEventListener("mousedown", (e) => {
+         if (e.button !== 0) return;
+         c.focus({ preventScroll: true });
          const rect = c.getBoundingClientRect();
          const mouseX = e.clientX - rect.left;
          const mouseY = e.clientY - rect.top;
          const worldPos = this._screenToWorld(mouseX, mouseY);
 
          this._mouseDownPos = { x: e.clientX, y: e.clientY };
+         const resize = this._resizeAt(mouseX, mouseY);
+         if (resize) {
+            const n = resize.node;
+            const min = this._calculateNodeDimensions({ ...n, width: 80, sublabelCustom: n.customSublabel });
+            this.resizing = { ...resize, start: { ...n }, scale: this.camera.scale, minWidth: Math.max(80, min.width) };
+            return;
+         }
          const clickedNode = this._findNodeAt(worldPos.x, worldPos.y);
          this._mouseDownNode = clickedNode;
          // DMS: dragging from a port handle connects like draw.io.
          const handle = this.options.onConnect ? this._findPortAt(mouseX, mouseY) : null;
 
-         if (handle) {
+         const pts = this._selectedEndpoints();
+         const near = p => Math.hypot(mouseX - p.x, mouseY - p.y) < 10;
+         if (pts && (near(pts.p1) || near(pts.p2))) {
+            const from = near(pts.p1);
+            this.rewire = { id: this.selectedEdge, end: from ? "from" : "to" };
+            this.isConnecting = true;
+            this.connectSource = from ? pts.dst : pts.src;
+            this.connectPort = from ? pts.toPort : pts.fromPort;
+            this._mouseDownNode = null;
+         } else if (handle) {
             this.isConnecting = true;
             this.connectSource = handle.node;
             this.connectPort = handle.port;
@@ -3068,6 +3183,14 @@ export default class CinematicFlow {
               )
             : 0;
          const isClick = dist < 6;
+         if (this.resizing) {
+            if (dist > 0) this._resizeTo(e);
+            else Object.assign(this.resizing.node, this.resizing.start);
+            const node = this.resizing.node;
+            this.resizing = this._mouseDownPos = null;
+            this.options.onResize(node);
+            return;
+         }
 
          if (this.isConnecting && this.connectSource) {
             const rect = c.getBoundingClientRect();
@@ -3078,7 +3201,9 @@ export default class CinematicFlow {
             const targetNode = this._findNodeNear(worldPos.x, worldPos.y, 12 / this.camera.scale);
             if (targetNode && targetNode.id !== this.connectSource.id) {
                const toPort = this._nearestPort(targetNode, worldPos.x, worldPos.y);
-               this.options.onConnect?.({
+               if (this.rewire) {
+                  if (!isClick) this.options.onReconnect?.({ ...this.rewire, node: targetNode.id, port: toPort });
+               } else this.options.onConnect?.({
                   from: this.connectSource.id,
                   to: targetNode.id,
                   fromPort: this.connectPort || this._nearestPort(this.connectSource,
@@ -3122,6 +3247,8 @@ export default class CinematicFlow {
                   this.focusNode(clickedNode.id, true, 1.45);
                }
             } else {
+               const rect = c.getBoundingClientRect();
+               if (this.options.onEdge) this.options.onEdge(this._edgeAt(e.clientX - rect.left, e.clientY - rect.top)?.id);
                // Empty Canvas clicked
                if (typeof this.options.onCanvasClick === "function") {
                   this.options.onCanvasClick(e);
@@ -3130,6 +3257,7 @@ export default class CinematicFlow {
             }
          }
 
+         this.rewire = null;
          this._mouseDownPos = null;
          if (this.draggedNode && !isClick) this.options.onMove?.(this.draggedNode);
          this.isDragging = false;
@@ -3146,6 +3274,14 @@ export default class CinematicFlow {
          const mouseX = e.clientX - rect.left;
          const mouseY = e.clientY - rect.top;
          this._pointer = { x: mouseX, y: mouseY };
+         if (this.resizing) return this._resizeTo(e);
+         if (!this._mouseDownPos) {
+            const handle = this._resizeAt(mouseX, mouseY);
+            if (handle) {
+               c.style.cursor = handle.dir + "-resize";
+               return;
+            }
+         }
 
          if (this.isConnecting) {
             const worldPos = this._screenToWorld(mouseX, mouseY);
@@ -3273,6 +3409,14 @@ export default class CinematicFlow {
             ctx.strokeStyle = accent;
             ctx.stroke();
          }
+      }
+      const selected = this._selectedEndpoints();
+      if (selected) for (const p of [selected.p1, selected.p2]) {
+         ctx.fillStyle = "#2563eb";
+         ctx.fillRect(p.x-6, p.y-6, 12, 12);
+         ctx.strokeStyle = "#fff";
+         ctx.lineWidth = 2;
+         ctx.strokeRect(p.x-6, p.y-6, 12, 12);
       }
    }
 

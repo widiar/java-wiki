@@ -35,7 +35,7 @@ describe('slug URLs', () => {
     expect(resolve).toHaveBeenCalledWith('space=eng&slug=old-title')
     expect(await pageFromHash('#page-4', items, resolve)).toBe(4)
     expect(await pageFromHash('#trash', items, resolve)).toBeUndefined()
-    expect(await pageFromHash('', items, resolve)).toBeUndefined()
+    expect(await pageFromHash('', items, resolve)).toBe(0)
   })
 
   it('replaces a legacy or old URL with the canonical slug without adding history', () => {

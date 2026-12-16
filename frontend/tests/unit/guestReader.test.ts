@@ -33,6 +33,8 @@ it('lists only the spaces returned for the public tree', async () => {
   const view = mount(App)
   await flushPromises()
   expect(view.text()).toContain('Visible space')
+  await view.get('.space-toggle').trigger('click')
+  expect(view.find('.row-action').exists()).toBe(false)
   expect(view.get('a[href="#page-1"]').text()).toBe('Guide')
   view.unmount()
 })
@@ -59,4 +61,19 @@ it('does not retain a page after a public reference is revoked while away', asyn
   expect(view.text()).not.toContain('Revoked')
   view.unmount()
   history.replaceState(null, '', '/')
+})
+
+it('renders the shared Home content read-only at the site root', async () => {
+  history.replaceState(null, '', '/')
+  vi.mocked(api).mockImplementation(async url => url === 'public/pages/0' ? {
+    id: 0, title: 'Team portal', content: JSON.stringify({ type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Team news' }] },
+    ] }),
+  } : [])
+  const view = mount(App)
+  await flushPromises()
+  expect(view.get('article h1').text()).toBe('Team portal')
+  expect(view.get('.tiptap').text()).toContain('Team news')
+  expect(view.find('[data-edit], [contenteditable=true]').exists()).toBe(false)
+  view.unmount()
 })

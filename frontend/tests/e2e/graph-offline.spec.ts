@@ -14,6 +14,7 @@ test('works entirely from the local JAR', async ({ page, baseURL }) => {
   await login(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const name = 'Offline ' + crypto.randomUUID()
+  await page.locator('.utilities summary').click()
   await button('Cinematic Flow').click()
   await button('New graph').click()
   await page.getByLabel('Graph name').fill(name)

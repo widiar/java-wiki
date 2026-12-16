@@ -1,9 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { House, Search } from '@lucide/vue'
+import PageSearch from './PageSearch.vue'
+import type { Item } from '../wiki/tree'
+import { ref, onMounted, onUnmounted } from 'vue'
 import './theme.css'
 
-defineProps<{ username?: string }>()
+defineProps<{ username?: string; pages?: Item[]; spaces?: {id:number;name:string}[]; active?: number }>()
 defineEmits<{ logout: []; login: [] }>()
+const searching = ref(false)
+function shortcut(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' || event.defaultPrevented ||
+      document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  searching.value = true
+}
+onMounted(() => window.addEventListener('keydown', shortcut))
+onUnmounted(() => window.removeEventListener('keydown', shortcut))
+const clamp = (n: number) => Math.min(480, Math.max(210, n))
+const width = ref(clamp(Number(localStorage.getItem('dms-sidebar-width')) || 256))
+function resize(n: number) {
+  width.value = clamp(n)
+  localStorage.setItem('dms-sidebar-width', String(width.value))
+}
+function drag(event: PointerEvent) {
+  const target = event.currentTarget as HTMLElement
+  if (target.hasPointerCapture(event.pointerId)) resize(event.clientX)
+}
 const expanded = ref(true)
 const dark = ref(localStorage.getItem('dms-theme') === 'dark')
 function toggleTheme() {
@@ -14,7 +36,12 @@ function toggleTheme() {
 
 <template>
   <div class="workspace" :data-theme="dark ? 'dark' : 'light'">
-    <aside v-show="expanded" id="sidebar">
+    <PageSearch v-if="searching" :pages="pages ?? []" :spaces="spaces ?? []" @close="searching=false" />
+    <aside v-show="expanded" id="sidebar" :style="{ '--side-width': width + 'px' }">
+      <div role="separator" tabindex="0" class="resize-side" aria-orientation="vertical" aria-label="Sidebar width"
+        :aria-valuenow="width" aria-valuemin="210" aria-valuemax="480"
+        @keydown.left.prevent="resize(width-16)" @keydown.right.prevent="resize(width+16)"
+        @pointerdown.prevent="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)" @pointermove="drag" />
       <strong class="wordmark">
         <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
           <path fill="#a7ceff" d="M2 5Q8 3 16 8V29Q9 24 2 26Z"/>
@@ -22,10 +49,12 @@ function toggleTheme() {
           <path fill="currentColor" d="M20 2h6v13l-3-3-3 3Z"/>
         </svg>DMS
       </strong>
+      <button class="search-pages" @click="searching=true"><Search :size="16" />Search<kbd>Ctrl K</kbd></button>
+      <a href="#" class="home" :aria-current="active === 0 ? 'page' : undefined"><House :size="16" />Home</a>
       <nav aria-label="Main navigation">
-        <a href="#" class="home">Home</a>
         <slot name="sidebar" />
       </nav>
+      <slot name="utilities" />
       <footer v-if="username">
         <span class="avatar">{{ username.charAt(0).toUpperCase() }}</span>
         <span>{{ username }}</span>

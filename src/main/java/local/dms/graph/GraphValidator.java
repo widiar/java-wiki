@@ -30,7 +30,16 @@ final class GraphValidator {
         for (String key : graph.propertyNames()) require(graph.path(key).isArray());
         var ids = new HashSet<String>();
         for (var node : graph.path("nodes")) {
-            require(node.isObject() && node.propertyNames().equals(Set.of("id","label","type","color","x","y","width","height")));
+            var fields = new HashSet<>(Set.of("id","label","type","color","x","y","width","height"));
+            if (node.has("sublabel")) {
+                text(node, "sublabel");
+                fields.add("sublabel");
+            }
+            if (node.has("condition")) {
+                require("conditional".equals(text(node, "type")) && node.path("condition").isBoolean());
+                fields.add("condition");
+            }
+            require(node.isObject() && node.propertyNames().equals(fields));
             id(node, ids);
             require(TYPES.contains(text(node, "type")) && !text(node, "label").isBlank());
             for (String key : new String[]{"x","y","width","height"}) {
@@ -44,8 +53,9 @@ final class GraphValidator {
         for (var edge : graph.path("edges")) {
             var required = Set.of("id","from","to","label","color","fromPort","toPort");
             var allowed = new HashSet<>(required);
-            allowed.addAll(Set.of("order", "delay", "branch"));
-            if (edge.has("branch")) require(Set.of("always","success","failure").contains(text(edge, "branch")));
+            allowed.addAll(Set.of("order", "delay", "branch", "sublabel"));
+            if (edge.has("sublabel")) text(edge, "sublabel");
+            if (edge.has("branch")) require(Set.of("always","success","failure","both").contains(text(edge, "branch")));
             require(edge.isObject() && edge.propertyNames().containsAll(required) && allowed.containsAll(edge.propertyNames()));
             for (var key : new String[]{"order","delay"}) {
                 var number = edge.get(key);

@@ -1,3 +1,4 @@
+import { uuid } from '../../shared/uuid'
 import { Node, type JSONContent } from '@tiptap/core'
 
 export function draftFiles() {
@@ -14,7 +15,7 @@ export function draftFiles() {
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5242880) {
         throw new Error('Choose PNG, JPEG or WebP up to 5 MiB.')
       }
-      const key = 'draft-' + crypto.randomUUID()
+      const key = 'draft-' + uuid()
       files.set(key, file)
       return key
     },

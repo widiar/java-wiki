@@ -2,7 +2,7 @@
 import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
-import { ImagePlus, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
+import { ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
@@ -79,8 +79,10 @@ function apply() {
     <ToolbarButton label="Image" :icon="ImagePlus" @click="picker?.click()" />
     <input ref="picker" type="file" hidden accept="image/png,image/webp,image/jpeg" multiple @change="selectImage" />
     <template v-if="editor.isActive('table')">
-      <ToolbarButton label="Add row" :icon="Rows3" @click="editor.chain().focus().addRowAfter().run()" />
-      <ToolbarButton label="Add column" :icon="Columns3" @click="editor.chain().focus().addColumnAfter().run()" />
+      <ToolbarButton label="Add row" :icon="Rows2PlusBottom" @click="editor.chain().focus().addRowAfter().run()" />
+      <ToolbarButton label="Add column" :icon="Columns2PlusRight" @click="editor.chain().focus().addColumnAfter().run()" />
+      <ToolbarButton class="remove-axis" label="Delete row" :icon="Rows3" @click="editor.chain().focus().deleteRow().run()" />
+      <ToolbarButton class="remove-axis" label="Delete column" :icon="Columns3" @click="editor.chain().focus().deleteColumn().run()" />
       <ToolbarButton label="Delete table" :icon="RemoveTable" @click="editor.chain().focus().deleteTable().run()" />
     </template>
     <ToolbarButton v-for="block in blocks" :key="block.type" :icon="block.icon" :label="block.label"
@@ -96,4 +98,6 @@ function apply() {
 .workspace .tools .tool-button { padding: .45rem; border-radius: .35rem; }
 .workspace .tools .tool-button[aria-pressed=true] { background: var(--tint); color: var(--accent); }
 .workspace .tools input[type=color] { padding: .15rem; width: 2rem; height: 2rem; }
+.remove-axis { position: relative; }
+.remove-axis::after { content: '−'; position: absolute; bottom: 2px; right: 1px; border-radius: 50%; background: #b42332; color: white; font: bold 12px/12px sans-serif; width: 12px; }
 </style>

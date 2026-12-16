@@ -1,3 +1,5 @@
+import { labelBranch, portBranch } from '../decision'
+import { uuid } from '../../../shared/uuid'
 import type { Graph, Group, NodeType } from '../graphModel'
 import { geometry, port, style } from './geometry'
 
@@ -16,7 +18,7 @@ export function mapCells(model: Element): Conversion {
   const incoming = new Set<string>()
   const outgoing = new Set<string>()
   for (const cell of model.querySelectorAll('mxCell')) {
-    const id = cell.getAttribute('id') || cell.parentElement?.getAttribute('id') || crypto.randomUUID()
+    const id = cell.getAttribute('id') || cell.parentElement?.getAttribute('id') || uuid()
     if (!id.trim() || id.length > 240 || cells.has(id)) throw new Error('Invalid or duplicate diagram ID.')
     cells.set(id, cell)
     const attrs = style(cell)
@@ -29,7 +31,14 @@ export function mapCells(model: Element): Conversion {
       if (from && to) { incoming.add(to); outgoing.add(from) }
     }
   }
+  const edgeLabels = new Map<string, string[]>()
   for (const [id, cell] of cells) {
+    const owner = cell.getAttribute('parent') ?? ''
+    if (style(cell).has('edgeLabel') || (cells.get(owner)?.getAttribute('edge') === '1' && cell.getAttribute('vertex') === '1')) {
+      if (!edgeLabels.has(owner)) edgeLabels.set(owner, [])
+      edgeLabels.get(owner)!.push(label(cell))
+      continue
+    }
     if (cell.getAttribute('vertex') !== '1' || groups.has(id)) continue
     const parents: Element[] = []
     let parent = cell.getAttribute('parent')
@@ -58,16 +67,23 @@ export function mapCells(model: Element): Conversion {
     if (!group.nodeIds.length) warnings.push('[' + group.id + '] Empty group skipped.')
   }
   graph.groups = Array.from(groups.values()).filter(group => group.nodeIds.length)
-  const ids = new Set(graph.nodes.map(n => n.id))
-  const decisions = new Set(graph.nodes.filter(n => n.type === 'conditional').map(n => n.id))
+  const nodes = new Map(graph.nodes.map(n => [n.id, n]))
   for (const [id, cell] of cells) {
     if (cell.getAttribute('edge') !== '1') continue
     const from = cell.getAttribute('source') || ''
     const to = cell.getAttribute('target') || ''
-    if (!ids.has(from) || !ids.has(to)) { warnings.push('[' + id + '] Missing connection endpoint. Edge skipped.'); continue }
-    if (decisions.has(from)) warnings.push('[' + id + '] Review decision branch. No success or failure rule inferred.')
-    graph.edges.push({ id, from, to, label: label(cell), color: 'blue', fromPort: port(cell, 'exit'),
-      toPort: port(cell, 'entry'), order: graph.edges.length + 1, delay: 0, branch: 'always' })
+    const start = nodes.get(from), end = nodes.get(to)
+    if (!start || !end) { warnings.push('[' + id + '] Missing connection endpoint. Edge skipped.'); continue }
+    const fromPort = port(cell, 'exit', start, end)
+    const toPort = port(cell, 'entry', start, end)
+    const labels = [label(cell), ...edgeLabels.get(id) ?? []].filter(Boolean)
+    const rule = start.type === 'conditional' ? labels.map(labelBranch).find(Boolean) : undefined
+    if (start.type === 'conditional' && !rule) {
+      const inferred = portBranch(fromPort)
+      warnings.push('[' + id + '] Review decision branch. ' + (inferred ? 'Using ' + inferred + ' from port.' : 'No rule inferred.'))
+    }
+    graph.edges.push({ id, from, to, label: labels.join(' ').slice(0, 240), color: 'blue', fromPort,
+      toPort, order: graph.edges.length + 1, delay: 0, branch: rule ?? 'always' })
   }
   return { graph, warnings }
 }

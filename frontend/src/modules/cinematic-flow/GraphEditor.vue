@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PanelRight } from '@lucide/vue'
+import type { Reconnect } from './engine'
 import Select from '../../shared/Select.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
@@ -10,7 +12,7 @@ import { schedule, type Branch } from './simulation'
 import ImportReport from './converter/ImportReport.vue'
 import type { Conversion } from './converter/mapCells'
 import Properties from './Properties.vue'
-import { connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
+import { removeNode, connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
 const emit = defineEmits<{ close: []; saved: [graph: SavedGraph] }>()
 const props = defineProps<{ initial?: SavedGraph; conversion?: Conversion }>()
@@ -18,9 +20,72 @@ const name = ref(props.initial?.name ?? '')
 const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : props.conversion?.graph ?? newGraph())
 const { undo, redo, previous: undoStack, next: redoStack } = graphHistory(graph)
 const selected = ref<string | undefined>(graph.value.nodes[0]?.id)
+const labels = ref<{ id: string; node: boolean; label: string; sublabel: string }>()
+function editLabel(id: string) {
+  const node = graph.value.nodes.find(n => n.id === id)
+  const item = node ?? graph.value.edges.find(e => e.id === id)
+  if (!item || busy.value) return
+  if (node) selectNode(id)
+  else selectEdge(id)
+  labels.value = { id, node: !!node, label: item.label, sublabel: item.sublabel ?? '' }
+}
+function applyLabel() {
+  const draft = labels.value
+  if (!draft || (draft.node && !draft.label.trim())) return
+  const items = draft.node ? graph.value.nodes : graph.value.edges
+  const item = items.find(entry => entry.id === draft.id)
+  if (item) {
+    item.label = draft.label.trim()
+    if (draft.sublabel.trim()) item.sublabel = draft.sublabel.trim()
+    else delete item.sublabel
+  }
+  labels.value = undefined
+}
+function resize(node: GraphNode) {
+  const target = graph.value.nodes.find(n => n.id === node.id)
+  if (target) Object.assign(target, { x: node.x, y: node.y, width: node.width, height: node.height })
+}
+const edgeId = ref<string>()
+const properties = ref(true)
+const menu = ref<{ id: string; left: number; top: number }>()
+function selectNode(id?: string) {
+  edgeId.value = undefined
+  selected.value = id
+}
+function selectEdge(id?: string) {
+  selected.value = undefined
+  edgeId.value = id
+}
+function reconnect(change: Reconnect) {
+  const edge = graph.value.edges.find(e => e.id === change.id)
+  if (!edge) return
+  edge[change.end] = change.node
+  edge[change.end === 'from' ? 'fromPort' : 'toPort'] = change.port
+}
+function openCondition(id: string, event: MouseEvent) {
+  selectNode(id)
+  menu.value = { id, left: Math.max(0, Math.min(event.clientX, window.innerWidth - 185)),
+    top: Math.max(0, Math.min(event.clientY, window.innerHeight - 155)) }
+}
+function setCondition(value?: boolean) {
+  const node = graph.value.nodes.find(n => n.id === menu.value?.id)
+  if (node?.type === 'conditional') node.condition = value
+  menu.value = undefined
+}
+function deleteSelection(event: KeyboardEvent) {
+  if (event.repeat || event.defaultPrevented || busy.value || labels.value || confirming.value || leaving.value ||
+    !(event.target instanceof HTMLElement) || event.target.isContentEditable ||
+    event.target.closest('input,textarea,select,[role=combobox],[role=listbox]')) return
+  if (edgeId.value) graph.value.edges = graph.value.edges.filter(e => e.id !== edgeId.value)
+  else if (selected.value) removeNode(graph.value, selected.value)
+  else return
+  event.preventDefault()
+  selectNode()
+  menu.value = undefined
+}
 const canvas = ref<InstanceType<typeof GraphPlayer>>()
 function insert(type: NodeType, point?: { x: number; y: number }) {
-  selected.value = addNode(graph.value, type, point)
+  selectNode(addNode(graph.value, type, point))
 }
 function drop(event: DragEvent) {
   const type = event.dataTransfer?.getData('application/x-flow-node') as NodeType
@@ -31,7 +96,7 @@ function drop(event: DragEvent) {
 function move(node: GraphNode) {
   const target = graph.value.nodes.find(n => n.id === node.id)
   if (target) Object.assign(target, { x: node.x, y: node.y })
-  selected.value = node.id
+  selectNode(node.id)
 }
 const branch = ref<Branch>('success')
 const steps = computed(() => schedule(graph.value, branch.value))
@@ -70,7 +135,18 @@ async function save(confirmPublic = false) {
 }
 </script>
 <template>
-  <Modal title="Cinematic Flow" class="graph-editor" :busy="busy" @cancel="close">
+  <Modal title="Cinematic Flow" class="graph-editor" @keydown.delete="($event.key === 'Delete') && deleteSelection($event)"
+    @pointerdown="menu = undefined" @keydown.esc="menu && ($event.preventDefault(), menu = undefined)" :busy="busy" @cancel="close">
+    <Modal v-if="labels" :title="labels.node ? 'Edit node' : 'Edit connection'" @cancel="labels = undefined">
+      <form @submit.prevent="applyLabel">
+        <label>Label<input v-model="labels.label" autofocus maxlength="240" :required="labels.node" @focus="($event.target as HTMLInputElement).select()" /></label>
+        <label>Sublabel<input v-model="labels.sublabel" maxlength="240" /></label>
+        <div class="dms-actions">
+          <button type="button" @click="labels = undefined">Cancel</button>
+          <button type="submit" class="primary" :disabled="labels.node && !labels.label.trim()">Apply</button>
+        </div>
+      </form>
+    </Modal>
     <Modal v-if="confirming" title="Update public graph?" @cancel="confirming = false">
       <p>This graph appears on public pages. Guests will see your changes.</p>
       <div class="dms-actions">
@@ -79,6 +155,11 @@ async function save(confirmPublic = false) {
       </div>
     </Modal>
     <UnsavedChangesModal v-if="leaving" @stay="leaving = false" @discard="emit('close')" />
+    <div v-if="menu" class="condition-menu" :style="{left: menu.left+'px', top: menu.top+'px'}" @pointerdown.stop>
+      <button @click="setCondition(true)">True · Success</button>
+      <button @click="setCondition(false)">False · Failure</button>
+      <button @click="setCondition()">Use preview path</button>
+    </div>
     <div class="flow-bar">
       <input v-model="name" aria-label="Graph name" placeholder="Graph name" maxlength="240" autofocus />
       <button :disabled="!undoStack.length" @click="undo">Undo</button>
@@ -86,22 +167,25 @@ async function save(confirmPublic = false) {
       <button @click="canvas?.flow()?.zoomOut()" aria-label="Zoom out">−</button>
       <button @click="canvas?.flow()?.zoomIn()" aria-label="Zoom in">+</button>
       <button @click="canvas?.flow()?.fitView()">Fit to screen</button>
+      <button :aria-expanded="properties" @click="properties = !properties"><PanelRight :size="16" />Properties</button>
       <button @click="close" :disabled="busy">Cancel</button>
       <button class="primary" @click="save()" :disabled="busy || !name.trim()">Save graph</button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <ImportReport v-if="conversion" :conversion="conversion" />
-    <div class="flow-layout">
+    <div class="flow-layout" :class="{ compact: !properties }">
       <section class="palette">
         <label>Preview path<Select v-model="branch" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" /></label>
         <ol><li v-for="step in steps" :key="step.edge.id">{{ step.start }} ms · {{ step.edge.label || graph.nodes.find(n => n.id === step.edge.to)?.label }}</li></ol>
         <h3>Components</h3>
-        <p>Hover a node and drag one of its blue handles onto another node to connect.</p>
+        <p>Double-click a node or connection to edit text. Drag square handles to resize a selected node. Click a node to send a packet one step. Drag a blue port to connect. Select a line and drag either square to reconnect. Right-click a condition to set its value.</p>
         <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"
           @dragstart="$event.dataTransfer?.setData('application/x-flow-node', type)">{{ type }}</button>
       </section>
-      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" @connect="connect(graph, $event.from, $event.to, $event.fromPort, $event.toPort)" @select="selected = $event" @move="move" />
-      <Properties v-model="graph" v-model:selected="selected" />
+      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" :edge-id="edgeId" :node-id="selected" @resize="resize" @edit-label="editLabel"
+        @connect="selectEdge(connect(graph, $event.from, $event.to, $event.fromPort, $event.toPort))"
+        @select="selectNode" @edge="selectEdge" @reconnect="reconnect" @condition="openCondition" @move="move" />
+      <Properties v-show="properties" v-model="graph" :selected="selected" @update:selected="selectNode" v-model:edge-id="edgeId" />
     </div>
   </Modal>
 </template>
@@ -112,6 +196,9 @@ async function save(confirmPublic = false) {
 .flow-bar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .workspace .flow-bar input { flex: 1; min-width: 9rem; }
 .flow-layout { flex: 1; display: grid; grid-template-columns: 10rem minmax(0,1fr) 15rem; gap: 1rem; min-height: 0; }
+.flow-layout.compact { grid-template-columns: 10rem minmax(0,1fr); }
+.condition-menu { position: fixed; z-index: 5; padding: .35rem; border-radius: .65rem; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 .5rem 2rem #10284830; }
+.condition-menu button { width: 100%; font-size: .875rem; }
 @media (max-width: 48rem) {
   .flow-layout { display: flex; flex-direction: column; overflow: auto; }
   .flow-layout .palette, .flow-layout .properties { overflow: visible; min-height: auto; }

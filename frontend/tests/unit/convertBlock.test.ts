@@ -78,3 +78,21 @@ it('inserts after the source and never overwrites XML or preview', async () => {
   ])
   view.unmount()
 })
+
+it('opens a shared embed in edit mode and refreshes the block after save', async () => {
+  vi.resetAllMocks()
+  const saved = { id: 22, name: 'Before', modified: 'then', definition: { nodes: [], edges: [], groups: [] } }
+  vi.mocked(api).mockResolvedValueOnce(saved).mockResolvedValueOnce({ ...saved, name: 'After' })
+  const content = JSON.stringify({ type: 'doc', content: [{ type: 'graph', attrs: { id: 22 } }] })
+  const view = mount(Page, { props: { page: { ...page, content } }, global: { stubs: { GraphCanvas: true } } })
+  await flushPromises()
+  expect(view.find('.graph-title button').exists()).toBe(false)
+  await view.get('[data-edit]').trigger('click')
+  await view.get('.graph-title button').trigger('click')
+  await view.get('[aria-label="Graph name"]').setValue('After')
+  await view.get('.flow-bar .primary').trigger('click')
+  await flushPromises()
+  expect(api).toHaveBeenLastCalledWith('graphs/22', 'PUT', expect.objectContaining({ name: 'After' }))
+  expect(view.get('.graph-title').text()).toContain('After')
+  view.unmount()
+})

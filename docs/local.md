@@ -2,6 +2,24 @@
 
 Jalankan perintah dari root proyek di Bash. JAR hasil build tersedia di `target/dms.jar`. Pemilik host menjalankan migrasi, membuat akun uji dan menyalakan aplikasi. Tidak ada akun bawaan.
 
+## Build dan jalankan dengan satu perintah
+
+Dengan PostgreSQL aktif, jalankan `./run-local.sh` dari root proyek. Script memuat Java 25 dan Maven dari HDD jika tersedia, lalu menjalankan `mvn clean package` termasuk build Vue. Hentikan Vite dulu karena Maven memasang ulang dependensi frontend.
+
+Script memakai variabel `DATASOURCE_URL`, `DATASOURCE_USERNAME` dan `DATASOURCE_PASSWORD` bila sudah diatur. Default koneksi ke `wiki-dms` di `127.0.0.1:5433` dengan skema `wiki`. Setelah build sukses, terminal menanyakan kredensial PostgreSQL yang belum diatur. Kata sandi tidak ditampilkan.
+
+Flyway menjalankan migrasi yang tertunda saat startup. Script mengikuti alamat pada profil `local`. Dengan `server.address: 0.0.0.0`, aplikasi mendengarkan di semua antarmuka IPv4. Setelah Spring Boot siap, buka [DMS lokal](http://127.0.0.1:8080/) atau `http://<IP-LAN-host>:8080/` dari perangkat lain di jaringan yang sama. Gunakan jaringan tepercaya karena koneksi ini memakai HTTP. Tekan Ctrl+C untuk berhenti. Untuk hanya membuat JAR tanpa menyalakan aplikasi atau menjalankan migrasi, gunakan `./run-local.sh --build-only`.
+
+## Navigasi sidebar
+
+Tekan **Ctrl+K** atau **Cmd+K** untuk mencari judul halaman atau nama ruang. Gunakan panah dan Enter untuk membuka hasil. Guest hanya melihat halaman publik. Klik nama ruang atau panah di samping halaman untuk membuka dan menutup cabang. Saat membuka tautan, sidebar menampilkan jalur ke halaman aktif. Browser menyimpan cabang yang terbuka secara terpisah untuk tiap akun dan guest.
+
+Arahkan kursor ke ruang lalu klik **+** untuk membuat halaman. Menu **⋯** pada halaman menyediakan **New child page**, **Move**, dan **Delete**. Di desktop, seret pembatas sidebar untuk menyesuaikan lebarnya atau fokuskan pembatas dan tekan panah kiri atau kanan.
+
+## Mengubah Home
+
+Flyway V14 membuat halaman **Home** di luar daftar ruang. Semua anggota yang sudah masuk dapat membuka **Home → Edit**, mengubah judul dan isi dengan editor yang sama seperti halaman lain, lalu menekan **Save**. Home selalu **Public**. Guest melihat hasilnya saat membuka atau memuat ulang Home. Home tidak dapat dipindahkan atau dihapus.
+
 ## 1. Siapkan terminal
 
 Database kosong `wiki-dms` sudah dibuat di container `postgres-stagging-db`, PostgreSQL 19.0, port 5433. Skema yang digunakan adalah `wiki`. Gunakan akun PostgreSQL yang punya izin membuat tabel, indeks, fungsi dan trigger di database ini. Kredensial PostgreSQL berbeda dari akun yang digunakan untuk masuk ke halaman DMS.
@@ -34,7 +52,7 @@ java -jar target/dms.jar --spring.profiles.active=local --provision
 
 ## 3. Pilih satu mode
 
-### Satu JAR
+### Satu JAR (khusus localhost)
 
 ```bash
 java -jar target/dms.jar --spring.profiles.active=local --server.address=127.0.0.1
@@ -70,7 +88,7 @@ Antarmuka berbahasa Inggris, dengan tema terang atau gelap dari tombol tema.
 2. Pilih **Edit**. Gunakan toolbar untuk format teks, daftar, tabel, gambar dan **Teams link** (tautan HTTPS dengan nama tampilan). Tempel atau seret gambar. Gambar PNG, JPEG dan WebP maksimal 5 MiB per gambar dan 40 juta piksel.
 3. Tombol **Publish to public** / **Make private** di atas halaman mengubah visibilitas setelah konfirmasi (di mode edit ikut tersimpan saat **Save**). **Public**: guest tanpa login bisa membaca. **Private**: hanya anggota yang masuk. **Edit**, **Move** dan **Delete** ada di tombol mengambang kanan bawah. Ketik `/` di editor untuk daftar perintah sisip. Guest hanya melihat pohon halaman dan gambar dari halaman Public.
 4. Untuk diagram, pilih **Draw.io**, buat bentuk lalu **Apply**. Klik gambar diagram saat menyunting untuk membuka kembali XML. Perubahan masih berupa draf sampai menekan **Save**. **Save** mengganti isi sebelumnya tanpa riwayat. Jika ada konflik, salin draf sebelum memuat ulang.
-5. Cinematic Flow: **Tools → Cinematic Flow** untuk membuat, mengedit, memutar dan menyisipkan graph. Arahkan kursor ke node lalu seret titik biru ke node lain untuk membuat koneksi. Satu graph bisa dipakai banyak halaman. Guest bisa memutar graph selama ada halaman Public aktif yang memakainya, dan menyimpan graph publik meminta konfirmasi. **Import draw.io** mengonversi file `.drawio` atau `.xml` (maks 5 MiB, 20 MiB setelah dekompresi) menjadi graph baru. **Convert to Cinematic Flow** pada halaman mengonversi diagram yang ada. Diagram asli tetap dipertahankan sampai hasil konversi diterima lewat **Insert graph**.
+5. Cinematic Flow: **Tools → Cinematic Flow** untuk membuat, mengedit, memutar dan menyisipkan graph. Arahkan kursor ke node lalu seret titik biru ke node lain untuk membuat koneksi. Satu graph bisa dipakai banyak halaman. Guest bisa memutar graph selama ada halaman Public aktif yang memakainya, dan menyimpan graph publik meminta konfirmasi. **Import draw.io** mengonversi file `.drawio` atau `.xml` (maks 5 MiB, 20 MiB setelah dekompresi) menjadi graph baru. **Convert to Cinematic Flow** pada halaman mengonversi diagram yang ada. Diagram asli tetap ada setelah **Insert graph**.
 6. **Delete** memindahkan halaman ke Trash. Pindahkan atau hapus anak aktif terlebih dahulu. **Restore** selalu mengembalikan halaman sebagai **Private**, ke akar ruang bila induknya sudah dihapus. Hapus permanen meminta judul halaman dan tidak bisa dibatalkan.
 7. Gambar disimpan di PostgreSQL (`BYTEA`, skema `wiki`). Database menghapus gambar saat referensi terakhir dari halaman aktif maupun Trash hilang. Tidak ada direktori gambar atau NAS. Dokumen di Teams tetap di Microsoft 365.
 
@@ -101,5 +119,13 @@ unset DMS_TEST_USER DMS_TEST_PASSWORD DMS_SECOND_USER DMS_SECOND_PASSWORD
 ```
 
 Skenario browser membuat data uji di wiki. Lihat [daftar pemeriksaan](acceptance.md) untuk hasil yang diharapkan dan pengujian ulang setelah restart.
+
+Saat mengedit halaman, pilih **Cinematic Flow** di toolbar atau menu slash. Pilih graph tersimpan, **New graph**, **Import draw.io**, atau diagram draw.io yang sudah ada di halaman. **Save graph** menyimpan graph secara terpisah. Tekan **Save** halaman untuk menyimpan blok baru. Untuk mengubah graph lama, pilih **Edit graph** di blok tersebut. Perubahan yang disimpan berlaku di semua halaman yang menampilkan graph itu, meskipun draf halaman dibatalkan.
+
+- Pilih node dan seret kotak di sisi untuk mengubah lebar atau tinggi. Seret kotak sudut untuk mengubah keduanya. Titik bulat tetap digunakan untuk koneksi. Ukuran minimum mengikuti kebutuhan teks.
+- Klik dua kali node, garis koneksi atau label koneksi untuk mengubah **Label** dan **Sublabel**. Tekan **Apply** untuk memperbarui draf, lalu **Save graph** untuk menyimpan. **Cancel** membatalkan perubahan teks. Label node wajib diisi, sedangkan sublabel opsional.
+- Klik **Properties** untuk menutup atau membuka panel. Klik garis koneksi lalu seret kotak biru di salah satu ujungnya ke port lain. Lepaskan di area kosong untuk membatalkan. Pilih node atau garis dan tekan **Delete** untuk menghapusnya. **Undo** membatalkan perubahan terakhir sebelum disimpan.
+- Klik kanan node **Conditional** atau gunakan **Properties → Condition**. Nilai **True** memilih cabang **Success**, **False** memilih **Failure**, dan **Use preview path** mengikuti pilihan pemutar. Atur **Branch** pada masing-masing koneksi keluar. Koneksi lama yang memakai nilai bawaan pada node Conditional mengikuti **Auto**. Label seperti `(y)`, `Yes`, `True` atau `(n)`, `No`, `False` menentukan jalur terlebih dahulu. Tanpa label yang dikenali, port kanan berarti True dan port bawah berarti False. Pilih **Always** untuk mengirim pada kedua nilai. Konversi ulang XML jika hasil impor sebelumnya kehilangan label atau salah menempatkan port.
+- Klik node di editor atau halaman baca untuk mengirim packet satu langkah melalui koneksi keluar yang sesuai. **Play** menjalankan alur lengkap dari awal setelah **Reset**.
 
 Aset Cinematic Flow dibundel dalam JAR. Setelah login, pilih **Tools → Cinematic Flow → New graph**. Uji tanpa koneksi keluar melalui `npm --prefix frontend run test:e2e -- graph-offline.spec.ts` saat JAR lokal aktif.

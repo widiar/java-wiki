@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableGaps from "../editor/TableGaps.vue"
 import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks } from '../editor/blocks'
@@ -9,6 +10,7 @@ import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
 import Modal from '../../shared/Modal.vue'
 import ImportDialog from '../cinematic-flow/converter/ImportDialog.vue'
+import type { SavedGraph } from '../cinematic-flow/graphModel'
 import GraphEditor from '../cinematic-flow/GraphEditor.vue'
 import type { Conversion } from '../cinematic-flow/converter/mapCells'
 import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
@@ -114,8 +116,19 @@ function runSlash(index: number) {
 }
 onMounted(() => window.addEventListener('scroll', updateSlash, true))
 onUnmounted(() => window.removeEventListener('scroll', updateSlash, true))
+const editingGraph = ref<SavedGraph>()
+const updatedGraphs = ref(new Map<number, SavedGraph>())
+function graphSaved(graph: SavedGraph) {
+  updatedGraphs.value.set(graph.id, graph)
+  editingGraph.value = undefined
+}
+
 const editor = useEditor({
-  extensions: documentExtensions(images),
+  extensions: documentExtensions(images, false, {
+    enabled: () => editing.value && !busy.value,
+    edit: graph => { editingGraph.value = graph },
+    updated: id => updatedGraphs.value.get(id),
+  }),
   editorProps: {
     handlePaste: (_, event) => insert(event.clipboardData?.files),
     handleDrop: (view, event) => insert(event.dataTransfer?.files,
@@ -229,19 +242,19 @@ async function save() {
   <article>
     <div class="page-actions">
       <span v-if="dirty" role="status">{{ busy ? "Saving…" : "Unsaved changes" }}</span>
-      <small>By {{ page.author }}</small>
+      <small v-if="page.author">By {{ page.author }}</small>
       <span class="visibility-state" :class="{ public: isPublic }">
         <component :is="isPublic ? Globe : Lock" :size="14" aria-hidden="true" />{{ isPublic ? 'Public' : 'Private' }}{{ editing && isPublic !== (page.visibility === 'PUBLIC') ? ' (unsaved)' : '' }}
       </span>
-      <button data-visibility :disabled="busy || (!editing && !!error)" @click="toggleVisibility">
+      <button v-if="page.id !== 0" data-visibility :disabled="busy || (!editing && !!error)" @click="toggleVisibility">
         <component :is="isPublic ? Lock : Globe" :size="16" aria-hidden="true" />{{ isPublic ? 'Make private' : 'Publish to public' }}
       </button>
     </div>
     <div class="page-fab" role="toolbar" aria-label="Page actions">
       <template v-if="!editing">
         <button data-edit class="primary" :disabled="!!error" @click="edit"><Pencil :size="16" aria-hidden="true" />Edit</button>
-        <button @click="emit('move')"><FolderInput :size="16" aria-hidden="true" />Move</button>
-        <button class="danger" @click="emit('delete')"><Trash2 :size="16" aria-hidden="true" />Delete</button>
+        <button v-if="page.id !== 0" @click="emit('move')"><FolderInput :size="16" aria-hidden="true" />Move</button>
+        <button v-if="page.id !== 0" class="danger" @click="emit('delete')"><Trash2 :size="16" aria-hidden="true" />Delete</button>
       </template>
       <button v-else data-save class="primary" :disabled="busy || !title.trim()" @click="save"><Save :size="16" aria-hidden="true" />Save</button>
     </div>
@@ -270,7 +283,8 @@ async function save() {
       </li>
     </ul>
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
-    <GraphLibrary v-if="picking" picking @pick="insertGraph" @close="picking = false" />
+    <GraphEditor v-if="editingGraph" :initial="editingGraph" @saved="graphSaved" @close="editingGraph = undefined" />
+    <GraphLibrary v-if="picking" picking :diagrams="diagrams" @convert="picking = false; source = diagrams[$event]" @pick="insertGraph" @close="picking = false" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <div v-if="editing && !busy && diagrams.length" class="tools">
       <button v-for="(item, index) in diagrams" :key="item.pos" data-convert @click="source = item">
@@ -286,7 +300,7 @@ async function save() {
         <button class="primary" @click="insertConverted">Insert graph</button>
       </div>
     </Modal>
-    <EditorContent :editor="editor" />
+    <TableGaps :editor="editor" :enabled="editing && !busy"><EditorContent :editor="editor" /></TableGaps>
   </article>
 </template>
 

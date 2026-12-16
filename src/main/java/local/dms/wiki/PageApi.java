@@ -106,7 +106,7 @@ class PageApi {
 
     @GetMapping("/{id}")
     Page get(@PathVariable long id) {
-        return db.query("SELECT id, title, content, author, modified, visibility FROM wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
+        return db.query("SELECT id, title, content, COALESCE(author, ''), modified, visibility FROM wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
                 (r, n) -> new Page(r.getLong(1), r.getString(2), r.getString(3), r.getString(4),
                         r.getTimestamp(5).toInstant().toString(), r.getString(6)), id).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -118,12 +118,15 @@ class PageApi {
     @PutMapping("/{id}")
     Page save(@PathVariable long id, @RequestPart("page") Save input,
               @RequestParam Map<String, MultipartFile> files, Principal user) {
+        if (id == 0 && !"PUBLIC".equals(input.visibility())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
         DocumentValidator.validate(input.content());
         if (input.modified() == null || !("PUBLIC".equals(input.visibility()) || "PRIVATE".equals(input.visibility()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         String title = title(input.title());
-        String slug = rename(id, title);
+        String slug = id == 0 ? "home" : rename(id, title);
         Map<String, UUID> refs = new HashMap<>();
         resolveImages(input.content(), files, refs);
         if (db.update("""

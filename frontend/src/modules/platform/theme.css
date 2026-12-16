@@ -25,8 +25,8 @@
   border: 0; border-radius: .5rem; background: transparent; color: inherit;
   padding: .55rem; display: flex; align-items: center; gap: .5rem; text-decoration: none;
 }
-.workspace button:hover, .workspace .home { background: var(--tint); color: var(--accent); }
-.workspace main { max-width: 58rem; margin: auto; padding: clamp(1rem, 5vw, 4rem); overflow-wrap: anywhere; }
+.workspace button:hover, .workspace .home:hover, .workspace .home[aria-current] { background: var(--tint); color: var(--accent); }
+.workspace main { width: 90%; margin-inline: auto; padding-block: clamp(1rem, 5vw, 4rem); overflow-wrap: anywhere; }
 .workspace h1 { letter-spacing: -.035em; line-height: 1.2; }
 .workspace main > p { color: var(--muted); }
 @media (max-width: 44rem) {
@@ -35,3 +35,16 @@
   .workspace .pane { flex: none; }
 }
 .workspace :focus-visible { outline-offset: 3px; }
+
+.workspace .search-pages { color: var(--muted); margin-bottom: .25rem; }
+.search-pages kbd { margin-left: auto; border: 1px solid var(--line); border-radius: .3rem; padding: .1rem .3rem; font-size: .7rem; }
+#sidebar > nav[aria-label="Main navigation"] { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.resize-side { display: none; }
+@media (min-width: 44.01rem) {
+  .workspace #sidebar { position: sticky; top: 0; height: 100dvh; width: min(var(--side-width), 50vw); }
+  .resize-side { display: block; position: absolute; z-index: 1; right: -4px; width: 8px; inset-block: 0; cursor: col-resize; touch-action: none; }
+  .resize-side:is(:hover,:focus-visible,:active) { background: linear-gradient(90deg, transparent 35%, var(--accent) 35% 65%, transparent 65%); }
+}
+@media (max-width: 44rem) {
+  #sidebar > nav[aria-label="Main navigation"] { max-height: 50dvh; }
+}

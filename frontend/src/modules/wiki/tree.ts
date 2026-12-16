@@ -6,6 +6,7 @@ export function pageHref(item: Item) {
 
 /** The page a hash names: #/space/page, or the legacy #page-<id>. */
 export async function pageFromHash(hash: string, items: Item[], resolve: (query: string) => Promise<number>) {
+  if (!hash || hash === '#') return 0 // The shared Home page lives outside the space tree.
   const legacy = hash.match(/^#page-(\d+)$/)?.[1]
   if (legacy) return Number(legacy)
   const [, space, slug] = hash.match(/^#\/([^/]+)\/([^/]+)$/) ?? []

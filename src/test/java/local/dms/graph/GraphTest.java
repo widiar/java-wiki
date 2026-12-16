@@ -12,6 +12,37 @@ class GraphTest {
              "edges":[],"groups":[]}
             """;
     @Test
+    void supportsOptionalTextSublabelsOnNodesAndConnections() {
+        var graph = JSON.readTree(GRAPH);
+        var node = (tools.jackson.databind.node.ObjectNode) graph.get("nodes").get(0);
+        node.put("sublabel", "Source");
+        var edges = (tools.jackson.databind.node.ArrayNode) graph.get("edges");
+        var edge = edges.addObject();
+        edge.put("id", "loop").put("from", "a").put("to", "a").put("color", "blue")
+            .put("fromPort", "right").put("toPort", "top").put("label", "").put("sublabel", "Retry");
+        GraphValidator.validate(graph);
+        edge.put("sublabel", "x".repeat(241));
+        assertThrows(ResponseStatusException.class, () -> GraphValidator.validate(graph));
+        edge.put("sublabel", "");
+        node.put("sublabel", true);
+        assertThrows(ResponseStatusException.class, () -> GraphValidator.validate(graph));
+    }
+
+    @Test
+    void acceptsOnlyBooleanOverridesOnConditionalNodes() {
+        var graph = JSON.readTree(GRAPH);
+        var process = (tools.jackson.databind.node.ObjectNode) graph.get("nodes").get(0);
+        process.put("condition", false);
+        assertThrows(ResponseStatusException.class, () -> GraphValidator.validate(graph));
+        process.put("type", "conditional");
+        GraphValidator.validate(graph);
+        process.put("condition", true);
+        GraphValidator.validate(graph);
+        process.put("condition", "false");
+        assertThrows(ResponseStatusException.class, () -> GraphValidator.validate(graph));
+    }
+
+    @Test
     void rejectsInvalidNamesAndUnexpectedInstructions() {
         var valid = JSON.readTree(GRAPH);
         assertEquals("Flow", GraphApi.validate(new GraphApi.Input(" Flow ", valid, null, false)));

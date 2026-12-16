@@ -14,6 +14,7 @@ final class PageTree {
     }
 
     static long lockPageSpace(JdbcTemplate db, long id) {
+        if (id == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         long space = db.queryForList("SELECT space_id FROM wiki.dms_page WHERE id = ?", Long.class, id)
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         lockSpace(db, space);

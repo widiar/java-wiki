@@ -11,7 +11,7 @@ import { api, message } from './api'
 defineEmits<{ login: [] }>()
 type Page = { id: number; title: string; content: string }
 const pages = ref<(Item & { spaceName: string })[]>([])
-const spaces = computed(() => new Map(pages.value.map(p => [p.space, p.spaceName])))
+const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, p.spaceName])), ([id, name]) => ({ id, name })))
 const current = ref<Page>()
 const editor = shallowRef<Editor>()
 const error = ref('')
@@ -31,7 +31,7 @@ async function load() {
     if (token !== request) return
     pages.value = tree
     const id = await pageFromHash(location.hash, tree, query => api<number>('public/resolve?' + query))
-    if (token !== request || !id) return
+    if (token !== request || id === undefined) return
     const page = await api<Page>('public/pages/' + id)
     if (token !== request) return
     editor.value = new Editor({
@@ -60,12 +60,12 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <Shell @login="$emit('login')">
+  <Shell :pages="pages" :spaces="spaces" :active="current?.id" @login="$emit('login')">
     <template #sidebar>
-      <section v-for="[space, name] in spaces" :key="space" class="spaces">
-        <h2>{{ name }}</h2>
-        <Tree :pages="pages.filter(p => p.space === space)" :parent="null" :active="current?.id" />
-      </section>
+      <div class="spaces">
+        <h2>Spaces</h2>
+        <Tree :pages="pages" :spaces="spaces" :active="current?.id" />
+      </div>
     </template>
     <template #breadcrumb>
       <a href="#">Home</a>

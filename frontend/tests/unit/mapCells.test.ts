@@ -38,3 +38,27 @@ it('flags ambiguous or unsupported elements and keeps text without fetching reso
   for (const id of ['b','d','e']) expect(result.warnings.some(w => w.includes('[' + id + ']'))).toBe(true)
   expect(convert('<mxCell id="x" vertex="1" style="ellipse"/>').warnings[0]).toContain('[x]')
 })
+
+import { schedule } from '../../src/modules/cinematic-flow/simulation'
+
+it('keeps draw.io edge labels on their connectors and routes the decision on click and Play', () => {
+  const { graph, warnings } = convert(`
+    <mxCell id="a" vertex="1" value="Proc 1"><mxGeometry x="10" y="20" width="120" height="60"/></mxCell>
+    <mxCell id="b" vertex="1" value="cond" style="rhombus;"><mxGeometry x="195" y="10" width="80" height="80"/></mxCell>
+    <mxCell id="c" vertex="1" value="Proc 2"><mxGeometry x="340" y="20" width="120" height="60"/></mxCell>
+    <mxCell id="d" vertex="1" value="Proc 3"><mxGeometry x="175" y="130" width="120" height="60"/></mxCell>
+    <mxCell id="in" edge="1" source="a" target="b"/>
+    <mxCell id="yes" edge="1" source="b" target="c" value="(y)"/>
+    <mxCell id="note" vertex="1" parent="no" style="edgeLabel;html=1;" value="&lt;b&gt;(n)&lt;/b&gt;"><mxGeometry relative="1"/></mxCell>
+    <mxCell id="no" edge="1" source="b" target="d"/>`)
+  expect(graph.nodes.map(n => n.label)).toEqual(['Proc 1','cond','Proc 2','Proc 3'])
+  expect(warnings).toEqual([])
+  expect(graph.edges[1]).toMatchObject({ label: '(y)', branch: 'success', fromPort: 'right', toPort: 'left' })
+  expect(graph.edges[2]).toMatchObject({ label: '(n)', branch: 'failure', fromPort: 'bottom', toPort: 'top' })
+  for (const value of [false, true]) {
+    graph.nodes[1].condition = value
+    const target = value ? 'c' : 'd'
+    expect(schedule(graph, 'success', 'b').map(s => s.edge.to)).toEqual([target])
+    expect(schedule(graph, 'failure').map(s => s.edge.to)).toEqual(['b', target])
+  }
+})

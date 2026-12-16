@@ -4,6 +4,7 @@ import { login } from './login'
 test('previewing a file never replaces an existing graph', async ({ page }) => {
   await login(page)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.locator('.utilities summary').click()
   await button('Cinematic Flow').click()
   await button('Import draw.io').click()
   const xml = '<mxfile><diagram name="Example"><mxGraphModel><root><mxCell id="1" vertex="1" value="Service"/></root></mxGraphModel></diagram></mxfile>'

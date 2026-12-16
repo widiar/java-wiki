@@ -1,21 +1,22 @@
+import { uuid } from '../../shared/uuid'
 export const nodeTypes = ['process','conditional','input','output','database','thread'] as const
 export const colors = ['blue','green','amber','red','purple','cyan'] as const
 export const ports = ['left','right','top','bottom'] as const
 export type Color = typeof colors[number]
 export type NodeType = typeof nodeTypes[number]
 export type Port = typeof ports[number]
-export type GraphNode = { id: string; type: NodeType; label: string; x: number; y: number; width: number; height: number; color: Color }
-export type Edge = { id: string; from: string; to: string; label: string; color: Color; fromPort: Port; toPort: Port; order?: number; delay?: number; branch?: 'always' | 'success' | 'failure' }
+export type GraphNode = { id: string; type: NodeType; condition?: boolean; label: string; sublabel?: string; x: number; y: number; width: number; height: number; color: Color }
+export type Edge = { id: string; from: string; to: string; label: string; sublabel?: string; color: Color; fromPort: Port; toPort: Port; order?: number; delay?: number; branch?: 'always' | 'both' | 'success' | 'failure' }
 export type Group = { id: string; name: string; color: Color; nodeIds: string[] }
 export type Graph = { nodes: GraphNode[]; edges: Edge[]; groups: Group[] }
 export type SavedGraph = { id: number; name: string; definition: Graph; modified: string }
 export function newGraph(): Graph {
-  return { nodes: [{ id: crypto.randomUUID(), type: 'process', label: 'Process', x: 0, y: 0, width: 180, height: 86, color: 'blue' }],
+  return { nodes: [{ id: uuid(), type: 'process', label: 'Process', x: 0, y: 0, width: 180, height: 86, color: 'blue' }],
     edges: [], groups: [] }
 }
 
 export function addNode(graph: Graph, type: NodeType, point = { x: graph.nodes.length * 230, y: 0 }) {
-  const node: GraphNode = { id: crypto.randomUUID(), type, label: type[0].toUpperCase() + type.slice(1),
+  const node: GraphNode = { id: uuid(), type, label: type[0].toUpperCase() + type.slice(1),
     color: type === 'conditional' ? 'amber' : 'blue', ...point, width: 168, height: type === 'conditional' ? 140 : 86 }
   graph.nodes.push(node)
   return node.id
@@ -31,7 +32,7 @@ export function removeNode(graph: Graph, id: string) {
 export function connect(graph: Graph, from: string, to: string, fromPort: Port = 'right', toPort: Port = 'left') {
   if (![from, to].every(id => graph.nodes.some(n => n.id === id))) return
   if (!ports.includes(fromPort) || !ports.includes(toPort)) return
-  const id = crypto.randomUUID()
+  const id = uuid()
   graph.edges.push({ id, from, to, label: '', color: 'blue', fromPort, toPort, order: graph.edges.length + 1, delay: 0, branch: 'always' })
   return id
 }

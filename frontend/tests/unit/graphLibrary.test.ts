@@ -20,3 +20,16 @@ it('loads a graph by ID and retains local edits on conflict', async () => {
   expect(saved.name).toBe('Original')
   view.unmount()
 })
+
+it('creates from the page picker and inserts the saved graph ID', async () => {
+  vi.mocked(api).mockResolvedValueOnce([]).mockResolvedValueOnce({ id: 25 })
+  const view = mount(GraphLibrary, { props: { picking: true }, global: { stubs: { GraphCanvas: true } } })
+  await flushPromises()
+  expect(view.text()).toContain('Import draw.io')
+  await view.get('.primary').trigger('click')
+  await view.get('[aria-label="Graph name"]').setValue('Inline')
+  await view.get('.flow-bar .primary').trigger('click')
+  await flushPromises()
+  expect(view.emitted('pick')).toEqual([[25]])
+  view.unmount()
+})

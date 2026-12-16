@@ -17,3 +17,5 @@ spring:
     schemas: wiki
     default-schema: wiki
     clean-disabled: true
+
+server.address: 0.0.0.0
