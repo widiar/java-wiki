@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { mountFlow } from './engine'
-import type { Graph, GraphNode } from './graphModel'
+import type { Graph, GraphNode, Port } from './graphModel'
 
 const props = defineProps<{ graph: Graph; editable?: boolean }>()
-const emit = defineEmits<{ select: [id: string]; move: [node: GraphNode]; connect: [edge: { from: string; to: string }] }>()
+const emit = defineEmits<{ select: [id: string]; move: [node: GraphNode]; connect: [edge: { from: string; to: string; fromPort?: Port; toPort?: Port }] }>()
 const host = ref<HTMLElement>()
 let engine: ReturnType<typeof mountFlow> | undefined
 let observer: MutationObserver | undefined

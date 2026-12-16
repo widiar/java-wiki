@@ -1937,6 +1937,9 @@ export default class CinematicFlow {
       // 6. Draw Component Nodes
       this._drawNodes();
 
+      // 7. DMS: connection handles for the editor
+      if (this.options.interactive && this.options.onConnect) this._drawPortHandles();
+
       this._animFrameId = requestAnimationFrame(this._renderLoop.bind(this));
    }
 
@@ -3031,11 +3034,19 @@ export default class CinematicFlow {
          this._mouseDownPos = { x: e.clientX, y: e.clientY };
          const clickedNode = this._findNodeAt(worldPos.x, worldPos.y);
          this._mouseDownNode = clickedNode;
+         // DMS: dragging from a port handle connects like draw.io.
+         const handle = this.options.onConnect ? this._findPortAt(mouseX, mouseY) : null;
 
-         if (e.shiftKey && clickedNode) {
+         if (handle) {
+            this.isConnecting = true;
+            this.connectSource = handle.node;
+            this.connectPort = handle.port;
+            this._mouseDownNode = null;
+         } else if (e.shiftKey && clickedNode) {
             // Shift + Click starts connection mode
             this.isConnecting = true;
             this.connectSource = clickedNode;
+            this.connectPort = null;
          } else if (clickedNode) {
             this.draggedNode = clickedNode;
             this.dragOffset = {
@@ -3064,11 +3075,15 @@ export default class CinematicFlow {
                e.clientX - rect.left,
                e.clientY - rect.top,
             );
-            const targetNode = this._findNodeAt(worldPos.x, worldPos.y);
+            const targetNode = this._findNodeNear(worldPos.x, worldPos.y, 12 / this.camera.scale);
             if (targetNode && targetNode.id !== this.connectSource.id) {
+               const toPort = this._nearestPort(targetNode, worldPos.x, worldPos.y);
                this.options.onConnect?.({
                   from: this.connectSource.id,
                   to: targetNode.id,
+                  fromPort: this.connectPort || this._nearestPort(this.connectSource,
+                     targetNode.x + targetNode.width / 2, targetNode.y + targetNode.height / 2),
+                  toPort,
                   color: this.connectColor,
                });
                this._playTone(660, "sine", 0.1, 0.05);
@@ -3120,6 +3135,8 @@ export default class CinematicFlow {
          this.isDragging = false;
          this.isConnecting = false;
          this.connectSource = null;
+         this.connectPort = null;
+         this.connectTarget = null;
          this.draggedNode = null;
          this._mouseDownNode = null;
       }, { signal: this.events.signal });
@@ -3128,8 +3145,14 @@ export default class CinematicFlow {
          const rect = c.getBoundingClientRect();
          const mouseX = e.clientX - rect.left;
          const mouseY = e.clientY - rect.top;
+         this._pointer = { x: mouseX, y: mouseY };
 
-         if (this.draggedNode) {
+         if (this.isConnecting) {
+            const worldPos = this._screenToWorld(mouseX, mouseY);
+            const target = this._findNodeNear(worldPos.x, worldPos.y, 12 / this.camera.scale);
+            this.connectTarget = target && target !== this.connectSource ? target : null;
+            c.style.cursor = "crosshair";
+         } else if (this.draggedNode) {
             const worldPos = this._screenToWorld(mouseX, mouseY);
             this.draggedNode.x = worldPos.x - this.dragOffset.x;
             this.draggedNode.y = worldPos.y - this.dragOffset.y;
@@ -3145,10 +3168,18 @@ export default class CinematicFlow {
             // Hover cursor pointer over nodes
             const worldPos = this._screenToWorld(mouseX, mouseY);
             const hoveredNode = this._findNodeAt(worldPos.x, worldPos.y);
-            c.style.cursor = hoveredNode ? "pointer" : "default";
+            if (this.options.onConnect) {
+               this.hoverNode = this._findNodeNear(worldPos.x, worldPos.y, 14 / this.camera.scale);
+            }
+            c.style.cursor = this.options.onConnect && this._findPortAt(mouseX, mouseY)
+               ? "crosshair" : hoveredNode ? "pointer" : "default";
          }
 
          this.lastMousePos = { x: e.clientX, y: e.clientY };
+      });
+
+      c.addEventListener("mouseleave", () => {
+         if (!this.isConnecting) this.hoverNode = null;
       });
 
       c.addEventListener(
@@ -3180,12 +3211,77 @@ export default class CinematicFlow {
       return null;
    }
 
+   _findNodeNear(wx, wy, margin) {
+      for (let i = this.nodes.length - 1; i >= 0; i--) {
+         const n = this.nodes[i];
+         if (wx >= n.x - margin && wx <= n.x + n.width + margin &&
+             wy >= n.y - margin && wy <= n.y + n.height + margin) return n;
+      }
+      return null;
+   }
+
+   _nearestPort(node, wx, wy) {
+      let best = "right";
+      let bestDist = Infinity;
+      for (const port of ["left", "right", "top", "bottom"]) {
+         const p = this._getPortWorldCoord(node, port);
+         const d = Math.hypot(p.x - wx, p.y - wy);
+         if (d < bestDist) { bestDist = d; best = port; }
+      }
+      return best;
+   }
+
+   /** The port handle under a canvas-space point, on the hovered node first. */
+   _findPortAt(sx, sy) {
+      const nodes = this.hoverNode ? [this.hoverNode] : [];
+      for (const node of nodes) {
+         for (const port of ["left", "right", "top", "bottom"]) {
+            const w = this._getPortWorldCoord(node, port);
+            const p = this._worldToScreen(w.x, w.y);
+            if (Math.hypot(p.x - sx, p.y - sy) <= 9) return { node, port };
+         }
+      }
+      return null;
+   }
+
+   _drawPortHandles() {
+      const ctx = this.ctx;
+      const accent = (this.COLORS.blue && this.COLORS.blue.glow) || "#3b82f6";
+      const target = this.connectTarget;
+      const nodes = new Set([this.hoverNode, this.connectSource, target].filter(Boolean));
+      const pointerWorld = this._pointer ? this._screenToWorld(this._pointer.x, this._pointer.y) : null;
+      const snap = target && pointerWorld ? this._nearestPort(target, pointerWorld.x, pointerWorld.y) : null;
+      for (const node of nodes) {
+         if (node === target) {
+            const a = this._worldToScreen(node.x, node.y);
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 3]);
+            ctx.strokeRect(a.x - 4, a.y - 4, node.width * this.camera.scale + 8, node.height * this.camera.scale + 8);
+            ctx.setLineDash([]);
+         }
+         for (const port of ["left", "right", "top", "bottom"]) {
+            const w = this._getPortWorldCoord(node, port);
+            const p = this._worldToScreen(w.x, w.y);
+            const active = (node === target && port === snap) ||
+               (node === this.connectSource && port === this.connectPort);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, active ? 7 : 5, 0, Math.PI * 2);
+            ctx.fillStyle = active ? accent : "#ffffff";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = accent;
+            ctx.stroke();
+         }
+      }
+   }
+
    _drawConnectingPreview() {
-      const pts = this._worldToScreen(
-         this.connectSource.x + this.connectSource.width,
-         this.connectSource.y + this.connectSource.height / 2,
-      );
-      const mousePos = { x: this.lastMousePos.x, y: this.lastMousePos.y };
+      const start = this.connectPort
+         ? this._getPortWorldCoord(this.connectSource, this.connectPort)
+         : { x: this.connectSource.x + this.connectSource.width, y: this.connectSource.y + this.connectSource.height / 2 };
+      const pts = this._worldToScreen(start.x, start.y);
+      const mousePos = this._pointer || pts;
       const ctx = this.ctx;
       const colorData = this.COLORS[this.connectColor] || this.COLORS.blue;
 

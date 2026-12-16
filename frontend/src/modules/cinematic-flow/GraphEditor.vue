@@ -96,11 +96,11 @@ async function save(confirmPublic = false) {
         <label>Preview path<Select v-model="branch" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" /></label>
         <ol><li v-for="step in steps" :key="step.edge.id">{{ step.start }} ms · {{ step.edge.label || graph.nodes.find(n => n.id === step.edge.to)?.label }}</li></ol>
         <h3>Components</h3>
-        <p>Shift-drag between nodes to connect.</p>
+        <p>Hover a node and drag one of its blue handles onto another node to connect.</p>
         <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"
           @dragstart="$event.dataTransfer?.setData('application/x-flow-node', type)">{{ type }}</button>
       </section>
-      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" @connect="connect(graph, $event.from, $event.to)" @select="selected = $event" @move="move" />
+      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" @connect="connect(graph, $event.from, $event.to, $event.fromPort, $event.toPort)" @select="selected = $event" @move="move" />
       <Properties v-model="graph" v-model:selected="selected" />
     </div>
   </Modal>
