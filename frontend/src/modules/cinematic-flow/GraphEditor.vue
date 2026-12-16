@@ -6,13 +6,14 @@ import { api, message, RequestError } from '../wiki/api'
 import GraphPlayer from './GraphPlayer.vue'
 import { graphHistory } from './graphHistory'
 import { schedule, type Branch } from './simulation'
+import type { Conversion } from './converter/mapCells'
 import Properties from './Properties.vue'
 import { connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
 const emit = defineEmits<{ close: []; saved: [graph: SavedGraph] }>()
-const props = defineProps<{ initial?: SavedGraph }>()
+const props = defineProps<{ initial?: SavedGraph; conversion?: Conversion }>()
 const name = ref(props.initial?.name ?? '')
-const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : newGraph())
+const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : props.conversion?.graph ?? newGraph())
 const { undo, redo, previous: undoStack, next: redoStack } = graphHistory(graph)
 const selected = ref<string | undefined>(graph.value.nodes[0]?.id)
 const canvas = ref<InstanceType<typeof GraphPlayer>>()
@@ -87,6 +88,7 @@ async function save(confirmPublic = false) {
       <button class="primary" @click="save()" :disabled="busy || !name.trim()">Save graph</button>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="conversion">{{ graph.nodes.length }} nodes · {{ graph.edges.length }} connections</p>
     <div class="flow-layout">
       <section class="palette">
         <label>Preview path<select v-model="branch">

@@ -2,6 +2,8 @@
 import { onMounted, ref } from 'vue'
 import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
+import ImportDialog from './converter/ImportDialog.vue'
+import type { Conversion } from './converter/mapCells'
 import GraphEditor from './GraphEditor.vue'
 import type { SavedGraph } from './graphModel'
 
@@ -9,6 +11,14 @@ const props = defineProps<{ picking?: boolean }>()
 const emit = defineEmits<{ close: []; saved: [graph: SavedGraph]; pick: [id: number] }>()
 const items = ref<Pick<SavedGraph, 'id' | 'name'>[]>([])
 const selected = ref<SavedGraph>()
+const importing = ref(false)
+const conversion = ref<Conversion>()
+function preview(value: Conversion) {
+  selected.value = undefined
+  conversion.value = value
+  importing.value = false
+  editing.value = true
+}
 const editing = ref(false)
 const loading = ref(true)
 const error = ref('')
@@ -19,6 +29,7 @@ onMounted(async () => {
 })
 async function open(id?: number) {
   if (loading.value) return
+  conversion.value = undefined
   if (props.picking && id) return emit('pick', id)
   error.value = ''
   loading.value = true
@@ -30,7 +41,8 @@ async function open(id?: number) {
 }
 </script>
 <template>
-  <GraphEditor v-if="editing" :initial="selected" @saved="emit('saved', $event)" @close="editing = false" />
+  <ImportDialog v-if="importing" @close="importing = false" @ready="preview" />
+  <GraphEditor v-else-if="editing" :conversion="conversion" :initial="selected" @saved="emit('saved', $event)" @close="editing = false" />
   <Modal v-else :title="picking ? 'Insert graph' : 'Cinematic Flow'" @cancel="emit('close')">
     <p v-if="loading" role="status">Loading graphs…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
@@ -38,6 +50,7 @@ async function open(id?: number) {
     <button v-for="item in items" :key="item.id" :data-graph="item.id" @click="open(item.id)">{{ item.name }}</button>
     <div class="dms-actions">
       <button @click="emit('close')">Close</button>
+      <button v-if="!picking" @click="importing = true">Import draw.io</button>
       <button v-if="!picking" class="primary" :disabled="loading" @click="open()">New graph</button>
     </div>
   </Modal>

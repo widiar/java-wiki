@@ -614,12 +614,12 @@ Lingkup drawio-converter.
 
 ### T73
 
-- [ ] **Impor file XML sederhana ke draf graph**
+- [x] **Impor file XML sederhana ke draf graph**
 
 Prasyarat [T72](#t72). Ukuran M. Berkas `C/ImportDialog.vue`, `C/readDiagram.ts`, `C/mapCells.ts`, `G/GraphEditor.vue`, `V/importDiagram.test.ts`.
 
-- [ ] **Kriteria penerimaan** — File .drawio atau .xml berisi mxGraphModel atau mxfile biasa menghasilkan preview process dan koneksi. Batasi ukuran, kedalaman dan jumlah elemen sebelum memproses data besar. Tolak XML rusak, kosong, DTD dan entitas eksternal.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run importDiagram.test.ts`
+- [x] **Kriteria penerimaan** — File .drawio atau .xml berisi mxGraphModel atau mxfile biasa menghasilkan preview process dan koneksi. Batasi ukuran, kedalaman dan jumlah elemen sebelum memproses data besar. Tolak XML rusak, kosong, DTD dan entitas eksternal.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run importDiagram.test.ts`
 - [ ] **Skenario** — Uji satu diagram valid, satu file rusak, batas tepat dan satu di atas, URL resource serta pembatalan. Pastikan tidak ada request keluar atau Save graph.
 
 ### T74
