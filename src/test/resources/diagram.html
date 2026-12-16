@@ -1,29 +1,29 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Uji diagram lokal DMS</title>
+<title>DMS local diagram test</title>
 <style>
   body { margin: 1rem; font: 1rem system-ui; color: #183651; }
   iframe { width: 100%; height: 65vh; border: 1px solid #abc; }
   img { max-width: 100%; max-height: 18rem; }
   button, a { margin-right: 1rem; font: inherit; }
 </style>
-<h1>Uji diagram lokal</h1>
-<p>Buat bentuk dan pilih Simpan di editor. Tunggu pratinjau, lalu buka ulang dari XML.</p>
-<iframe title="Editor draw.io lokal"></iframe>
-<p role="status">Menunggu editor…</p>
-<button disabled>Buka ulang XML</button>
-<a hidden download="diagram.xml">Unduh XML</a>
-<a hidden download="diagram.png">Unduh PNG</a>
-<p><img hidden alt="Pratinjau hasil ekspor"></p>
+<h1>Local diagram test</h1>
+<p>Create a shape and choose Save. Wait for the preview, then reopen the XML.</p>
+<iframe title="Local draw.io editor"></iframe>
+<p role="status">Waiting for editor…</p>
+<button disabled>Reopen XML</button>
+<a hidden download="diagram.xml">Download XML</a>
+<a hidden download="diagram.png">Download PNG</a>
+<p><img hidden alt="Export preview"></p>
 <script type="module">
   const frame = document.querySelector('iframe')
   const status = document.querySelector('[role=status]')
   const preview = document.querySelector('img')
   const reopen = document.querySelector('button')
   const [xmlLink, pngLink] = document.querySelectorAll('a')
-  const editor = '/drawio/index.html?embed=1&proto=json&lang=id&offline=1&stealth=1&noExitBtn=1&saveAndExit=0'
+  const editor = '/drawio/index.html?embed=1&proto=json&lang=en&offline=1&stealth=1&noExitBtn=1&saveAndExit=0'
   let xml = ''
   let pending = ''
   function send(message) {
@@ -35,10 +35,10 @@
     try { message = JSON.parse(event.data) } catch { return }
     if (message?.event === 'init') {
       send({ action: 'load', xml })
-      status.textContent = xml ? 'XML dikirim kembali. Periksa hasilnya di editor.' : 'Editor siap.'
+      status.textContent = xml ? 'XML reloaded. Check the editor.' : 'Editor ready.'
     } else if (message?.event === 'save' && typeof message.xml === 'string' && message.xml && !pending) {
       pending = message.xml
-      status.textContent = 'Mengekspor PNG…'
+      status.textContent = 'Exporting PNG…'
       reopen.disabled = true
       send({ action: 'export', format: 'png', xml: pending })
     } else if (message?.event === 'export' && pending) {
@@ -52,9 +52,9 @@
         xmlLink.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }))
         pngLink.href = preview.src = image.src
         preview.hidden = xmlLink.hidden = pngLink.hidden = false
-        status.textContent = 'PNG berhasil dibaca. Periksa pratinjau dan buka ulang XML.'
+        status.textContent = 'PNG ready. Check the preview and reopen XML.'
       } catch {
-        status.textContent = 'Ekspor PNG gagal.'
+        status.textContent = 'PNG export failed.'
       } finally {
         pending = ''
         reopen.disabled = !xml
@@ -62,7 +62,7 @@
     }
   })
   reopen.onclick = () => {
-    status.textContent = 'Memuat ulang editor…'
+    status.textContent = 'Reloading editor…'
     frame.src = editor
   }
   frame.src = editor

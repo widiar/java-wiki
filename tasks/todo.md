@@ -698,12 +698,12 @@ Lingkup semua delta.
 
 ### T79
 
-- [ ] **Periksa regresi editor lokal dalam bahasa Inggris**
+- [x] **Periksa regresi editor lokal dalam bahasa Inggris**
 
 Prasyarat [T78](#t78). Ukuran M. Berkas `T/DiagramBundleTest.java`, `src/test/resources/diagram.html`, `F/tests/offline/dialog.ts`, `F/tests/offline/diagram.mjs`, `docs/drawio.md`.
 
 - [ ] **Kriteria penerimaan** — Fixture dan pemeriksaan bundle menguji bahasa Inggris serta aset yang benar-benar digunakan. Pertahankan pemeriksaan origin, pesan, ekspor PNG dan edit XML tanpa internet.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=DiagramBundleTest test`
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=DiagramBundleTest test`
 - [ ] **Skenario** — Periksa fixture dan inventaris aset. Pemilik menjalankan alur draw.io dengan jaringan eksternal diblokir dan membuka XML sebelum serta sesudah konversi.
 
 ### T80

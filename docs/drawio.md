@@ -28,9 +28,9 @@ Jalankan hanya JAR evaluasi dengan data sintetis. Gunakan browser profil baru, n
 java -jar target/diagram-evaluation/dms.jar --spring.profiles.active=local --server.address=127.0.0.1
 ```
 
-1. Masuk dulu lewat halaman utama dengan akun lokal uji. Buka [halaman uji](http://127.0.0.1:8080/diagram.html). Pastikan editor dimuat, bahasa Indonesia dan font tampil. Catat permintaan gagal atau ke origin lain, termasuk yang diblokir.
+1. Masuk dulu lewat halaman utama dengan akun lokal uji. Buka [halaman uji](http://127.0.0.1:8080/diagram.html). Pastikan editor dimuat, bahasa Inggris dan font tampil. Catat permintaan gagal atau ke origin lain, termasuk yang diblokir.
 2. Tambah dua bentuk berlabel dan hubungkan. Pilih Simpan. Pastikan pratinjau menampilkan bentuk, garis, dan teks yang sama. Unduh XML dan PNG sebagai bukti lokal.
-3. Pilih **Buka ulang XML**. Pastikan bentuk dan garis bisa diedit. Ubah satu label lalu simpan lagi. Periksa PNG terbaru. Data uji hanya ada di memori tab.
+3. Pilih **Reopen XML**. Pastikan bentuk dan garis bisa diedit. Ubah satu label lalu simpan lagi. Periksa PNG terbaru. Data uji hanya ada di memori tab.
 4. Catat versi browser, status tiap langkah serta URL aset bermasalah tanpa data sensitif. Kelulusan mensyaratkan tidak ada permintaan ke luar origin aplikasi. Hentikan JAR dengan Ctrl+C.
 
 ## Bukti verifikasi
@@ -49,3 +49,7 @@ Uji terisolasi membaca hasil ekstraksi JAR evaluasi dari disk melalui intersepsi
 ## Uji dialog Vue tanpa server
 
 Dari root setelah build, jalankan `node frontend/tests/offline/diagram.mjs` dengan Chromium Playwright yang sudah terpasang. Uji merender komponen dialog saja, melayani aset JAR dari disk dan mencegat jaringan. Verifikasi T27 menghasilkan PNG 2.434 byte dari dua bentuk, XML yang bisa dibuka kembali dan nol permintaan eksternal. Tombol Batal diuji setelah membuka kembali diagram.
+
+## V2
+
+Uji T03 dan T26 di atas adalah hasil historis V1. Untuk V2, editor meminta bahasa Inggris dan menggunakan resource dasar `dia.txt`. Setelah build JAR, pemilik lingkungan dapat menjalankan `node frontend/tests/offline/diagram.mjs` tanpa server dan memeriksa menu File, ekspor PNG dan Reopen. Hasil runtime V2 masih menunggu pengujian.

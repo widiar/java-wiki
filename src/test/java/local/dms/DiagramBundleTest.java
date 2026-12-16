@@ -16,12 +16,22 @@ class DiagramBundleTest {
                 .getLocation().toURI()).resolveSibling("classes/static");
         for (String file : List.of("drawio/LICENSE", "drawio/index.html", "drawio/js/main.js",
                 "drawio/js/bootstrap.js", "drawio/js/app.min.js", "drawio/styles/grapheditor.css",
-                "drawio/resources/dia_id.txt", "drawio/styles/fonts/ArchitectsDaughter-Regular.ttf",
+                "drawio/resources/dia.txt", "drawio/styles/fonts/ArchitectsDaughter-Regular.ttf",
                 "drawio/img/LICENSE", "drawio/shapes/LICENSE", "drawio/stencils/LICENSE",
                 "drawio/templates/LICENSE")) {
             assertTrue(Files.isRegularFile(assets.resolve(file)), file);
+            if (file.endsWith("dia.txt")) assertTrue(Files.readString(assets.resolve(file)).contains("file=File"));
         }
         assertFalse(Files.exists(assets.resolve("drawio/WEB-INF")));
         assertFalse(Files.exists(assets.resolve("drawio/META-INF")));
+    }
+
+    @Test
+    void englishDiagnosticUsesTheSameOfflineMode() throws Exception {
+        var fixture = Files.readString(Path.of("src/test/resources/diagram.html"));
+        assertTrue(fixture.contains("lang=en&offline=1"));
+        assertTrue(fixture.contains("lang=\"en\""));
+        assertTrue(fixture.contains("event.source !== frame.contentWindow"));
+        assertTrue(fixture.contains("event.origin !== location.origin"));
     }
 }

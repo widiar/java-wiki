@@ -14,7 +14,7 @@ createApp({
       },
     }) : [
       h('output', JSON.stringify(result.value)),
-      h('button', { onClick: () => { open.value = true } }, 'Buka ulang'),
+      h('button', { onClick: () => { open.value = true } }, 'Reopen'),
     ]
   },
 }).mount('#root')
