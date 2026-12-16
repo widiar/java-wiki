@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
 import { Table2, ImagePlus, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
@@ -31,10 +32,10 @@ const marks = [
   ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
   ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
 ] as const
-function heading(event: Event) {
-  const level = Number((event.target as HTMLSelectElement).value) as 1 | 2 | 3 | 4 | 5 | 6
+const styles = [{ value: 0, label: 'Paragraph' }, ...([1, 2, 3, 4, 5, 6] as const).map(n => ({ value: n, label: 'Heading ' + n }))]
+function heading(level: number | undefined) {
   const chain = props.editor.chain().focus()
-  if (level) chain.setHeading({ level }).run()
+  if (level) chain.setHeading({ level: level as 1 | 2 | 3 | 4 | 5 | 6 }).run()
   else chain.setParagraph().run()
 }
 const linking = ref(false)
@@ -63,10 +64,7 @@ function apply() {
   <div class="tools" :data-revision="revision" role="group" aria-label="Text formatting">
     <ToolbarButton label="Undo" :icon="Undo2" :disabled="!editor.can().undo()" @click="editor.chain().focus().undo().run()" />
     <ToolbarButton label="Redo" :icon="Redo2" :disabled="!editor.can().redo()" @click="editor.chain().focus().redo().run()" />
-    <select aria-label="Paragraph style" :value="editor.getAttributes('heading').level ?? 0" @change="heading">
-      <option value="0">Paragraph</option>
-      <option v-for="n in 6" :key="n" :value="n">Heading {{ n }}</option>
-    </select>
+    <Select label="Paragraph style" :model-value="editor.getAttributes('heading').level ?? 0" :options="styles" @update:model-value="heading" />
     <ToolbarButton v-for="[name, label, icon] in marks" :key="name" :label="label" :icon="icon"
       :active="editor.isActive(name)" @click="editor.chain().focus().toggleMark(name).run()" />
     <ToolbarButton v-for="[textAlign, icon] in alignments" :key="textAlign" :label="'Align ' + textAlign"

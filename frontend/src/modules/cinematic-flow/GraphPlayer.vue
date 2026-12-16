@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '../../shared/Select.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Play, Pause, RotateCcw } from '@lucide/vue'
 import type { Graph } from './graphModel'
@@ -69,9 +70,7 @@ onBeforeUnmount(reset)
       <button v-if="playing" aria-label="Pause" @click="pause"><Pause :size="16" />Pause</button>
       <button v-else aria-label="Play" :disabled="!timeline.length" @click="play"><Play :size="16" />Play</button>
       <button aria-label="Reset" @click="reset"><RotateCcw :size="16" />Reset</button>
-      <select v-if="!editable" aria-label="Playback path" v-model="branch">
-        <option value="success">Success</option><option value="failure">Failure</option>
-      </select>
+      <Select v-if="!editable" v-model="branch" label="Playback path" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" />
       <small v-if="!timeline.length">No steps on this path</small>
     </div>
   </div>

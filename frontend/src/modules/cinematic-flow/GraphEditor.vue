@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '../../shared/Select.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
@@ -92,9 +93,7 @@ async function save(confirmPublic = false) {
     <ImportReport v-if="conversion" :conversion="conversion" />
     <div class="flow-layout">
       <section class="palette">
-        <label>Preview path<select v-model="branch">
-          <option value="success">Success</option><option value="failure">Failure</option>
-        </select></label>
+        <label>Preview path<Select v-model="branch" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" /></label>
         <ol><li v-for="step in steps" :key="step.edge.id">{{ step.start }} ms · {{ step.edge.label || graph.nodes.find(n => n.id === step.edge.to)?.label }}</li></ol>
         <h3>Components</h3>
         <p>Shift-drag between nodes to connect.</p>

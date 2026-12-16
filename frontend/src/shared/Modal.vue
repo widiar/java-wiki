@@ -23,7 +23,7 @@ onBeforeUnmount(() => {
   </dialog>
 </template>
 <style>
-.dms-modal { width: min(28rem, 90vw); border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem;
+.dms-modal { overflow: visible; width: min(28rem, 90vw); border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem;
   background: var(--paper); color: var(--ink); box-shadow: 0 1rem 4rem #06153d33; }
 .dms-modal::backdrop { background: #08172f7d; }
 .dms-modal h2 { font-size: 1.25rem; margin: 0 0 1rem; }

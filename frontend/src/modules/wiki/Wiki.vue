@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '../../shared/Select.vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
@@ -139,10 +140,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
         <button v-if="creating !== space.id" @click="creating = space.id; parent = null">＋ New page</button>
         <form v-else @submit.prevent="create(space.id)">
           <input v-model="title" aria-label="Page title" required maxlength="240" />
-          <select v-model="parent" aria-label="Parent page">
-            <option :value="null">No parent</option>
-            <option v-for="p in pages.filter(p => p.space === space.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
-          </select>
+          <Select v-model="parent" label="Parent page" :options="[{ value: null, label: 'No parent' }, ...pages.filter(p => p.space === space.id).map(p => ({ value: p.id, label: p.title }))]" />
           <button type="submit" :disabled="!title.trim()">Create page</button>
           <button type="button" @click="creating = undefined">Cancel</button>
         </form>
@@ -171,10 +169,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       <button :disabled="dirty" @click="removing = true">Delete</button>
       <button v-if="!moving" :disabled="dirty" @click="moving = true; destination = null">Move</button>
       <form v-else @submit.prevent="move">
-        <select v-model="destination" aria-label="Destination">
-          <option :value="null">Space root</option>
-          <option v-for="p in destinations(pages, current.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
-        </select>
+        <Select v-model="destination" label="Destination" :options="[{ value: null, label: 'Space root' }, ...destinations(pages, current.id).map(p => ({ value: p.id, label: p.title }))]" />
         <button :disabled="dirty" type="submit">Move here</button>
         <button type="button" @click="moving = false">Cancel</button>
       </form>

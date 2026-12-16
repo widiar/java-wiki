@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '../../../shared/Select.vue'
 import { ref, shallowRef } from 'vue'
 import Modal from '../../../shared/Modal.vue'
 import { FILE_LIMIT, readDiagram, type Diagram } from './readDiagram'
@@ -44,9 +45,7 @@ async function convert() {
   <Modal title="Import draw.io" @cancel="emit('close')">
     <input v-if="xml === undefined" aria-label="Diagram file" type="file" accept=".drawio,.xml" :disabled="busy" @change="openFile" />
     <label v-if="pages.length > 1">Choose one of {{ pages.length }} diagram pages
-      <select v-model="selected" :disabled="busy">
-        <option v-for="(page, i) in pages" :key="i" :value="i">{{ page.name }}</option>
-      </select>
+      <Select v-model="selected" :disabled="busy" :options="pages.map((page, i) => ({ value: i, label: page.name }))" />
     </label>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="dms-actions">

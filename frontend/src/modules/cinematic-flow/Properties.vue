@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '../../shared/Select.vue'
 import { computed, ref } from 'vue'
 import { moveGroup } from './graphHistory'
 import { connect, ports, colors, nodeTypes, removeNode, type Graph } from './graphModel'
@@ -24,13 +25,11 @@ const node = computed(() => graph.value.nodes.find(n => n.id === selected.value)
 <template>
   <section class="properties">
     <h3>Properties</h3>
-    <label>Node<select v-model="selected">
-      <option v-for="n in graph.nodes" :key="n.id" :value="n.id">{{ n.label }}</option>
-    </select></label>
+    <label>Node<Select v-model="selected" :options="graph.nodes.map(n => ({ value: n.id, label: n.label }))" /></label>
     <template v-if="node">
       <label>Label<input v-model="node.label" maxlength="240" /></label>
-      <label>Type<select v-model="node.type"><option v-for="type in nodeTypes" :key="type">{{ type }}</option></select></label>
-      <label>Color<select v-model="node.color"><option v-for="color in colors" :key="color">{{ color }}</option></select></label>
+      <label>Type<Select v-model="node.type" :options="nodeTypes.map(v => ({ value: v, label: v }))" /></label>
+      <label>Color<Select v-model="node.color" :options="colors.map(v => ({ value: v, label: v }))" /></label>
       <div class="dimensions">
         <label v-for="key in (['x','y','width','height'] as const)" :key="key">{{ key }}
           <input v-model.number="node[key]" type="number" :min="key === 'width' || key === 'height' ? 1 : undefined" />
@@ -40,35 +39,27 @@ const node = computed(() => graph.value.nodes.find(n => n.id === selected.value)
     </template>
     <h3>Connections</h3>
     <button :disabled="!node || graph.nodes.length < 2" @click="addEdge">Add connection</button>
-    <label>Connection<select v-model="edgeId">
-      <option :value="undefined">Choose a connection</option>
-      <option v-for="(e,i) in graph.edges" :value="e.id" :key="e.id">{{ i + 1 }}. {{ e.label || 'Connection' }}</option>
-    </select></label>
+    <label>Connection<Select v-model="edgeId" :options="[{ value: undefined, label: 'Choose a connection' }, ...graph.edges.map((e, i) => ({ value: e.id, label: `${i + 1}. ${e.label || 'Connection'}` }))]" /></label>
     <template v-if="edge">
       <label>Connection label<input v-model="edge.label" maxlength="240" /></label>
       <label v-for="key in (['from','to'] as const)" :key="key">{{ key }}
-        <select v-model="edge[key]"><option v-for="n in graph.nodes" :key="n.id" :value="n.id">{{ n.label }}</option></select>
+        <Select v-model="edge[key]" :options="graph.nodes.map(n => ({ value: n.id, label: n.label }))" />
       </label>
       <label v-for="key in (['fromPort','toPort'] as const)" :key="key">{{ key }}
-        <select v-model="edge[key]"><option v-for="port in ports" :key="port">{{ port }}</option></select>
+        <Select v-model="edge[key]" :options="ports.map(v => ({ value: v, label: v }))" />
       </label>
-      <label>Branch<select v-model="edge.branch">
-        <option value="always">Always</option><option value="success">Success</option><option value="failure">Failure</option>
-      </select></label>
+      <label>Branch<Select v-model="edge.branch" :options="[{ value: 'always', label: 'Always' }, { value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" /></label>
       <label>Order<input type="number" min="0" step="1" v-model.number="edge.order" /></label>
       <label>Delay (ms)<input type="number" min="0" step="1" v-model.number="edge.delay" /></label>
-      <label>Line color<select v-model="edge.color"><option v-for="color in colors" :key="color">{{ color }}</option></select></label>
+      <label>Line color<Select v-model="edge.color" :options="colors.map(v => ({ value: v, label: v }))" /></label>
       <button @click="graph.edges = graph.edges.filter(e => e.id !== edgeId)">Remove connection</button>
     </template>
     <h3>Groups</h3>
     <button @click="addGroup" :disabled="!node">Group selected node</button>
-    <label>Group<select v-model="groupId">
-      <option value="">Choose a group</option>
-      <option v-for="g in graph.groups" :key="g.id" :value="g.id">{{ g.name }}</option>
-    </select></label>
+    <label>Group<Select v-model="groupId" :options="[{ value: '', label: 'Choose a group' }, ...graph.groups.map(g => ({ value: g.id, label: g.name }))]" /></label>
     <template v-if="group">
       <label>Group name<input v-model="group.name" maxlength="240" /></label>
-      <label>Group color<select v-model="group.color"><option v-for="c in colors" :key="c">{{ c }}</option></select></label>
+      <label>Group color<Select v-model="group.color" :options="colors.map(v => ({ value: v, label: v }))" /></label>
       <label v-for="n in graph.nodes" :key="n.id" class="member">
         <input v-model="group.nodeIds" type="checkbox" :value="n.id"
           :disabled="group.nodeIds.length === 1 && group.nodeIds[0] === n.id" />{{ n.label }}
