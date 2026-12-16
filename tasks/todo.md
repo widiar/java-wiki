@@ -88,19 +88,19 @@ Prasyarat [T34](#t34). Ukuran M. Berkas `F/src/App.vue`, `U/wiki/Wiki.vue`, `U/w
 
 ### T36
 
-- [ ] **Konfirmasi tindakan Trash dalam aplikasi**
+- [x] **Konfirmasi tindakan Trash dalam aplikasi**
 
 Prasyarat [T35](#t35). Ukuran M. Berkas `U/wiki/Wiki.vue`, `U/wiki/Trash.vue`, `S/Toast.vue`, `V/trash.test.ts`, `E/document.spec.ts`.
 
-- [ ] **Kriteria penerimaan** — Move to Trash dan Delete permanently memakai modal dengan label Inggris. Penghapusan permanen memerlukan judul tepat. Restore dan toast sukses mengikuti hasil server. Terjemahkan aksi dan dialog wiki, termasuk pindah halaman.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run trash.test.ts`
+- [x] **Kriteria penerimaan** — Move to Trash dan Delete permanently memakai modal dengan label Inggris. Penghapusan permanen memerlukan judul tepat. Restore dan toast sukses mengikuti hasil server. Terjemahkan aksi dan dialog wiki, termasuk pindah halaman.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run trash.test.ts`
 - [ ] **Skenario** — Uji judul salah, anak aktif, batal, kegagalan server, konfirmasi berulang dan pulihkan. Ganti penanganan dialog browser di Playwright.
 
 ### C2
 
 Tinjauan setelah T34–T36.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Tinjau alur keyboard pada kedua tema. Batalkan tautan, pindah halaman dan penghapusan. Pastikan tidak ada permintaan mutasi saat batal.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

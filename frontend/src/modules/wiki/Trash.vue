@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import Modal from '../../shared/Modal.vue'
 import { api, message } from './api'
 
 type Removed = { id: number; title: string; space: string }
@@ -15,9 +16,10 @@ async function load() {
 }
 onMounted(load)
 
-const emit = defineEmits<{ restored: [id: number] }>()
+const emit = defineEmits<{ restored: [id: number]; purged: [] }>()
 
 async function restore(id: number) {
+  if (busy.value) return
   busy.value = true
   try {
     await api('trash/' + id + '/restore', 'POST')
@@ -32,6 +34,8 @@ async function purge(item: Removed) {
   error.value = ''
   try {
     await api('trash/' + item.id, 'DELETE', { title: title.value })
+    confirming.value = undefined
+    emit('purged')
     removed.value = removed.value.filter(p => p.id !== item.id)
   } catch (e) { error.value = message(e) }
   finally { busy.value = false }
@@ -39,19 +43,22 @@ async function purge(item: Removed) {
 </script>
 
 <template>
-  <h1>Tempat Sampah</h1>
+  <h1>Trash</h1>
   <p v-if="error" role="alert">{{ error }}</p>
-  <p v-else-if="!removed.length">Tempat sampah kosong.</p>
+  <p v-else-if="!removed.length">Trash is empty.</p>
   <section v-for="item in removed" :key="item.id">
     <h2>{{ item.title }}</h2>
     <small>{{ item.space }}</small>
-    <button :disabled="busy" @click="restore(item.id)">Pulihkan</button>
-    <button @click="confirming = item.id; title = ''">Hapus permanen</button>
-    <form v-if="confirming === item.id" @submit.prevent="purge(item)">
-      <p>Halaman dan gambar yang tidak dipakai lagi akan hilang selamanya. Ketik judul persis untuk melanjutkan.</p>
-      <input v-model="title" aria-label="Konfirmasi judul" autocomplete="off" />
-      <button type="submit" :disabled="busy || title !== item.title">Hapus selamanya</button>
-      <button type="button" @click="confirming = undefined">Batal</button>
-    </form>
+    <button :disabled="busy" @click="restore(item.id)">Restore</button>
+    <button @click="confirming = item.id; title = ''">Delete permanently</button>
+    <Modal v-if="confirming === item.id" title="Delete permanently?" :busy="busy" @cancel="confirming = undefined">
+      <form @submit.prevent="purge(item)">
+      <p>This permanently deletes the page and unused images. Type “{{ item.title }}” to continue.</p>
+      <input v-model="title" aria-label="Confirm title" autocomplete="off" autofocus />
+      <button type="submit" :disabled="busy || title !== item.title">Delete forever</button>
+      <button type="button" :disabled="busy" @click="confirming = undefined">Cancel</button>
+        <p v-if="error" role="alert">{{ error }}</p>
+      </form>
+    </Modal>
   </section>
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
+import Modal from '../../shared/Modal.vue'
+import Toast from '../../shared/Toast.vue'
 import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
 import Trash from './Trash.vue'
@@ -67,15 +69,20 @@ function selectPage(id: number) {
   location.hash = 'page-' + id
 }
 
+const notice = ref('')
+const removing = ref(false)
+const deleting = ref(false)
 async function remove() {
-  if (!current.value || !window.confirm('Pindahkan halaman ke Tempat Sampah?')) return
+  if (!current.value || deleting.value || !removing.value) return
+  deleting.value = true
   try {
     await api('pages/' + current.value.id, 'DELETE')
+    notice.value = 'Page moved to Trash.'
     location.hash = 'trash'
   } catch (e) {
     error.value = pages.value.some(p => p.parent === current.value?.id)
-      ? 'Pindahkan atau hapus halaman anak terlebih dahulu.' : message(e)
-  }
+      ? 'Move or delete child pages first.' : message(e)
+  } finally { deleting.value = false; removing.value = false }
 }
 
 async function move() {
@@ -86,6 +93,7 @@ async function move() {
 }
 
 async function load() {
+  removing.value = false
   trash.value = location.hash === '#trash'
   moving.value = false
   const serial = ++request
@@ -124,44 +132,52 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <template #sidebar>
       <Spaces v-slot="{ space }">
         <Tree :pages="pages.filter(p => p.space === space.id)" :parent="null" :active="current?.id" />
-        <button v-if="creating !== space.id" @click="creating = space.id; parent = null">＋ Halaman baru</button>
+        <button v-if="creating !== space.id" @click="creating = space.id; parent = null">＋ New page</button>
         <form v-else @submit.prevent="create(space.id)">
-          <input v-model="title" aria-label="Judul halaman" required maxlength="240" />
-          <select v-model="parent" aria-label="Halaman induk">
-            <option :value="null">Tanpa induk</option>
+          <input v-model="title" aria-label="Page title" required maxlength="240" />
+          <select v-model="parent" aria-label="Parent page">
+            <option :value="null">No parent</option>
             <option v-for="p in pages.filter(p => p.space === space.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
           </select>
-          <button type="submit" :disabled="!title.trim()">Buat halaman</button>
-          <button type="button" @click="creating = undefined">Batal</button>
+          <button type="submit" :disabled="!title.trim()">Create page</button>
+          <button type="button" @click="creating = undefined">Cancel</button>
         </form>
       </Spaces>
-      <a href="#trash">Tempat Sampah</a>
+      <a href="#trash">Trash</a>
     </template>
-    <template #breadcrumb><a href="#">Beranda</a>
+    <template #breadcrumb><a href="#">Home</a>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
         / <a :href="'#page-' + p.id">{{ p.title }}</a>
       </template>
     </template>
     <slot />
+    <Toast :text="notice" @clear="notice = ''" />
+    <Modal v-if="removing" title="Move page to Trash?" :busy="deleting" @cancel="removing = false">
+      <p>{{ current?.title }}</p>
+      <div class="dms-actions">
+        <button autofocus :disabled="deleting" @click="removing = false">Cancel</button>
+        <button class="primary" :disabled="deleting" @click="remove">Move to Trash</button>
+      </div>
+    </Modal>
     <UnsavedChangesModal v-if="pending" @stay="pending = undefined" @discard="discard" />
     <p v-if="error" role="alert">{{ error }}</p>
-    <Trash v-if="trash" @restored="selectPage" />
+    <Trash v-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">
-      <button :disabled="dirty" @click="remove">Hapus</button>
-      <button v-if="!moving" :disabled="dirty" @click="moving = true; destination = null">Pindahkan</button>
+      <button :disabled="dirty" @click="removing = true">Delete</button>
+      <button v-if="!moving" :disabled="dirty" @click="moving = true; destination = null">Move</button>
       <form v-else @submit.prevent="move">
-        <select v-model="destination" aria-label="Tujuan">
-          <option :value="null">Akar ruang</option>
+        <select v-model="destination" aria-label="Destination">
+          <option :value="null">Space root</option>
           <option v-for="p in destinations(pages, current.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
         </select>
-        <button :disabled="dirty" type="submit">Pindah ke sini</button>
-        <button type="button" @click="moving = false">Batal</button>
+        <button :disabled="dirty" type="submit">Move here</button>
+        <button type="button" @click="moving = false">Cancel</button>
       </form>
       <Page :key="current.id + current.modified" @dirty="markDirty" :page="current" @saved="saved" />
     </template>
     <template v-else>
-      <h1>Selamat datang, {{ username }}</h1>
-      <p>Pilih halaman dari navigasi atau buat ruang kerja untuk mulai menulis.</p>
+      <h1>Welcome, {{ username }}</h1>
+      <p>Select a page or create a space to start writing.</p>
     </template>
   </Shell>
 </template>
