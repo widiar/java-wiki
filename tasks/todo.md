@@ -372,12 +372,12 @@ Prasyarat [T53](#t53), [T54](#t54). Ukuran M. Berkas `F/src/App.vue`, `U/identit
 
 ### T56
 
-- [ ] **Pertahankan aturan tulis untuk semua akun**
+- [x] **Pertahankan aturan tulis untuk semua akun**
 
 Prasyarat [T55](#t55). Ukuran M. Berkas `T/identity/LoginTest.java`, `T/identity/LogoutTest.java`, `T/identity/GuestAccessTest.java`, `E/login.ts`, `E/login.spec.ts`.
 
-- [ ] **Kriteria penerimaan** — Dua anggota masih dapat masuk dari halaman guest. Mutasi tanpa sesi atau CSRF, akses Trash dan daftar internal ditolak. Login gagal tetap generik.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=LoginTest,LogoutTest,GuestAccessTest test`
+- [x] **Kriteria penerimaan** — Dua anggota masih dapat masuk dari halaman guest. Mutasi tanpa sesi atau CSRF, akses Trash dan daftar internal ditolak. Login gagal tetap generik.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=LoginTest,LogoutTest,GuestAccessTest test`
 - [ ] **Skenario** — Uji matriks metode baca dan tulis, CSRF hilang serta logout. Pemilik mengulang login valid dan invalid lewat Sign in.
 
 ### T57

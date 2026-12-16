@@ -36,3 +36,13 @@ it('lists only the spaces returned for the public tree', async () => {
   expect(view.get('a[href="#page-1"]').text()).toBe('Guide')
   view.unmount()
 })
+
+it('offers an explicit return from sign-in', async () => {
+  const view = mount(App)
+  await flushPromises()
+  await view.get('footer button').trigger('click')
+  expect(view.find('input[name=username]').exists()).toBe(true)
+  await view.get('[aria-label="Return to public pages"]').trigger('click')
+  expect(view.text()).toContain('Sign in')
+  view.unmount()
+})

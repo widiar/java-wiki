@@ -15,4 +15,15 @@ class GuestAccessTest extends SessionTestSupport {
         mvc.perform(get("/api/images/abc")).andExpect(status().isNotFound());
         mvc.perform(post("/api/public/pages/1").with(csrf())).andExpect(status().isUnauthorized());
     }
+    @Test
+    void writeRoutesRequireBothMembershipAndCsrf() throws Exception {
+        var session = login();
+        for (var path : new String[]{"/api/pages", "/api/spaces", "/api/trash/1/restore", "/api/graphs"}) {
+            mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+            mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
+        }
+        mvc.perform(put("/api/pages/1").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/trash/1").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/graphs")).andExpect(status().isUnauthorized());
+    }
 }

@@ -8,3 +8,14 @@ test('akun internal bisa masuk dan keluar', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
 })
+
+test('failed sign-in returns to public reading without granting write access', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('Username').fill('synthetic-' + crypto.randomUUID())
+  await page.getByLabel('Password').fill('invalid-test-only')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Invalid username or password.')
+  await page.getByLabel('Return to public pages').click()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+})

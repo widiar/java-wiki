@@ -70,7 +70,7 @@ onUnmounted(() => {
   <GuestReader v-else-if="user === null && !signingIn" @login="signingIn = true" />
   <template v-else-if="user === null">
     <Login @authenticated="refresh" />
-    <button class="back-public" @click="signingIn = false">Back to public pages</button>
+    <button aria-label="Return to public pages" class="back-public" @click="signingIn = false">Back to public pages</button>
   </template>
   <Wiki v-else :key="user" :username="user" @dirty="dirty = $event" @logout="logout">
     <p v-if="failed" role="alert">Cannot refresh session. <button @click="refresh">Retry</button></p>
