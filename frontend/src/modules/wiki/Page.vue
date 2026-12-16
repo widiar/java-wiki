@@ -139,7 +139,7 @@ async function save() {
     <p v-if="error" role="alert">{{ error }}</p>
     <input v-if="editing" v-model="title" :disabled="busy" class="page-title" aria-label="Title" maxlength="240" />
     <h1 v-else>{{ page.title }}</h1>
-    <Toolbar v-if="editing && editor && !busy" :editor="editor">
+    <Toolbar v-if="editing && editor && !busy" :editor="editor" @pick="insert">
       <button :aria-expanded="inserting" @click="inserting = !inserting">Insert /</button>
     </Toolbar>
     <div v-if="inserting && editing && editor && !busy" class="tools" @keydown.esc="inserting = false">

@@ -246,12 +246,12 @@ Prasyarat [T44](#t44), [T45](#t45). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/
 
 ### T47
 
-- [ ] **Sisipkan gambar dan edit tabel dari toolbar**
+- [x] **Sisipkan gambar dan edit tabel dari toolbar**
 
 Prasyarat [T46](#t46), [T42](#t42). Ukuran M. Berkas `U/editor/Toolbar.vue`, `U/wiki/Page.vue`, `V/toolbar.test.ts`, `V/images.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Picker, paste dan drop memakai jalur draf yang sama. Tabel menyediakan tambah baris, tambah kolom dan hapus hanya pada konteks yang tepat.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts images.test.ts`
+- [x] **Kriteria penerimaan** — Picker, paste dan drop memakai jalur draf yang sama. Tabel menyediakan tambah baris, tambah kolom dan hapus hanya pada konteks yang tepat.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run toolbar.test.ts images.test.ts`
 - [ ] **Skenario** — Uji picker dibatalkan, gambar invalid, perpindahan fokus sel, perubahan ukuran tabel dan pelepasan sebelum Save.
 
 ### T48

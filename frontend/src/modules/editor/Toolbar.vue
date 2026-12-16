@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
+import { Table2, ImagePlus, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { List, ListOrdered, ListChecks, Quote, Minus, MessageSquare, SquareCode } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
@@ -8,12 +9,19 @@ import Modal from '../../shared/Modal.vue'
 import type { Editor } from '@tiptap/vue-3'
 
 const props = defineProps<{ editor: Editor }>()
+const emit = defineEmits<{ pick: [files: FileList] }>()
+const picker = ref<HTMLInputElement>()
+function selectImage() {
+  const input = picker.value!
+  if (input.files?.length) emit('pick', input.files)
+  input.value = ''
+}
 const revision = ref(0)
 function updateState() { revision.value++ }
 props.editor.on('transaction', updateState)
 onBeforeUnmount(() => props.editor.off('transaction', updateState))
 const alignments = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight], ['justify', AlignJustify]] as const
-const blockIcons: Partial<Record<string, typeof List>> = { bulletList: List, orderedList: ListOrdered, taskList: ListChecks, blockquote: Quote,
+const blockIcons: Partial<Record<string, typeof List>> = { table: Table2, bulletList: List, orderedList: ListOrdered, taskList: ListChecks, blockquote: Quote,
   horizontalRule: Minus, callout: MessageSquare, codeBlock: SquareCode }
 const tools = blocks.flatMap(block => {
   const icon = blockIcons[block.type]
@@ -77,10 +85,12 @@ function apply() {
         </div>
       </form>
     </Modal>
+    <ToolbarButton label="Image" :icon="ImagePlus" @click="picker?.click()" />
+    <input ref="picker" type="file" hidden accept="image/png,image/webp,image/jpeg" multiple @change="selectImage" />
     <template v-if="editor.isActive('table')">
-      <button @click="editor.chain().focus().addRowAfter().run()">＋ Baris</button>
-      <button @click="editor.chain().focus().addColumnAfter().run()">＋ Kolom</button>
-      <button @click="editor.chain().focus().deleteTable().run()">Hapus tabel</button>
+      <ToolbarButton label="Add row" :icon="Rows3" @click="editor.chain().focus().addRowAfter().run()" />
+      <ToolbarButton label="Add column" :icon="Columns3" @click="editor.chain().focus().addColumnAfter().run()" />
+      <ToolbarButton label="Delete table" :icon="RemoveTable" @click="editor.chain().focus().deleteTable().run()" />
     </template>
     <ToolbarButton v-for="block in tools" :key="block.type" :icon="block.icon" :label="block.label"
       :active="editor.isActive(block.type)" @click="block.insert(editor); editor.commands.focus()" />

@@ -45,3 +45,17 @@ it('uses the same commands for icon and slash menu blocks', async () => {
     editor.destroy()
   }
 })
+
+it('offers a picker and contextual table commands only inside a table', async () => {
+  const { editor, view, button } = setup()
+  expect(view.find('[aria-label="Add row"]').exists()).toBe(false)
+  expect(view.get('input[type=file]').attributes('accept')).toContain('image/webp')
+  await button('Table').trigger('click')
+  expect(button('Add row').attributes('title')).toBe('Add row')
+  await button('Add row').trigger('click')
+  expect(editor.getJSON().content?.find(n => n.type === 'table')?.content).toHaveLength(4)
+  await button('Delete table').trigger('click')
+  expect(editor.getHTML()).not.toContain('<table')
+  view.unmount()
+  editor.destroy()
+})
