@@ -634,19 +634,19 @@ Prasyarat [T73](#t73). Ukuran M. Berkas `C/readDiagram.ts`, `C/decodePage.ts`, `
 
 ### T75
 
-- [ ] **Konversi bentuk, grup dan koneksi**
+- [x] **Konversi bentuk, grup dan koneksi**
 
 Prasyarat [T74](#t74). Ukuran M. Berkas `C/mapCells.ts`, `C/geometry.ts`, `C/ImportDialog.vue`, `V/mapCells.test.ts`, `V/fixtures/drawio.ts`.
 
-- [ ] **Kriteria penerimaan** — Petakan rectangle, diamond, cylinder dan ellipse sesuai arah. Pertahankan label teks, posisi absolut dari grup, ukuran, keanggotaan, port dan arah. Preview menampilkan jumlah node dan koneksi.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run mapCells.test.ts`
+- [x] **Kriteria penerimaan** — Petakan rectangle, diamond, cylinder dan ellipse sesuai arah. Pertahankan label teks, posisi absolut dari grup, ukuran, keanggotaan, port dan arah. Preview menampilkan jumlah node dan koneksi.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run mapCells.test.ts`
 - [ ] **Skenario** — Bandingkan ID unik, posisi grup bertingkat, ujung terhubung, label cabang dan jumlah elemen pada fixture biasa serta terkompresi.
 
 ### C15
 
 Tinjauan setelah T73–T75.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Bandingkan fixture XML mentah dan terkompresi, termasuk multi-halaman. Tinjau bentuk ambigu dan penolakan input di luar batas tanpa menimpa graph tersimpan.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
