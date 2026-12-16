@@ -68,12 +68,12 @@ Lingkup ui-foundation.
 
 ### T34
 
-- [ ] **Edit tautan lewat modal bersama**
+- [x] **Edit tautan lewat modal bersama**
 
 Prasyarat [T33](#t33). Ukuran M. Berkas `S/Modal.vue`, `U/editor/Toolbar.vue`, `U/platform/theme.css`, `V/linkDialog.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Modal memiliki judul, fokus terkunci, Escape, pengembalian fokus dan validasi dekat input. Buat, ubah dan hapus tautan HTTP(S) pada seleksi tanpa prompt atau alert.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run linkDialog.test.ts`
+- [x] **Kriteria penerimaan** — Modal memiliki judul, fokus terkunci, Escape, pengembalian fokus dan validasi dekat input. Buat, ubah dan hapus tautan HTTP(S) pada seleksi tanpa prompt atau alert.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run linkDialog.test.ts`
 - [ ] **Skenario** — Uji URL invalid, input kosong, Tab, Escape dan klik ganda. Pembatalan mempertahankan isi dan seleksi.
 
 ### T35
