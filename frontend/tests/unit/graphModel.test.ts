@@ -20,3 +20,10 @@ it('connects existing nodes and removes edges with their endpoints', () => {
   removeNode(graph, to)
   expect(graph.edges).toHaveLength(0)
 })
+
+it('round trips presentation settings outside engine state', () => {
+  const graph = newGraph()
+  connect(graph, graph.nodes[0].id, addNode(graph, 'output'))
+  Object.assign(graph.edges[0], { order: 3, delay: 240, color: 'red' })
+  expect(JSON.parse(JSON.stringify(graph)).edges[0]).toMatchObject({ order: 3, delay: 240, color: 'red' })
+})

@@ -5,7 +5,7 @@ export type Color = typeof colors[number]
 export type NodeType = typeof nodeTypes[number]
 export type Port = typeof ports[number]
 export type GraphNode = { id: string; type: NodeType; label: string; x: number; y: number; width: number; height: number; color: Color }
-export type Edge = { id: string; from: string; to: string; label: string; color: Color; fromPort: Port; toPort: Port }
+export type Edge = { id: string; from: string; to: string; label: string; color: Color; fromPort: Port; toPort: Port; order?: number; delay?: number }
 export type Group = { id: string; name: string; color: Color; nodeIds: string[] }
 export type Graph = { nodes: GraphNode[]; edges: Edge[]; groups: Group[] }
 export type SavedGraph = { id: number; name: string; definition: Graph; modified: string }
@@ -31,6 +31,6 @@ export function removeNode(graph: Graph, id: string) {
 export function connect(graph: Graph, from: string, to: string) {
   if (![from, to].every(id => graph.nodes.some(n => n.id === id))) return
   const id = crypto.randomUUID()
-  graph.edges.push({ id, from, to, label: '', color: 'blue', fromPort: 'right', toPort: 'left' })
+  graph.edges.push({ id, from, to, label: '', color: 'blue', fromPort: 'right', toPort: 'left', order: graph.edges.length + 1, delay: 0 })
   return id
 }

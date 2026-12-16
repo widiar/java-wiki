@@ -488,12 +488,12 @@ Lingkup cinematic-flow.
 
 ### T64
 
-- [ ] **Atur urutan, warna dan jeda aliran**
+- [x] **Atur urutan, warna dan jeda aliran**
 
 Prasyarat [T63](#t63). Ukuran M. Berkas `G/Properties.vue`, `G/graphModel.ts`, `J/graph/GraphValidator.java`, `T/graph/GraphValidatorTest.java`, `V/graphModel.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Atur urutan langkah, warna dan delay. JSONB mempertahankan pengaturan di luar ekspor bawaan. Tolak nilai negatif, referensi langkah hilang dan atribut instruksi tak dikenal.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphValidatorTest test` dan `npm --prefix frontend run test:unit -- --run graphModel.test.ts`
+- [x] **Kriteria penerimaan** — Atur urutan langkah, warna dan delay. JSONB mempertahankan pengaturan di luar ekspor bawaan. Tolak nilai negatif, referensi langkah hilang dan atribut instruksi tak dikenal.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=GraphValidatorTest test` dan `npm --prefix frontend run test:unit -- --run graphModel.test.ts`
 - [ ] **Skenario** — Uji validasi anggota grup, delay nol, langkah berurutan, warna khusus serta simpan dan muat ulang. Pastikan kegagalan validasi menjaga data lama.
 
 ### T65

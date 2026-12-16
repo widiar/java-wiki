@@ -42,7 +42,14 @@ final class GraphValidator {
         var nodes = Set.copyOf(ids);
         var ports = Set.of("top", "bottom", "left", "right");
         for (var edge : graph.path("edges")) {
-            require(edge.isObject() && edge.propertyNames().equals(Set.of("id","from","to","label","color","fromPort","toPort")));
+            var required = Set.of("id","from","to","label","color","fromPort","toPort");
+            var allowed = new HashSet<>(required);
+            allowed.addAll(Set.of("order", "delay"));
+            require(edge.isObject() && edge.propertyNames().containsAll(required) && allowed.containsAll(edge.propertyNames()));
+            for (var key : new String[]{"order","delay"}) {
+                var number = edge.get(key);
+                if (number != null) require(number.isInt() && number.asInt() >= 0);
+            }
             id(edge, ids);
             text(edge, "label");
             require(nodes.contains(text(edge, "from")) && nodes.contains(text(edge, "to")));

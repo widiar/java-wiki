@@ -20,4 +20,18 @@ class GraphValidatorTest {
         reject(MODEL.replace("\"id\":\"b\"", "\"id\":\"a\""));
         reject(MODEL.replace("\"x\":0", "\"x\":null"));
     }
+
+    @Test
+    void validatesTimingAndMembership() {
+        String timed = MODEL.replace("\"id\":\"e\"", "\"id\":\"e\",\"order\":2,\"delay\":0");
+        check(timed);
+        reject(timed.replace("\"delay\":0", "\"delay\":-1"));
+        reject(timed.replace("\"order\":2", "\"order\":1.5"));
+        var grouped = MODEL.replace("\"groups\":[]", """
+                "groups":[{"id":"g","name":"Pair","color":"cyan","nodeIds":["a","b"]}]
+                """);
+        check(grouped);
+        reject(grouped.replace("[\"a\",\"b\"]", "[\"a\",\"a\"]"));
+        reject(grouped.replace("[\"a\",\"b\"]", "[\"a\",\"missing\"]"));
+    }
 }
