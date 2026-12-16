@@ -102,9 +102,10 @@ test('dua anggota mengubah dan memulihkan satu dokumen', async ({ browser, page,
   await expect(other.frameLocator('iframe').getByText('Diagram B', { exact: true }).first()).toBeVisible()
   await click(other, 'Cancel')
   await click(other, 'Sign out')
-  await expect(other.getByLabel('Nama pengguna')).toBeVisible()
-  for (const path of ['/api/pages', '/api/trash', image!]) {
+  await expect(other.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  for (const path of ['/api/pages', '/api/trash']) {
     expect((await other.request.get(new URL(path, url).href)).status()).toBe(401)
   }
+  expect((await other.request.get(new URL(image!, url).href)).status()).toBe(404)
   await other.close()
 })

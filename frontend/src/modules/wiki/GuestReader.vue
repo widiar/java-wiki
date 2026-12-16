@@ -49,10 +49,12 @@ async function load() {
 onMounted(() => {
   load()
   window.addEventListener('hashchange', load)
+  window.addEventListener('pageshow', load)
 })
 onUnmounted(() => {
   request++
   window.removeEventListener('hashchange', load)
+  window.removeEventListener('pageshow', load)
   editor.value?.destroy()
 })
 </script>

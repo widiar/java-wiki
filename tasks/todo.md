@@ -382,19 +382,19 @@ Prasyarat [T55](#t55). Ukuran M. Berkas `T/identity/LoginTest.java`, `T/identity
 
 ### T57
 
-- [ ] **Uji publikasi sampai pencabutan terakhir**
+- [x] **Uji publikasi sampai pencabutan terakhir**
 
 Prasyarat [T56](#t56). Ukuran M. Berkas `E/guest.spec.ts`, `E/document.spec.ts`, `docs/acceptance.md`.
 
 - [ ] **Kriteria penerimaan** — Skenario browser memeriksa Public, Private, Trash, Restore Private dan publikasi ulang. Akses preview dan gambar teruji melalui URL langsung serta sidebar tanpa XML. Tautan Teams tetap tunduk pada izin eksternal.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
 - [ ] **Skenario** — Periksa tipe skrip dan fixture tanpa data riil. Pemilik menjalankan guest.spec.ts dan document.spec.ts dalam konteks terpisah, termasuk navigasi mundur.
 
 ### C9
 
 Tinjauan setelah T55–T57.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pemilik menjalankan alur guest, dua akun dan pengaktifan ulang dari Trash. Catat bukti respons halaman dan aset pada setiap perubahan hak baca termasuk setelah logout.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

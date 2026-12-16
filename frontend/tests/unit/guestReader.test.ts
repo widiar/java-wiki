@@ -46,3 +46,17 @@ it('offers an explicit return from sign-in', async () => {
   expect(view.text()).toContain('Sign in')
   view.unmount()
 })
+
+it('does not retain a page after a public reference is revoked while away', async () => {
+  history.replaceState(null, '', '#page-9')
+  vi.mocked(api).mockResolvedValueOnce([]).mockResolvedValueOnce({ id: 9, title: 'Revoked', content: '{"type":"doc","content":[{"type":"paragraph"}]}' })
+    .mockResolvedValueOnce([]).mockRejectedValueOnce(new Error('Not found'))
+  const view = mount(App)
+  await flushPromises()
+  expect(view.text()).toContain('Revoked')
+  window.dispatchEvent(new Event('pageshow'))
+  await flushPromises()
+  expect(view.text()).not.toContain('Revoked')
+  view.unmount()
+  history.replaceState(null, '', '/')
+})

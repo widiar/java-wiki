@@ -18,3 +18,5 @@
 | Referensi bersama, transaksi BYTEA, restart | Menunggu |
 
 Untuk database uji terisolasi yang sudah dimigrasi, pemilik dapat menjalankan `mvn -Dtest=ImageTransactionProbe test`. Probe memakai baris sintetis unik untuk rollback dan pelepasan serentak lalu membersihkan baris miliknya. Jangan gunakan database produksi.
+
+Pemilik menjalankan `npm --prefix frontend run test:e2e -- guest.spec.ts document.spec.ts` untuk memeriksa izin guest, gambar, pemulihan dan publikasi ulang.
