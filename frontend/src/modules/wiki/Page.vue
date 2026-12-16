@@ -10,7 +10,7 @@ import { documentExtensions, insertionActions } from '../editor/document'
 import Toolbar from '../editor/Toolbar.vue'
 import { api, message } from './api'
 
-export type WikiPage = { id: number; title: string; content: string; author: string; modified: string }
+export type WikiPage = { id: number; title: string; content: string; author: string; modified: string; visibility?: 'PRIVATE' | 'PUBLIC' }
 const props = defineProps<{ page: WikiPage }>()
 const emit = defineEmits<{ saved: [page: WikiPage]; dirty: [value: boolean] }>()
 const busy = ref(false)
@@ -25,6 +25,8 @@ watch(dirty, value => emit('dirty', value))
 onMounted(() => window.addEventListener('beforeunload', warn))
 onUnmounted(() => window.removeEventListener('beforeunload', warn))
 const editing = ref(false)
+const visibility = ref(props.page.visibility ?? 'PRIVATE')
+watch(visibility, () => { dirty.value = true })
 const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
@@ -120,7 +122,7 @@ async function save() {
   editor.value.setEditable(false, false)
   try {
     const saved = await api<WikiPage>('pages/' + props.page.id, 'PUT', images.prepare({
-      title: title.value, modified: props.page.modified, content: editor.value.getJSON(),
+      title: title.value, visibility: visibility.value, modified: props.page.modified, content: editor.value.getJSON(),
     }))
     editing.value = false
     dirty.value = false
@@ -138,6 +140,10 @@ async function save() {
     <div class="page-actions">
       <span v-if="dirty" role="status">{{ busy ? "Saving…" : "Unsaved changes" }}</span>
       <small>By {{ page.author }}</small>
+      <select v-if="editing" v-model="visibility" :disabled="busy" aria-label="Visibility">
+        <option value="PRIVATE">Private</option><option value="PUBLIC">Public</option>
+      </select>
+      <small v-else>{{ visibility === 'PUBLIC' ? 'Public' : 'Private' }}</small>
       <button v-if="!editing" :disabled="!!error" @click="edit">Edit</button>
       <button v-else data-save :disabled="busy || !title.trim()" @click="save">Save</button>
     </div>

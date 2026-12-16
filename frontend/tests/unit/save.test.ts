@@ -38,3 +38,24 @@ it('mencegah klik ganda dan mempertahankan draf ketika gagal', async () => {
   expect(view.emitted('saved')).toBeUndefined()
   view.unmount()
 })
+
+it('only sends visibility with explicit Save', async () => {
+  vi.clearAllMocks()
+  vi.mocked(api).mockResolvedValueOnce(page)
+  const view = mount(Page, { props: { page } })
+  await flushPromises()
+  await view.get('button').trigger('click')
+  const visibility = view.get<HTMLSelectElement>('select[aria-label=Visibility]')
+  expect(visibility.element.value).toBe('PRIVATE')
+  await visibility.setValue('PUBLIC')
+  expect(api).not.toHaveBeenCalled()
+  await view.get('[data-save]').trigger('click')
+  const body = vi.mocked(api).mock.calls[0]![2] as FormData
+  const reader = new FileReader()
+  const json = await new Promise<string>(resolve => {
+    reader.onload = () => resolve(String(reader.result))
+    reader.readAsText(body.get('page') as Blob)
+  })
+  expect(JSON.parse(json).visibility).toBe('PUBLIC')
+  view.unmount()
+})

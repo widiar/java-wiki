@@ -14,7 +14,7 @@ import { api, message } from './api'
 defineProps<{ username: string }>()
 const emit = defineEmits<{ logout: []; dirty: [value: boolean] }>()
 const parent = ref<number | null>(null)
-type Document = { id: number; title: string; content: string; author: string; modified: string }
+type Document = { id: number; title: string; content: string; author: string; modified: string; visibility?: 'PRIVATE' | 'PUBLIC' }
 const pages = ref<Item[]>([])
 const current = ref<Document>()
 const error = ref('')

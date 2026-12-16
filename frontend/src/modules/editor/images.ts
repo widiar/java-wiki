@@ -24,7 +24,7 @@ export function draftFiles() {
       urls.clear()
       files.clear()
     },
-    prepare(page: { content: JSONContent; title?: string; modified?: string }) {
+    prepare(page: { content: JSONContent; title?: string; modified?: string; visibility?: string }) {
       const data = new FormData()
       data.set('page', new Blob([JSON.stringify(page)], { type: 'application/json' }))
       function visit(node: JSONContent) {

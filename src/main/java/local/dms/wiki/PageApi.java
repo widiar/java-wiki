@@ -33,7 +33,7 @@ class PageApi {
 
     record Create(long space, String title, Long parent) {}
     record Item(long id, long space, Long parent, String title) {}
-    record Page(long id, String title, String content, String author, String modified) {}
+    record Page(long id, String title, String content, String author, String modified, String visibility) {}
 
     static String title(String value) {
         if (value == null || value.isBlank() || value.length() > 240) {
@@ -83,28 +83,28 @@ class PageApi {
 
     @GetMapping("/{id}")
     Page get(@PathVariable long id) {
-        return db.query("SELECT id, title, content, author, modified FROM wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
+        return db.query("SELECT id, title, content, author, modified, visibility FROM wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
                 (r, n) -> new Page(r.getLong(1), r.getString(2), r.getString(3), r.getString(4),
-                        r.getTimestamp(5).toInstant().toString()), id).stream().findFirst()
+                        r.getTimestamp(5).toInstant().toString(), r.getString(6)), id).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    record Save(String title, JsonNode content, Instant modified) {}
+    record Save(String title, JsonNode content, Instant modified, String visibility) {}
 
     @Transactional
     @PutMapping("/{id}")
     Page save(@PathVariable long id, @RequestPart("page") Save input,
               @RequestParam Map<String, MultipartFile> files, Principal user) {
         DocumentValidator.validate(input.content());
-        if (input.modified() == null) {
+        if (input.modified() == null || !("PUBLIC".equals(input.visibility()) || "PRIVATE".equals(input.visibility()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         Map<String, UUID> refs = new HashMap<>();
         resolveImages(input.content(), files, refs);
         if (db.update("""
-                UPDATE wiki.dms_page SET title = ?, content = ?::jsonb, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
+                UPDATE wiki.dms_page SET title = ?, content = ?::jsonb, visibility = ?, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
                 WHERE id = ? AND deleted_at IS NULL AND modified = ?
-                """, title(input.title()), input.content().toString(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
+                """, title(input.title()), input.content().toString(), input.visibility(), user.getName(), id, Timestamp.from(input.modified())) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         db.update("DELETE FROM wiki.dms_page_image WHERE page_id = ?", id);

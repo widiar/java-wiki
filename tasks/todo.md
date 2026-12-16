@@ -278,12 +278,12 @@ Lingkup guest-access.
 
 ### T49
 
-- [ ] **Simpan visibilitas secara atomik**
+- [x] **Simpan visibilitas secara atomik**
 
 Prasyarat [T42](#t42), [T39](#t39). Ukuran M. Berkas `M/V10__page_visibility.sql`, `J/wiki/PageApi.java`, `T/wiki/ConflictTest.java`, `U/wiki/Page.vue`, `V/save.test.ts`.
 
 - [ ] **Kriteria penerimaan** — Semua halaman lama dan baru Private. Anggota memilih Public atau Private dan mengirim nilai bersama konten, referensi serta modified. Perpindahan tidak mengubah pilihan.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=ConflictTest test` dan `npm --prefix frontend run test:unit -- --run save.test.ts`
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=ConflictTest test` dan `npm --prefix frontend run test:unit -- --run save.test.ts`
 - [ ] **Skenario** — Pastikan pembatalan, kegagalan dan konflik tidak mengubah visibilitas tersimpan. Uji nilai tak dikenal dan dua sesi.
 
 ### T50
