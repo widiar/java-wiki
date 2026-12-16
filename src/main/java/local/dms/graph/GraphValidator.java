@@ -39,6 +39,15 @@ final class GraphValidator {
                 if (key.equals("width") || key.equals("height")) require(value.asDouble() > 0);
             }
         }
-        require(graph.path("edges").isEmpty() && graph.path("groups").isEmpty());
+        var nodes = Set.copyOf(ids);
+        var ports = Set.of("top", "bottom", "left", "right");
+        for (var edge : graph.path("edges")) {
+            require(edge.isObject() && edge.propertyNames().equals(Set.of("id","from","to","label","color","fromPort","toPort")));
+            id(edge, ids);
+            text(edge, "label");
+            require(nodes.contains(text(edge, "from")) && nodes.contains(text(edge, "to")));
+            require(ports.contains(text(edge, "fromPort")) && ports.contains(text(edge, "toPort")));
+        }
+        require(graph.path("groups").isEmpty());
     }
 }

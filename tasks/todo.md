@@ -456,12 +456,12 @@ Prasyarat [T60](#t60). Ukuran M. Berkas `G/GraphEditor.vue`, `J/graph/GraphApi.j
 
 ### T62
 
-- [ ] **Hubungkan node melalui port**
+- [x] **Hubungkan node melalui port**
 
 Prasyarat [T61](#t61). Ukuran M. Berkas `G/engine.ts`, `G/graphModel.ts`, `J/graph/GraphValidator.java`, `J/graph/GraphApi.java`, `T/graph/GraphValidatorTest.java`.
 
-- [ ] **Kriteria penerimaan** — Buat, labeli, ubah dan hapus koneksi berarah. Model dan server menolak ID duplikat, nilai posisi tak valid, port atau ujung hilang. Menghapus node tidak meninggalkan koneksi rusak.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphValidatorTest test`
+- [x] **Kriteria penerimaan** — Buat, labeli, ubah dan hapus koneksi berarah. Model dan server menolak ID duplikat, nilai posisi tak valid, port atau ujung hilang. Menghapus node tidak meninggalkan koneksi rusak.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=GraphValidatorTest test`
 - [ ] **Skenario** — Uji port masuk dan keluar, arah, dua label cabang, putus koneksi dan payload invalid. Pastikan koneksi utuh setelah export dan load.
 
 ### T63

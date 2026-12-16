@@ -5,7 +5,7 @@ import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
 import GraphCanvas from './GraphCanvas.vue'
 import Properties from './Properties.vue'
-import { addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
+import { connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
 const emit = defineEmits<{ close: []; saved: [graph: SavedGraph] }>()
 const props = defineProps<{ initial?: SavedGraph }>()
@@ -67,10 +67,11 @@ async function save() {
     <div class="flow-layout">
       <section class="palette">
         <h3>Components</h3>
+        <p>Shift-drag between nodes to connect.</p>
         <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"
           @dragstart="$event.dataTransfer?.setData('application/x-flow-node', type)">{{ type }}</button>
       </section>
-      <GraphCanvas ref="canvas" :graph="graph" editable @dragover.prevent @drop.prevent="drop" @select="selected = $event" @move="move" />
+      <GraphCanvas ref="canvas" :graph="graph" editable @dragover.prevent @drop.prevent="drop" @connect="connect(graph, $event.from, $event.to)" @select="selected = $event" @move="move" />
       <Properties v-model="graph" v-model:selected="selected" />
     </div>
   </Modal>

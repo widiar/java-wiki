@@ -8,3 +8,15 @@ it('places all six node types and preserves independent IDs and bounds', () => {
   expect(new Set(graph.nodes.map(n => n.id)).size).toBe(6)
   expect(graph.nodes[0].x).toBe(-7)
 })
+
+import { connect } from '../../src/modules/cinematic-flow/graphModel'
+it('connects existing nodes and removes edges with their endpoints', () => {
+  const graph = newGraph()
+  const from = graph.nodes[0].id
+  const to = addNode(graph, 'output')
+  connect(graph, from, to)
+  connect(graph, from, 'missing')
+  expect(graph.edges).toHaveLength(1)
+  removeNode(graph, to)
+  expect(graph.edges).toHaveLength(0)
+})

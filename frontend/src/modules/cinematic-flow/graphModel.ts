@@ -27,3 +27,10 @@ export function removeNode(graph: Graph, id: string) {
   graph.groups.forEach(group => { group.nodeIds = group.nodeIds.filter(member => member !== id) })
   graph.groups = graph.groups.filter(group => group.nodeIds.length)
 }
+
+export function connect(graph: Graph, from: string, to: string) {
+  if (![from, to].every(id => graph.nodes.some(n => n.id === id))) return
+  const id = crypto.randomUUID()
+  graph.edges.push({ id, from, to, label: '', color: 'blue', fromPort: 'right', toPort: 'left' })
+  return id
+}
