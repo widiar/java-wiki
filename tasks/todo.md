@@ -718,18 +718,18 @@ Prasyarat [T79](#t79). Ukuran M. Berkas `E/document.spec.ts`, `E/guest.spec.ts`,
 
 ### T81
 
-- [ ] **Serahkan langkah verifikasi satu JAR**
+- [x] **Serahkan langkah verifikasi satu JAR**
 
 Prasyarat [T80](#t80). Ukuran M. Berkas `docs/local.md`, `docs/acceptance.md`, `docs/accounts.md`.
 
 - [ ] **Kriteria penerimaan** — Panduan berisi perintah aktual, konfigurasi eksternal, prasyarat registry, skema wiki dan satu JAR. Tidak ada langkah NAS atau OpenShift. Catat bukti yang tersedia dan tandai sisa uji lokal secara eksplisit.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
 - [ ] **Skenario** — Cocokkan panduan dengan build, konfigurasi dan nama artefak. Pemilik memverifikasi langkah dari terminal baru. Catat hasil tanpa rahasia atau klaim uji yang belum dijalankan.
 
 ### C17
 
 Tinjauan setelah T79–T81.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Tinjau hasil JUnit, Vitest, build, migrasi, dua akun, guest dan restart. Catat terpisah hasil lulus, gagal dan yang belum dijalankan oleh pemilik. Jangan menyatakan siap bila masih ada bukti wajib yang belum diperoleh.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.

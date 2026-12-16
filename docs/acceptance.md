@@ -9,10 +9,10 @@
 
 | Lingkup | Status |
 |---|---|
-| Build bersih, uji Java dan inspeksi JAR | Bukti V1 saja |
-| Uji unit Vue, lint dan pengecekan tipe | Bukti V1 saja |
+| Build bersih, uji Java dan inspeksi JAR | T79: `mvn package` lulus, 37 uji Java tanpa layanan |
+| Uji unit Vue, lint dan pengecekan tipe | T79: 52 uji Vue, lint dan typecheck lulus |
 | Dialog draw.io terisolasi | Tiga pengulangan sukses dari aset JAR tanpa server |
-| Lima skenario Playwright untuk DMS | Terdaftar, belum dijalankan |
+| Skenario Playwright V2 (dokumen, guest, graph, converter, tema) | Terdaftar, belum dijalankan |
 | Migrasi dua kali, login dan CSRF di server | Menunggu |
 | Kedua tema, keyboard, konflik dan pemulihan | Menunggu |
 | Referensi bersama, transaksi BYTEA, restart | Menunggu |
@@ -37,3 +37,9 @@ Semua langkah dijalankan pemilik dengan data sintetis di database uji terisolasi
 |---|---|---|---|---|---|
 | Database baru | Menunggu | Menunggu | Menunggu | Menunggu | Menunggu |
 | Upgrade V1–V7 | Menunggu | Menunggu | Menunggu | Menunggu | Menunggu |
+
+## Bukti yang tersedia (T81)
+
+- Tersedia (tanpa layanan): `mvn -B package` dan `npm --prefix frontend run lint|typecheck|test:unit -- --run` lulus pada T79. Hasil T80 dan T81 hanya mengubah dokumen dan helper login.
+- Belum dijalankan pemilik: migrasi di PostgreSQL, `ImageTransactionProbe`, `GraphSharingProbe`, seluruh Playwright, uji draw.io offline V2, keyboard dan restart.
+- Ruang lingkup: satu JAR `target/dms.jar`, skema `wiki`. Tidak ada langkah NAS atau OpenShift.

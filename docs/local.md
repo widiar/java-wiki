@@ -60,16 +60,19 @@ Buka URL lokal yang dicetak Vite, biasanya [localhost:5173](http://localhost:517
 
 ### Berhenti dan mulai lagi
 
-Tekan Ctrl+C di setiap terminal yang menjalankan layanan. Untuk restart, jalankan ulang mode pilihan. Jika menggunakan terminal baru, ulangi langkah 1. Akun, ruang, halaman, gambar dan preview berada di PostgreSQL pada skema `wiki`. Tidak perlu path gambar. Jika migrasi mendeteksi metadata lama, hentikan dan rekonsiliasi file tanpa menghapus data. Setelah sesi berakhir, hapus variabel rahasia dengan `unset DATASOURCE_USERNAME DATASOURCE_PASSWORD`.
+Tekan Ctrl+C di setiap terminal yang menjalankan layanan. Untuk restart, jalankan ulang mode pilihan. Jika menggunakan terminal baru, ulangi langkah 1. Akun, ruang, halaman, gambar dan preview berada di PostgreSQL pada skema `wiki`. Tidak perlu path gambar atau NAS. Jika migrasi V8 mendeteksi gambar lama yang masih memerlukan file, migrasi berhenti tanpa menghapus data. Setelah sesi berakhir, hapus variabel rahasia dengan `unset DATASOURCE_USERNAME DATASOURCE_PASSWORD`.
 
 ## 4. Alur penggunaan
 
-1. Buat ruang kerja dari sidebar lalu pilih **Halaman baru**. Pilih induk bila perlu.
-2. Pilih **Sunting**. Gunakan **Sisipkan /** atau tekan / di paragraf kosong. Tempel atau seret gambar. Pilih **File Teams** untuk menyisipkan tautan HTTPS dan nama tampilan.
-3. Untuk diagram, pilih **Diagram**, buat bentuk lalu **Terapkan**. Klik gambar diagram saat menyunting untuk membuka kembali XML. Perubahan masih berupa draf sampai menekan **Simpan**.
-4. **Simpan** mengganti isi sebelumnya tanpa riwayat. Jika ada konflik, salin draf sebelum memuat ulang. Gambar PNG, JPEG dan WebP maksimal 5 MiB per gambar. Pembaca gambar juga membatasi dimensi hingga 40 juta piksel. Batas total permintaan multipart mengikuti konfigurasi Spring Boot.
-5. **Hapus** memindahkan halaman ke Tempat Sampah. Pindahkan atau hapus anak aktif terlebih dahulu. Pemulihan mengembalikan halaman ke akar ruang jika induknya sudah dihapus. Semua anggota yang masuk dapat menghapus permanen dengan mengetik judul. Tindakan ini tidak bisa dibatalkan.
-6. Gambar baru dikirim saat Simpan. Saat gambar dilepas lalu halaman disimpan atau saat halaman dihapus permanen, hanya file yang sudah kehilangan seluruh referensi yang masuk antrean penghapusan. Aplikasi memeriksa antrean tiap lima detik, termasuk pekerjaan yang perlu diulang. Halaman di Tempat Sampah masih melindungi gambarnya. Dokumen di Teams tetap di Microsoft 365.
+Antarmuka berbahasa Inggris, dengan tema terang atau gelap dari tombol tema.
+
+1. Buat ruang dengan **New space**, lalu **New page**. Pilih induk bila perlu. Halaman baru dan halaman lama berstatus **Private**.
+2. Pilih **Edit**. Gunakan toolbar untuk format teks, daftar, tabel, gambar dan **Teams link** (tautan HTTPS dengan nama tampilan). Tempel atau seret gambar. Gambar PNG, JPEG dan WebP maksimal 5 MiB per gambar dan 40 juta piksel.
+3. Pilih **Visibility** untuk menetapkan **Public** (guest tanpa login bisa membaca) atau **Private** (hanya anggota yang masuk). Guest hanya melihat pohon halaman dan gambar dari halaman Public.
+4. Untuk diagram, pilih **Draw.io**, buat bentuk lalu **Apply**. Klik gambar diagram saat menyunting untuk membuka kembali XML. Perubahan masih berupa draf sampai menekan **Save**. **Save** mengganti isi sebelumnya tanpa riwayat. Jika ada konflik, salin draf sebelum memuat ulang.
+5. Cinematic Flow: **Tools → Cinematic Flow** untuk membuat, mengedit, memutar dan menyisipkan graph. Satu graph bisa dipakai banyak halaman. Guest bisa memutar graph selama ada halaman Public aktif yang memakainya, dan menyimpan graph publik meminta konfirmasi. **Import draw.io** mengonversi file `.drawio` atau `.xml` (maks 5 MiB, 20 MiB setelah dekompresi) menjadi graph baru. **Convert to Cinematic Flow** pada halaman mengonversi diagram yang ada. Diagram asli tetap dipertahankan sampai hasil konversi diterima lewat **Insert graph**.
+6. **Delete** memindahkan halaman ke Trash. Pindahkan atau hapus anak aktif terlebih dahulu. **Restore** selalu mengembalikan halaman sebagai **Private**, ke akar ruang bila induknya sudah dihapus. Hapus permanen meminta judul halaman dan tidak bisa dibatalkan.
+7. Gambar disimpan di PostgreSQL (`BYTEA`, skema `wiki`). Database menghapus gambar saat referensi terakhir dari halaman aktif maupun Trash hilang. Tidak ada direktori gambar atau NAS. Dokumen di Teams tetap di Microsoft 365.
 
 ## 5. Build dan verifikasi
 
