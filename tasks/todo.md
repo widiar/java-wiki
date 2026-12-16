@@ -298,19 +298,19 @@ Prasyarat [T49](#t49). Ukuran M. Berkas `J/wiki/TrashApi.java`, `T/wiki/TrashTes
 
 ### T51
 
-- [ ] **Izinkan GET publik dengan tampilan baca terbatas**
+- [x] **Izinkan GET publik dengan tampilan baca terbatas**
 
 Prasyarat [T50](#t50). Ukuran M. Berkas `J/identity/SecurityConfig.java`, `J/wiki/PublicPageApi.java`, `J/wiki/ReaderDocument.java`, `T/wiki/PublicPageTest.java`, `T/identity/GuestAccessTest.java`.
 
-- [ ] **Kriteria penerimaan** — GET publik hanya menyajikan halaman aktif Public. Susun respons dari atribut yang diizinkan, tanpa akun, XML sumber, metadata privat atau referensi induk tersembunyi. Halaman Private, dalam Trash dan hilang mengembalikan 404 seragam.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PublicPageTest,GuestAccessTest test`
+- [x] **Kriteria penerimaan** — GET publik hanya menyajikan halaman aktif Public. Susun respons dari atribut yang diizinkan, tanpa akun, XML sumber, metadata privat atau referensi induk tersembunyi. Halaman Private, dalam Trash dan hilang mengembalikan 404 seragam.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=PublicPageTest,GuestAccessTest test`
 - [ ] **Skenario** — Uji akses langsung, sesi habis, konten bersarang dan metode tulis. Verifikasi API anggota serta editor draw.io tetap terlindungi.
 
 ### C7
 
 Tinjauan setelah T49–T51.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Sebelum membuka pembacaan anonim, tinjau payload yang boleh keluar, status 404, default Private dan Restore. Periksa bahwa jalur tulis tetap memerlukan sesi serta CSRF.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

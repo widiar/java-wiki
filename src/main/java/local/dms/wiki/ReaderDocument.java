@@ -1,0 +1,51 @@
+package local.dms.wiki;
+
+import java.util.Set;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+final class ReaderDocument {
+    private static final JsonMapper JSON = new JsonMapper();
+
+    static String project(String content) {
+        return projectNode(JSON.readTree(content)).toString();
+    }
+
+    private static ObjectNode projectNode(JsonNode node) {
+        String type = node.path("type").asString("");
+        var result = JSON.createObjectNode().put("type", type);
+        if ("text".equals(type)) result.put("text", node.path("text").asString(""));
+        Set<String> allowed = switch (type) {
+            case "diagram", "image" -> Set.of("id");
+            case "teamsLink" -> Set.of("url", "label");
+            case "heading" -> Set.of("level", "textAlign");
+            case "paragraph" -> Set.of("textAlign");
+            case "tableCell", "tableHeader" -> Set.of("rowspan", "colspan", "colwidth", "align");
+            case "codeBlock" -> Set.of("language");
+            case "taskItem" -> Set.of("checked");
+            case "orderedList" -> Set.of("start", "type");
+            case "link" -> Set.of("href", "title");
+            case "textStyle", "highlight" -> Set.of("color");
+            default -> Set.of();
+        };
+        if (!allowed.isEmpty()) {
+            var attrs = result.putObject("attrs");
+            for (var key : allowed) {
+                var value = node.path("attrs").get(key);
+                if (value == null) continue;
+                if (value.isArray() && key.equals("colwidth")) {
+                    var widths = attrs.putArray(key);
+                    for (var width : value) if (width.isInt()) widths.add(width.asInt());
+                } else if (value.isValueNode()) attrs.set(key, value);
+            }
+        }
+        for (String name : new String[]{"content", "marks"}) {
+            if (node.path(name).isArray()) {
+                var array = result.putArray(name);
+                for (var child : node.path(name)) array.add(projectNode(child));
+            }
+        }
+        return result;
+    }
+}

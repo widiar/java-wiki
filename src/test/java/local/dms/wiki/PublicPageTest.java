@@ -1,0 +1,27 @@
+package local.dms.wiki;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class PublicPageTest {
+    @Test
+    void removesPrivateAttributesAtAnyDepth() {
+        var json = ReaderDocument.project("""
+                {"type":"doc","author":"secret","content":[{"type":"blockquote","content":[
+                {"type":"diagram","attrs":{"id":"preview","xml":"secret","other":"secret"}},
+                {"type":"paragraph","attrs":{"parent":"secret"},"content":[{"type":"text","text":"visible"}]}]}]}
+                """);
+        assertFalse(json.contains("secret"));
+        assertTrue(json.contains("visible"));
+        assertTrue(json.contains("preview"));
+    }
+
+    @Test
+    void missingOrInaccessiblePageIsNotFound() {
+        var api = new PublicPageApi(mock(JdbcTemplate.class));
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> api.page(1)).getStatusCode().value());
+    }
+}
