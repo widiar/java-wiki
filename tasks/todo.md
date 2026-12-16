@@ -46,19 +46,19 @@ Prasyarat tidak ada. Ukuran M. Berkas `F/index.html`, `F/src/App.vue`, `U/identi
 
 ### T33
 
-- [ ] **Pertahankan tema dan navigasi Inggris**
+- [x] **Pertahankan tema dan navigasi Inggris**
 
 Prasyarat [T32](#t32). Ukuran M. Berkas `U/platform/Shell.vue`, `U/platform/theme.css`, `V/theme.test.ts`, `E/theme.spec.ts`, `E/login.spec.ts`.
 
-- [ ] **Kriteria penerimaan** — Sidebar, breadcrumb, aksi akun dan toggle tema memakai label Inggris. Preferensi Light atau Dark bertahan setelah muat ulang, dengan fokus keyboard yang terlihat.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run theme.test.ts`
+- [x] **Kriteria penerimaan** — Sidebar, breadcrumb, aksi akun dan toggle tema memakai label Inggris. Preferensi Light atau Dark bertahan setelah muat ulang, dengan fokus keyboard yang terlihat.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run theme.test.ts`
 - [ ] **Skenario** — Ganti tema dua arah, buka ulang Shell dan uji tombol sidebar serta label pembaca layar.
 
 ### C1
 
 Tinjauan setelah T31–T33.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Periksa hasil pengujian YAML dan login. Pemilik menguji migrasi dua kali pada database uji kosong dan baseline V1–V7 yang sesuai, lalu memeriksa tema setelah reload.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

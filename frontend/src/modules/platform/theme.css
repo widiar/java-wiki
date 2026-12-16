@@ -34,3 +34,4 @@
   .workspace aside { width: 100%; border-top: 1px solid var(--line); }
   .workspace .pane { flex: none; }
 }
+.workspace :focus-visible { outline-offset: 3px; }
