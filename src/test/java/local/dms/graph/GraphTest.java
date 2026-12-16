@@ -19,4 +19,10 @@ class GraphTest {
         var invalid = JSON.readTree(GRAPH.replace("\"label\"", "\"callback\""));
         assertThrows(ResponseStatusException.class, () -> GraphApi.validate(new GraphApi.Input("F", invalid, null, false)));
     }
+    @Test
+    void rejectsAStaleUpdate() {
+        var api = new GraphApi(org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class), JSON);
+        var input = new GraphApi.Input("Test", JSON.readTree(GRAPH), java.time.Instant.EPOCH, false);
+        assertEquals(409, assertThrows(ResponseStatusException.class, () -> api.update(9L, input, () -> "user")).getStatusCode().value());
+    }
 }

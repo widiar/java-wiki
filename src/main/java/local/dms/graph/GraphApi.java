@@ -46,4 +46,31 @@ record GraphApi(JdbcTemplate db, JsonMapper json) {
                 RETURNING id,name,definition,modified
                 """, this::read, validate(input), input.definition().toString(), member.getName());
     }
+
+    record Item(long id, String name) {}
+
+    @GetMapping
+    java.util.List<Item> list() {
+        return db.query("SELECT id,name FROM wiki.dms_graph ORDER BY name,id",
+                (rs, i) -> new Item(rs.getLong(1), rs.getString(2)));
+    }
+
+    @GetMapping("/{id}")
+    Graph get(@PathVariable long id) {
+        return db.query("SELECT id,name,definition,modified FROM wiki.dms_graph WHERE id=?", this::read, id)
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @PutMapping("/{id}")
+    Graph update(@PathVariable long id, @RequestBody Input input, Principal member) {
+        String name = validate(input);
+        if (input.modified() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return db.query("""
+                UPDATE wiki.dms_graph SET name=?, definition=?::jsonb, author=?,
+                  modified=greatest(clock_timestamp(),modified + interval '1 microsecond')
+                WHERE id=? AND modified=? RETURNING id,name,definition,modified
+                """, this::read, name, input.definition().toString(), member.getName(), id,
+                java.sql.Timestamp.from(input.modified())).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+    }
 }

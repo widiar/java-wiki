@@ -424,19 +424,19 @@ Prasyarat [T58](#t58). Ukuran M. Berkas `M/V11__graphs.sql`, `J/graph/GraphApi.j
 
 ### T60
 
-- [ ] **Buka dan perbarui graph tersimpan**
+- [x] **Buka dan perbarui graph tersimpan**
 
 Prasyarat [T59](#t59). Ukuran M. Berkas `J/graph/GraphApi.java`, `T/graph/GraphTest.java`, `G/GraphLibrary.vue`, `G/GraphEditor.vue`, `V/graphLibrary.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Daftar anggota membuka graph terbaru untuk edit. Save graph memeriksa modified, konflik mempertahankan draf dan pembatalan tidak mengubah data server. Menutup editor kotor memakai modal bersama.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GraphTest test` dan `npm --prefix frontend run test:unit -- --run graphLibrary.test.ts`
+- [x] **Kriteria penerimaan** — Daftar anggota membuka graph terbaru untuk edit. Save graph memeriksa modified, konflik mempertahankan draf dan pembatalan tidak mengubah data server. Menutup editor kotor memakai modal bersama.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=GraphTest test` dan `npm --prefix frontend run test:unit -- --run graphLibrary.test.ts`
 - [ ] **Skenario** — Uji daftar kosong, buka ID, ubah nama, klik ganda, kegagalan dan dua penyimpanan dengan token yang sama.
 
 ### C10
 
 Tinjauan setelah T58–T60.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Periksa asal revisi library dan paket yang dihasilkan. Pemilik membuat graph pertama dari menu Tools, membuka ulang tanpa internet dan mengganti tema tanpa mengotori draf.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

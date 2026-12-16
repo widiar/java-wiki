@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
-import GraphEditor from '../cinematic-flow/GraphEditor.vue'
+import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
 const graphOpen = ref(false)
 import Shell from '../platform/Shell.vue'
 import Spaces from './Spaces.vue'
@@ -155,7 +155,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       </template>
     </template>
     <slot />
-    <GraphEditor v-if="graphOpen" @close="graphOpen = false" @saved="graphOpen = false; notice = 'Graph saved.'" />
+    <GraphLibrary v-if="graphOpen" @close="graphOpen = false" @saved="graphOpen = false; notice = 'Graph saved.'" />
     <Toast :text="notice" @clear="notice = ''" />
     <Modal v-if="removing" title="Move page to Trash?" :busy="deleting" @cancel="removing = false">
       <p>{{ current?.title }}</p>

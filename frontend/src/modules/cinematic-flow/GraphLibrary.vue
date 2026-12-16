@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import Modal from '../../shared/Modal.vue'
+import { api, message } from '../wiki/api'
+import GraphEditor from './GraphEditor.vue'
+import type { SavedGraph } from './graphModel'
+
+const props = defineProps<{ picking?: boolean }>()
+const emit = defineEmits<{ close: []; saved: [graph: SavedGraph]; pick: [id: number] }>()
+const items = ref<Pick<SavedGraph, 'id' | 'name'>[]>([])
+const selected = ref<SavedGraph>()
+const editing = ref(false)
+const loading = ref(true)
+const error = ref('')
+onMounted(async () => {
+  try { items.value = await api('graphs') }
+  catch (e) { error.value = message(e) }
+  finally { loading.value = false }
+})
+async function open(id?: number) {
+  if (loading.value) return
+  if (props.picking && id) return emit('pick', id)
+  error.value = ''
+  loading.value = true
+  try {
+    selected.value = id ? await api<SavedGraph>('graphs/' + id) : undefined
+    editing.value = true
+  } catch (e) { error.value = message(e) }
+  finally { loading.value = false }
+}
+</script>
+<template>
+  <GraphEditor v-if="editing" :initial="selected" @saved="emit('saved', $event)" @close="editing = false" />
+  <Modal v-else :title="picking ? 'Insert graph' : 'Cinematic Flow'" @cancel="emit('close')">
+    <p v-if="loading" role="status">Loading graphs…</p>
+    <p v-else-if="error" role="alert">{{ error }}</p>
+    <p v-else-if="!items.length">No saved graphs yet.</p>
+    <button v-for="item in items" :key="item.id" :data-graph="item.id" @click="open(item.id)">{{ item.name }}</button>
+    <div class="dms-actions">
+      <button @click="emit('close')">Close</button>
+      <button v-if="!picking" class="primary" :disabled="loading" @click="open()">New graph</button>
+    </div>
+  </Modal>
+</template>
