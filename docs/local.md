@@ -98,3 +98,5 @@ unset DMS_TEST_USER DMS_TEST_PASSWORD DMS_SECOND_USER DMS_SECOND_PASSWORD
 ```
 
 Skenario browser membuat data uji di wiki. Lihat [daftar pemeriksaan](acceptance.md) untuk hasil yang diharapkan dan pengujian ulang setelah restart.
+
+Aset Cinematic Flow dibundel dalam JAR. Setelah login, pilih **Tools → Cinematic Flow → New graph**. Uji tanpa koneksi keluar melalui `npm --prefix frontend run test:e2e -- graph-offline.spec.ts` saat JAR lokal aktif.

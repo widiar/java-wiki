@@ -592,19 +592,19 @@ Prasyarat [T70](#t70). Ukuran M. Berkas `T/graph/GraphSharingProbe.java`, `E/gra
 
 ### T72
 
-- [ ] **Verifikasi editor graph dalam JAR lokal**
+- [x] **Verifikasi editor graph dalam JAR lokal**
 
 Prasyarat [T71](#t71). Ukuran M. Berkas `T/FrontendJarIT.java`, `E/graph-offline.spec.ts`, `docs/local.md`.
 
 - [ ] **Kriteria penerimaan** — Paket membawa aset library yang digunakan Vue. Uji browser memblokir origin eksternal saat membuat, membuka, memutar dan mengganti tema. Tidak ada CDN, iframe graph atau proses Node saat runtime.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
 - [ ] **Skenario** — Periksa hasil build dan inventaris aset. Pemilik menjalankan clean verify dan graph-offline.spec.ts dari profil browser bersih menggunakan JAR lokal.
 
 ### C14
 
 Tinjauan setelah T70–T72.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Pemilik memeriksa dua sesi editor bersamaan dan satu sesi guest. Pastikan pembaruan graph terlihat setelah reload dan akses ditolak setelah referensi publik terakhir hilang.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

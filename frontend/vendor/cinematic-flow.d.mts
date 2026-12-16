@@ -2,6 +2,7 @@ import type { Graph, GraphNode } from '../src/modules/cinematic-flow/graphModel'
 export default class CinematicFlow {
   constructor(host: HTMLElement, options: Record<string, unknown>)
   camera: Record<string, number>
+  canvas: HTMLCanvasElement
   nodes: GraphNode[]
   edges: { id: string }[]
   packets: unknown[]

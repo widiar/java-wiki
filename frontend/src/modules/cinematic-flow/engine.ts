@@ -5,6 +5,7 @@ type Events = { onMove(node: GraphNode): void; onNodeClick(node: GraphNode): voi
 export function mountFlow(host: HTMLElement, graph: Graph, events?: Events) {
   const flow = new CinematicFlow(host, { interactive: !!events, autoSpawnPackets: false,
     soundEnabled: false, zoomOnClick: false, ...events })
+  flow.canvas.dataset.engine = "cinematic-flow"
   function theme(dark: boolean) {
     flow.options.backgroundColor = dark ? '#101b2e' : '#f1f6fc'
     flow.options.gridColor = dark ? '#293c57' : '#d1deef'
