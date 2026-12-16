@@ -656,12 +656,12 @@ Lingkup drawio-converter.
 
 ### T76
 
-- [ ] **Tinjau elemen yang tidak bisa dikonversi persis**
+- [x] **Tinjau elemen yang tidak bisa dikonversi persis**
 
 Prasyarat [T75](#t75). Ukuran M. Berkas `C/mapCells.ts`, `C/ImportDialog.vue`, `C/ImportReport.vue`, `V/mapCells.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Tampilkan peringatan per elemen untuk ikon khusus, gambar, ellipse atau cabang ambigu dan koneksi terputus. Bentuk asing menjadi process berlabel. Jangan membuat ujung atau aturan animasi rekaan.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run mapCells.test.ts`
+- [x] **Kriteria penerimaan** — Tampilkan peringatan per elemen untuk ikon khusus, gambar, ellipse atau cabang ambigu dan koneksi terputus. Bentuk asing menjadi process berlabel. Jangan membuat ujung atau aturan animasi rekaan.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run mapCells.test.ts`
 - [ ] **Skenario** — Uji HTML sebagai teks biasa, SVG khusus, gambar tertanam, ellipse ambigu, sisi tanpa target dan label duplikat. Hasil yang valid tetap dapat diedit.
 
 ### T77

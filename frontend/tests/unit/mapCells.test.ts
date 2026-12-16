@@ -23,3 +23,18 @@ it('preserves relative group geometry and directed ports without duplicate IDs',
   expect(graph.groups.map(g => g.nodeIds)).toEqual([['a'],['a']])
   expect(() => convert('<mxCell vertex="1" id="a"/><mxCell vertex="1" id="a"/>')).toThrow()
 })
+
+it('flags ambiguous or unsupported elements and keeps text without fetching resources', () => {
+  const result = convert(`
+    <mxCell vertex="1" id="a" style="ellipse;" value="&lt;b&gt;Name&lt;/b&gt;"/>
+    <mxCell vertex="1" id="b" style="shape=image;image=https://invalid.example/i.svg" value="Name"/>
+    <mxCell vertex="1" id="c" style="rhombus;"/>
+    <mxCell edge="1" id="d" source="c" target="b" value="Maybe"/>
+    <mxCell edge="1" id="e" source="a"/>`)
+  expect(result.graph.nodes[1]).toMatchObject({ label: 'Name', type: 'process' })
+  expect(result.graph.edges).toHaveLength(1)
+  expect(result.graph.edges[0].branch).toBe('always')
+  expect(JSON.stringify(result.graph)).not.toContain('https:')
+  for (const id of ['b','d','e']) expect(result.warnings.some(w => w.includes('[' + id + ']'))).toBe(true)
+  expect(convert('<mxCell id="x" vertex="1" style="ellipse"/>').warnings[0]).toContain('[x]')
+})
