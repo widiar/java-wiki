@@ -48,6 +48,16 @@ final class GraphValidator {
             require(nodes.contains(text(edge, "from")) && nodes.contains(text(edge, "to")));
             require(ports.contains(text(edge, "fromPort")) && ports.contains(text(edge, "toPort")));
         }
-        require(graph.path("groups").isEmpty());
+        for (var group : graph.path("groups")) {
+            require(group.isObject() && group.propertyNames().equals(Set.of("id","name","nodeIds","color")));
+            id(group, ids);
+            require(!text(group, "name").isBlank());
+            var members = group.path("nodeIds");
+            require(members.isArray() && !members.isEmpty());
+            var unique = new HashSet<String>();
+            for (var member : members) {
+                require(member.isString() && nodes.contains(member.asString()) && unique.add(member.asString()));
+            }
+        }
     }
 }

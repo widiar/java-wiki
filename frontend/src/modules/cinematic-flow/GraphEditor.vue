@@ -4,6 +4,7 @@ import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
 import GraphCanvas from './GraphCanvas.vue'
+import { graphHistory } from './graphHistory'
 import Properties from './Properties.vue'
 import { connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
@@ -11,6 +12,7 @@ const emit = defineEmits<{ close: []; saved: [graph: SavedGraph] }>()
 const props = defineProps<{ initial?: SavedGraph }>()
 const name = ref(props.initial?.name ?? '')
 const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : newGraph())
+const { undo, redo, previous: undoStack, next: redoStack } = graphHistory(graph)
 const selected = ref<string | undefined>(graph.value.nodes[0]?.id)
 const canvas = ref<InstanceType<typeof GraphCanvas>>()
 function insert(type: NodeType, point?: { x: number; y: number }) {
@@ -60,6 +62,11 @@ async function save() {
     <UnsavedChangesModal v-if="leaving" @stay="leaving = false" @discard="emit('close')" />
     <div class="flow-bar">
       <input v-model="name" aria-label="Graph name" placeholder="Graph name" maxlength="240" autofocus />
+      <button :disabled="!undoStack.length" @click="undo">Undo</button>
+      <button :disabled="!redoStack.length" @click="redo">Redo</button>
+      <button @click="canvas?.flow()?.zoomOut()" aria-label="Zoom out">−</button>
+      <button @click="canvas?.flow()?.zoomIn()" aria-label="Zoom in">+</button>
+      <button @click="canvas?.flow()?.fitView()">Fit to screen</button>
       <button @click="close" :disabled="busy">Cancel</button>
       <button class="primary" @click="save()" :disabled="busy || !name.trim()">Save graph</button>
     </div>

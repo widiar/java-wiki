@@ -466,19 +466,19 @@ Prasyarat [T61](#t61). Ukuran M. Berkas `G/engine.ts`, `G/graphModel.ts`, `J/gra
 
 ### T63
 
-- [ ] **Kelola grup serta riwayat draf graph**
+- [x] **Kelola grup serta riwayat draf graph**
 
 Prasyarat [T62](#t62). Ukuran M. Berkas `G/GraphEditor.vue`, `G/graphModel.ts`, `G/engine.ts`, `J/graph/GraphValidator.java`, `V/graphHistory.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Buat, pindah, ubah dan lepaskan grup dengan anggota valid. Undo dan Redo memulihkan struktur termasuk koneksi. Pan, zoom dan Fit to screen hanya mengubah viewport.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphHistory.test.ts`
+- [x] **Kriteria penerimaan** — Buat, pindah, ubah dan lepaskan grup dengan anggota valid. Undo dan Redo memulihkan struktur termasuk koneksi. Pan, zoom dan Fit to screen hanya mengubah viewport.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphHistory.test.ts`
 - [ ] **Skenario** — Uji anggota ganda atau hilang, Undo setelah hapus node dalam grup, Redo dan Fit setelah resize. Periksa data ekspor tanpa posisi viewport.
 
 ### C11
 
 Tinjauan setelah T61–T63.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Bandingkan JSON sebelum dan sesudah Save graph, termasuk grup, posisi, ukuran, warna, ID dan port. Tinjau pembatalan serta pembukaan ulang dengan tema berbeda.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 
