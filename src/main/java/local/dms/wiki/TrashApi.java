@@ -57,7 +57,7 @@ class TrashApi {
     void restore(@PathVariable long id) {
         PageTree.lockPageSpace(db, id);
         if (db.update("""
-                UPDATE wiki.dms_page p SET deleted_at = NULL, modified = clock_timestamp(),
+                UPDATE wiki.dms_page p SET deleted_at = NULL, visibility = 'PRIVATE', modified = clock_timestamp(),
                     parent_id = (SELECT id FROM wiki.dms_page parent
                                  WHERE parent.id = p.parent_id AND parent.deleted_at IS NULL)
                 WHERE p.id = ? AND p.deleted_at IS NOT NULL

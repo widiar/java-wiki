@@ -9,6 +9,7 @@ it('memulihkan halaman yang dipilih tanpa menghapus permanen', async () => {
   vi.mocked(api).mockResolvedValueOnce([{ id: 3, title: 'Uji', space: 'Tim' }])
   const view = mount(Trash)
   await flushPromises()
+  expect(view.text()).toContain('restored as Private')
   const restore = view.findAll('button').find(b => b.text() === 'Restore')
   expect(restore).toBeDefined()
   await restore!.trigger('click')

@@ -44,6 +44,7 @@ async function purge(item: Removed) {
 
 <template>
   <h1>Trash</h1>
+  <p>Pages are restored as Private. Choose Public and save to share again.</p>
   <p v-if="error" role="alert">{{ error }}</p>
   <p v-else-if="!removed.length">Trash is empty.</p>
   <section v-for="item in removed" :key="item.id">

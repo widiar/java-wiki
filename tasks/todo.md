@@ -288,12 +288,12 @@ Prasyarat [T42](#t42), [T39](#t39). Ukuran M. Berkas `M/V10__page_visibility.sql
 
 ### T50
 
-- [ ] **Pulihkan semua halaman sebagai Private**
+- [x] **Pulihkan semua halaman sebagai Private**
 
 Prasyarat [T49](#t49). Ukuran M. Berkas `J/wiki/TrashApi.java`, `T/wiki/TrashTest.java`, `U/wiki/Trash.vue`, `V/trash.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Restore mengaktifkan ulang dalam status Private pada transaksi yang sama. ID, konten, aturan induk dan referensi tetap utuh. UI memberi tahu pengguna bahwa publikasi ulang diperlukan.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=TrashTest test` dan `npm --prefix frontend run test:unit -- --run trash.test.ts`
+- [x] **Kriteria penerimaan** — Restore mengaktifkan ulang dalam status Private pada transaksi yang sama. ID, konten, aturan induk dan referensi tetap utuh. UI memberi tahu pengguna bahwa publikasi ulang diperlukan.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=TrashTest test` dan `npm --prefix frontend run test:unit -- --run trash.test.ts`
 - [ ] **Skenario** — Pulihkan halaman yang sebelumnya Public, ulangi Restore dan verifikasi perilaku ketika induk terhapus.
 
 ### T51

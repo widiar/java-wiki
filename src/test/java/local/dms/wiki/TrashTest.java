@@ -18,4 +18,11 @@ class TrashTest {
         assertThrows(ResponseStatusException.class, () -> trash.remove(1L));
         assertThrows(ResponseStatusException.class, () -> trash.purge(1L, new TrashApi.Confirmation("wrong")));
     }
+    @Test
+    void restoreMakesThePagePrivateInTheSameWrite() {
+        when(db.queryForList(anyString(), eq(Long.class), anyLong())).thenReturn(List.of(1L));
+        when(db.update(anyString(), anyLong())).thenReturn(1);
+        new TrashApi(db).restore(9);
+        verify(db).update(contains("visibility = 'PRIVATE'"), eq(9L));
+    }
 }
