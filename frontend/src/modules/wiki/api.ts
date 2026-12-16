@@ -17,6 +17,8 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   const body = data instanceof FormData ? data : JSON.stringify(data)
   if (typeof body === 'string') headers.set('Content-Type', 'application/json')
   const result = await fetch('/api/' + path, { method, body, headers })
+  if (result.status === 401) window.dispatchEvent(new Event('session-expired'))
+  if (result.status === 403) window.dispatchEvent(new Event('session-check'))
   if (!result.ok) throw new RequestError(result.status)
   return result.status === 204 ? undefined as T : result.json()
 }

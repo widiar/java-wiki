@@ -362,12 +362,12 @@ Lingkup guest-access.
 
 ### T55
 
-- [ ] **Tutup tampilan privat saat sesi berakhir**
+- [x] **Tutup tampilan privat saat sesi berakhir**
 
 Prasyarat [T53](#t53), [T54](#t54). Ukuran M. Berkas `F/src/App.vue`, `U/identity/session.ts`, `U/wiki/api.ts`, `U/wiki/Wiki.vue`, `V/sessionChange.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Logout dan sesi kedaluwarsa menutup data anggota serta mengabaikan respons lama. Draf privat yang belum tersimpan tidak ditampilkan pada mode guest. Gangguan jaringan dibedakan dari sesi berakhir.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run sessionChange.test.ts`
+- [x] **Kriteria penerimaan** — Logout dan sesi kedaluwarsa menutup data anggota serta mengabaikan respons lama. Draf privat yang belum tersimpan tidak ditampilkan pada mode guest. Gangguan jaringan dibedakan dari sesi berakhir.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run sessionChange.test.ts`
 - [ ] **Skenario** — Simulasikan pergantian tab, respons terlambat, 401, sesi berbeda dan koneksi putus. Pastikan draf tidak terkirim atau terlihat oleh guest.
 
 ### T56
