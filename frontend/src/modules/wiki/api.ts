@@ -1,8 +1,8 @@
 export class RequestError extends Error {
   constructor(public status: number) {
-    super(status === 409 ? 'Data telah berubah atau sudah ada. Salin draf sebelum memuat ulang.' :
-      status === 401 || status === 403 ? 'Sesi berakhir. Silakan masuk kembali.' :
-      status === 404 ? 'Data tidak ditemukan.' : 'Permintaan gagal. Periksa masukan dan coba lagi.')
+    super(status === 409 ? 'Data changed or already exists. Copy your draft before reloading.' :
+      status === 401 || status === 403 ? 'Session expired. Sign in again.' :
+      status === 404 ? 'Page or item not found.' : 'Request failed. Check your input and try again.')
   }
 }
 
@@ -22,5 +22,5 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
 }
 
 export function message(error: unknown) {
-  return error instanceof RequestError ? error.message : 'Koneksi gagal. Silakan coba lagi.'
+  return error instanceof RequestError ? error.message : 'Connection failed. Try again.'
 }

@@ -110,12 +110,12 @@ Lingkup ui-foundation.
 
 ### T37
 
-- [ ] **Tampilkan ruang dan pohon dalam bahasa Inggris**
+- [x] **Tampilkan ruang dan pohon dalam bahasa Inggris**
 
 Prasyarat [T36](#t36). Ukuran M. Berkas `U/wiki/Spaces.vue`, `U/wiki/Tree.vue`, `U/wiki/api.ts`, `E/space.spec.ts`, `E/page.spec.ts`.
 
 - [ ] **Kriteria penerimaan** — Kontrol ruang, pohon, pemindahan dan pesan API konsisten dalam bahasa Inggris. Nama ruang serta judul buatan pengguna tidak berubah. Gunakan locator Inggris untuk alur ruang dan halaman.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
 - [ ] **Skenario** — Periksa build dan locator pembuatan ruang serta halaman. Pemilik menguji judul kosong, halaman hilang dan perpindahan gagal.
 
 ### T38

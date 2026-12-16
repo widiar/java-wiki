@@ -33,16 +33,16 @@ async function create() {
 
 <template>
   <section class="spaces">
-    <h2>Ruang kerja</h2>
+    <h2>Spaces</h2>
     <section v-for="space in spaces" :key="space.id">
       <strong>{{ space.name }}</strong>
       <slot :space="space" />
     </section>
-    <button v-if="!creating" @click="creating = true">＋ Ruang baru</button>
+    <button v-if="!creating" @click="creating = true">＋ New space</button>
     <form v-else @submit.prevent="create">
-      <input v-model="name" aria-label="Nama ruang" placeholder="Nama ruang" required maxlength="120" />
-      <button :disabled="busy || !name.trim()">Buat ruang</button>
-      <button type="button" @click="creating = false">Batal</button>
+      <input v-model="name" aria-label="Space name" placeholder="Space name" required maxlength="120" />
+      <button :disabled="busy || !name.trim()">Create space</button>
+      <button type="button" @click="creating = false">Cancel</button>
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
   </section>

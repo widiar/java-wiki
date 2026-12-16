@@ -16,3 +16,9 @@ it('menolak diri sendiri dan keturunan sebagai tujuan pindah', () => {
   expect(destinations(pages, 1)).toEqual([])
   expect(destinations(pages, 2).map(p => p.id)).toEqual([1])
 })
+
+import { RequestError } from '../../src/modules/wiki/api'
+it('gives a readable error for a missing page or expired session', () => {
+  expect(new RequestError(404).message).toContain('not found')
+  expect(new RequestError(401).message).toContain('Sign in')
+})
