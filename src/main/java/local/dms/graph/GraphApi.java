@@ -13,7 +13,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 @RestController
 @RequestMapping("/api/graphs")
-record GraphApi(JdbcTemplate db, JsonMapper json) {
+class GraphApi {
+    private final JdbcTemplate db;
+    private final JsonMapper json;
+
+    GraphApi(JdbcTemplate db, JsonMapper json) {
+        this.db = db;
+        this.json = json;
+    }
     record Input(String name, JsonNode definition, Instant modified, boolean confirmPublic) {}
     record Graph(long id, String name, JsonNode definition, Instant modified) {}
 
@@ -53,9 +60,19 @@ record GraphApi(JdbcTemplate db, JsonMapper json) {
     }
 
     @PutMapping("/{id}")
-    Graph update(@PathVariable long id, @RequestBody Input input, Principal member) {
+    @org.springframework.transaction.annotation.Transactional
+    public Graph update(@PathVariable long id, @RequestBody Input input, Principal member) {
         String name = validate(input);
         if (input.modified() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var locked = db.queryForList("SELECT id FROM wiki.dms_graph WHERE id=? AND modified=? FOR UPDATE",
+                Long.class, id, java.sql.Timestamp.from(input.modified()));
+        if (locked.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        // Separate statement after acquiring the lock sees concurrent page publications.
+        boolean visible = Boolean.TRUE.equals(db.queryForObject("""
+                SELECT EXISTS (SELECT FROM wiki.dms_page_graph r JOIN wiki.dms_page p ON p.id=r.page_id
+                    WHERE r.graph_id=? AND p.visibility='PUBLIC' AND p.deleted_at IS NULL)
+                """, Boolean.class, id));
+        if (visible && !input.confirmPublic()) throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED);
         return db.query("""
                 UPDATE wiki.dms_graph SET name=?, definition=?::jsonb, author=?,
                   modified=greatest(clock_timestamp(),modified + interval '1 microsecond')

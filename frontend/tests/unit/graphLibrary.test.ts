@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest'
 import GraphLibrary from '../../src/modules/cinematic-flow/GraphLibrary.vue'
 import { newGraph } from '../../src/modules/cinematic-flow/graphModel'
 import { api } from '../../src/modules/wiki/api'
-vi.mock('../../src/modules/wiki/api', () => ({ api: vi.fn(), message: String }))
+vi.mock('../../src/modules/wiki/api', () => ({ api: vi.fn(), message: String, RequestError: Error }))
 it('loads a graph by ID and retains local edits on conflict', async () => {
   const saved = { id: 1, name: 'Original', modified: 'now', definition: newGraph() }
   vi.mocked(api).mockResolvedValueOnce([saved]).mockResolvedValueOnce(saved).mockRejectedValueOnce(new Error('Conflict'))

@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
-import { api, message } from '../wiki/api'
+import { api, message, RequestError } from '../wiki/api'
 import GraphPlayer from './GraphPlayer.vue'
 import { graphHistory } from './graphHistory'
 import { schedule, type Branch } from './simulation'
@@ -47,21 +47,33 @@ onUnmounted(() => window.removeEventListener('beforeunload', warn))
 const busy = ref(false)
 const error = ref('')
 
-async function save() {
+const confirming = ref(false)
+async function save(confirmPublic = false) {
+  confirming.value = false
   if (busy.value || !name.value.trim()) return
   busy.value = true
   error.value = ''
   try {
     const previous = props.initial
     const saved = await api<SavedGraph>(previous ? 'graphs/' + previous.id : 'graphs', previous ? 'PUT' : 'POST',
-      { name: name.value.trim(), definition: graph.value, modified: previous?.modified })
+      { name: name.value.trim(), definition: graph.value, modified: previous?.modified, confirmPublic })
     emit('saved', saved)
-  } catch (e) { error.value = message(e) }
+  } catch (e) {
+    if (e instanceof RequestError && e.status === 412) confirming.value = true
+    else error.value = message(e)
+  }
   finally { busy.value = false }
 }
 </script>
 <template>
   <Modal title="Cinematic Flow" class="graph-editor" :busy="busy" @cancel="close">
+    <Modal v-if="confirming" title="Update public graph?" @cancel="confirming = false">
+      <p>This graph appears on public pages. Guests will see your changes.</p>
+      <div class="dms-actions">
+        <button autofocus @click="confirming = false">Cancel</button>
+        <button class="primary" @click="save(true)">Update public graph</button>
+      </div>
+    </Modal>
     <UnsavedChangesModal v-if="leaving" @stay="leaving = false" @discard="emit('close')" />
     <div class="flow-bar">
       <input v-model="name" aria-label="Graph name" placeholder="Graph name" maxlength="240" autofocus />

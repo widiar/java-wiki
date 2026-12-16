@@ -540,12 +540,12 @@ Prasyarat [T66](#t66), [T49](#t49). Ukuran M. Berkas `M/V12__page_graph.sql`, `J
 
 ### T68
 
-- [ ] **Konfirmasi perubahan graph yang tampil publik**
+- [x] **Konfirmasi perubahan graph yang tampil publik**
 
 Prasyarat [T67](#t67). Ukuran M. Berkas `J/graph/GraphApi.java`, `J/graph/GraphReferences.java`, `T/graph/PublicGraphTest.java`, `G/GraphEditor.vue`, `V/publicGraph.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Server memeriksa ulang pemakaian publik saat menyimpan di bawah penguncian yang sama dengan publikasi halaman. Tanpa konfirmasi, tolak perubahan graph publik dan tampilkan modal. Konfirmasi tidak boleh melewati konflik modified.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=PublicGraphTest test` dan `npm --prefix frontend run test:unit -- --run publicGraph.test.ts`
+- [x] **Kriteria penerimaan** — Server memeriksa ulang pemakaian publik saat menyimpan di bawah penguncian yang sama dengan publikasi halaman. Tanpa konfirmasi, tolak perubahan graph publik dan tampilkan modal. Konfirmasi tidak boleh melewati konflik modified.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=PublicGraphTest test` dan `npm --prefix frontend run test:unit -- --run publicGraph.test.ts`
 - [ ] **Skenario** — Uji batal, setuju, konflik setelah setuju dan halaman dipublikasikan sesudah editor terbuka. Batal menjaga draf serta seluruh pembaca tetap melihat data lama.
 
 ### T69
