@@ -1,0 +1,7 @@
+# Cinematic Flow
+
+[Upstream class, revision ac207ae9ba271f806af29f4047f7def7c4bd0852](https://github.com/widiar/cinematic-flow/blob/ac207ae9ba271f806af29f4047f7def7c4bd0852/cinematic-flow.js)
+
+Original SHA-256 `a48d38af2346f849193de13bc7cc97a32521816eb6015c4193bf93844538893a`. The owner authorized modification and bundling in DMS.
+
+The local ES module exports the Canvas class only. It preserves zero coordinates, disables audio and interaction when requested, scopes mouse releases to the originating canvas, emits move and connect operations to the DMS editor and disposes global listeners, frames and timers. The Vue adapter owns presentation, playback and persisted data.

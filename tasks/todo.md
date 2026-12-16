@@ -404,12 +404,12 @@ Lingkup cinematic-flow.
 
 ### T58
 
-- [ ] **Render graph contoh dari library lokal**
+- [x] **Render graph contoh dari library lokal**
 
 Prasyarat [T57](#t57), [T48](#t48). Ukuran M. Berkas `G/vendor/cinematic-flow.js`, `G/vendor/source.md`, `G/engine.ts`, `G/GraphCanvas.vue`, `V/graphCanvas.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Catat revisi, checksum dan penyesuaian sumber berizin. Adapter Vue memuat graph contoh pada canvas lokal, mengubah tema saat aktif dan melepas listener, timer serta animasi saat ditutup.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphCanvas.test.ts`
+- [x] **Kriteria penerimaan** — Catat revisi, checksum dan penyesuaian sumber berizin. Adapter Vue memuat graph contoh pada canvas lokal, mengubah tema saat aktif dan melepas listener, timer serta animasi saat ditutup.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphCanvas.test.ts`
 - [ ] **Skenario** — Mount dua instance, ganti tema, unmount dan buka kembali. Verifikasi sumber tidak diambil saat runtime dan event hanya ditangani satu kali.
 
 ### T59
