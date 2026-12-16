@@ -666,12 +666,12 @@ Prasyarat [T75](#t75). Ukuran M. Berkas `C/mapCells.ts`, `C/ImportDialog.vue`, `
 
 ### T77
 
-- [ ] **Buka konversi dari blok draw.io**
+- [x] **Buka konversi dari blok draw.io**
 
 Prasyarat [T76](#t76), [T69](#t69). Ukuran M. Berkas `U/wiki/Page.vue`, `U/diagram/DiagramDialog.vue`, `C/ImportDialog.vue`, `G/GraphEditor.vue`, `V/convertBlock.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Convert to Cinematic Flow memakai XML sumber dari blok milik anggota. Pertahankan draf halaman termasuk perubahan lokal, posisi blok, file preview dan XML asli saat beralih editor.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run convertBlock.test.ts`
+- [x] **Kriteria penerimaan** — Convert to Cinematic Flow memakai XML sumber dari blok milik anggota. Pertahankan draf halaman termasuk perubahan lokal, posisi blok, file preview dan XML asli saat beralih editor.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run convertBlock.test.ts`
 - [ ] **Skenario** — Uji konversi berhasil, XML rusak, batal pada tiap layar dan guest. Periksa tidak ada graph tersimpan sebelum Save graph.
 
 ### T78

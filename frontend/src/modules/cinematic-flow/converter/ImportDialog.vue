@@ -5,11 +5,16 @@ import { FILE_LIMIT, readDiagram, type Diagram } from './readDiagram'
 import { decodePage } from './decodePage'
 import { mapCells, type Conversion } from './mapCells'
 
+const props = defineProps<{ xml?: string }>()
 const emit = defineEmits<{ close: []; ready: [conversion: Conversion] }>()
 const pages = shallowRef<Diagram[]>([])
 const selected = ref(0)
 const error = ref('')
 const busy = ref(false)
+if (props.xml !== undefined) {
+  try { pages.value = readDiagram(props.xml) }
+  catch (e) { error.value = (e as Error).message }
+}
 async function openFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -37,7 +42,7 @@ async function convert() {
 </script>
 <template>
   <Modal title="Import draw.io" @cancel="emit('close')">
-    <input aria-label="Diagram file" type="file" accept=".drawio,.xml" :disabled="busy" @change="openFile" />
+    <input v-if="xml === undefined" aria-label="Diagram file" type="file" accept=".drawio,.xml" :disabled="busy" @change="openFile" />
     <label v-if="pages.length > 1">Choose one of {{ pages.length }} diagram pages
       <select v-model="selected" :disabled="busy">
         <option v-for="(page, i) in pages" :key="i" :value="i">{{ page.name }}</option>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
+import ImportDialog from '../cinematic-flow/converter/ImportDialog.vue'
+import GraphEditor from '../cinematic-flow/GraphEditor.vue'
+import type { Conversion } from '../cinematic-flow/converter/mapCells'
 import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
 import TeamsDialog from '../teams-link/TeamsDialog.vue'
 import ToolbarButton from '../editor/ToolbarButton.vue'
@@ -117,6 +120,20 @@ const editor = useEditor({
   onContentError: () => { error.value = 'Unrecognized page content. Editing is disabled.' },
 })
 
+const source = ref<{ xml: string; pos: number }>()
+const conversion = ref<Conversion>()
+const diagrams = computed(() => {
+  const result: { xml: string; pos: number }[] = []
+  editor.value?.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'diagram') result.push({ xml: node.attrs.xml, pos })
+  })
+  return result
+})
+function cancelConversion() {
+  conversion.value = undefined
+  source.value = undefined
+}
+
 function edit() {
   editing.value = true
   editor.value?.setEditable(true, false)
@@ -173,6 +190,13 @@ async function save() {
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
     <GraphLibrary v-if="picking" picking @pick="insertGraph" @close="picking = false" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
+    <div v-if="editing && !busy && diagrams.length" class="tools">
+      <button v-for="(item, index) in diagrams" :key="item.pos" data-convert @click="source = item">
+        Convert to Cinematic Flow<span v-if="diagrams.length > 1"> · Diagram {{ index + 1 }}</span>
+      </button>
+    </div>
+    <ImportDialog v-if="source && !conversion" :xml="source.xml" @close="cancelConversion" @ready="conversion = $event" />
+    <GraphEditor v-if="conversion" :conversion="conversion" @close="cancelConversion" @saved="cancelConversion" />
     <EditorContent :editor="editor" />
   </article>
 </template>
