@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
 import Highlight from '@tiptap/extension-highlight'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
+import { Table2, List, ListOrdered, ListChecks, Quote, Minus, MessageSquare, SquareCode } from '@lucide/vue'
 
 const Callout = Node.create({
   name: 'callout',
@@ -38,15 +39,15 @@ export const extensions = [
   TableKit, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
 ]
 
-type Block = { type: string; label: string; insert: (editor: Editor) => void }
+type Block = { type: string; label: string; icon: typeof List; insert: (editor: Editor) => void }
 
 export const blocks: Block[] = [
-  { type: 'table', label: 'Table', insert: e => e.commands.insertTable({ rows: 3, cols: 3 }) },
-  { type: 'codeBlock', label: 'Code block', insert: e => e.commands.toggleCodeBlock() },
-  { type: 'bulletList', label: 'Bulleted list', insert: e => e.commands.toggleBulletList() },
-  { type: 'orderedList', label: 'Numbered list', insert: e => e.commands.toggleOrderedList() },
-  { type: 'taskList', label: 'Checklist', insert: e => e.commands.toggleTaskList() },
-  { type: 'blockquote', label: 'Blockquote', insert: e => e.commands.toggleBlockquote() },
-  { type: 'horizontalRule', label: 'Horizontal rule', insert: e => e.commands.setHorizontalRule() },
-  { type: 'callout', label: 'Callout', insert: e => e.commands.toggleWrap('callout') },
+  { type: 'table', icon: Table2, label: 'Table', insert: e => e.commands.insertTable({ rows: 3, cols: 3 }) },
+  { type: 'codeBlock', icon: SquareCode, label: 'Code block', insert: e => e.commands.toggleCodeBlock() },
+  { type: 'bulletList', icon: List, label: 'Bulleted list', insert: e => e.commands.toggleBulletList() },
+  { type: 'orderedList', icon: ListOrdered, label: 'Numbered list', insert: e => e.commands.toggleOrderedList() },
+  { type: 'taskList', icon: ListChecks, label: 'Checklist', insert: e => e.commands.toggleTaskList() },
+  { type: 'blockquote', icon: Quote, label: 'Blockquote', insert: e => e.commands.toggleBlockquote() },
+  { type: 'horizontalRule', icon: Minus, label: 'Horizontal rule', insert: e => e.commands.setHorizontalRule() },
+  { type: 'callout', icon: MessageSquare, label: 'Callout', insert: e => e.commands.toggleWrap('callout') },
 ]

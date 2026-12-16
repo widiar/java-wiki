@@ -32,7 +32,6 @@ it('undoes and redoes a draft without losing the selection', async () => {
   await new Promise(resolve => requestAnimationFrame(() => resolve(true)))
   await button('Redo').trigger('click')
   expect(editor.isActive('bold')).toBe(true)
-  expect(view.get('summary').text()).toBe('More')
   view.unmount()
   editor.destroy()
 })

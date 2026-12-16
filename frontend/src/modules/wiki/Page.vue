@@ -2,6 +2,9 @@
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks } from '../editor/blocks'
+import { filterCommands, slashQuery } from '../editor/slash'
+import { Pilcrow, Heading1, Heading2, Heading3, ImagePlus } from '@lucide/vue'
+import type { Editor } from '@tiptap/vue-3'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
 import Modal from '../../shared/Modal.vue'
@@ -35,7 +38,6 @@ watch(visibility, () => { dirty.value = true })
 const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
-const inserting = ref(false)
 const diagram = ref<{ xml: string; pos?: number }>()
 function saveDiagram(xml: string, file: File) {
   const pos = diagram.value?.pos
@@ -46,7 +48,6 @@ function saveDiagram(xml: string, file: File) {
 }
 const teams = ref<{ url: string; label: string; pos?: number }>()
 function openTeams() {
-  inserting.value = false
   teams.value = { url: '', label: '' }
 }
 function saveTeams(url: string, label: string) {
@@ -75,10 +76,44 @@ function insertGraph(id: number) {
   editor.value?.chain().focus().insertContent({ type: 'graph', attrs: { id } }).run()
 }
 const actions = insertionActions({
-  graph: () => { inserting.value = false; picking.value = true },
+  graph: () => { picking.value = true },
   teams: openTeams,
-  diagram: () => { diagram.value = { xml: '' }; inserting.value = false },
+  diagram: () => { diagram.value = { xml: '' } },
 })
+const picker = ref<HTMLInputElement>()
+const headings = [Heading1, Heading2, Heading3] as const
+const commands = [
+  { label: 'Paragraph', icon: Pilcrow, run: (e: Editor) => e.chain().focus().setParagraph().run() },
+  ...headings.map((icon, i) => ({ label: 'Heading ' + (i + 1), icon,
+    run: (e: Editor) => e.chain().focus().setHeading({ level: (i + 1) as 1 | 2 | 3 }).run() })),
+  ...blocks.map(b => ({ label: b.label, icon: b.icon, run: (e: Editor) => { b.insert(e); e.commands.focus() } })),
+  { label: 'Image', icon: ImagePlus, run: () => picker.value?.click() },
+  ...actions.map(a => ({ label: a.label, icon: a.icon, run: a.run })),
+]
+const slash = ref<{ from: number; to: number; query: string; left: number; top: number }>()
+const slashIndex = ref(0)
+let dismissed: number | undefined
+const matches = computed(() => slash.value ? filterCommands(commands, slash.value.query) : [])
+function updateSlash() {
+  const instance = editor.value
+  const found = instance?.isEditable && !busy.value ? slashQuery(instance.state) : null
+  if (!found) dismissed = undefined
+  if (!found || found.from === dismissed) { slash.value = undefined; return }
+  if (slash.value?.query !== found.query) slashIndex.value = 0
+  let left = 0, top = 0
+  try { ({ left, bottom: top } = instance!.view.coordsAtPos(found.from)) } catch { /* no layout (tests) */ }
+  slash.value = { ...found, left, top }
+}
+function runSlash(index: number) {
+  const item = matches.value[index]
+  const range = slash.value
+  if (!item || !range || !editor.value) return
+  editor.value.chain().focus().deleteRange(range).run()
+  slash.value = undefined
+  item.run(editor.value)
+}
+onMounted(() => window.addEventListener('scroll', updateSlash, true))
+onUnmounted(() => window.removeEventListener('scroll', updateSlash, true))
 const editor = useEditor({
   extensions: documentExtensions(images),
   editorProps: {
@@ -97,26 +132,25 @@ const editor = useEditor({
       }
       return false
     },
-    handleKeyDown(view, event) {
-      if (inserting.value && event.key === 'Escape') {
-        inserting.value = false
-        return true
-      }
-      if (inserting.value && event.key === 's' && view.state.selection.$from.parent.textContent === 'team') {
-        editor.value?.commands.deleteRange({ from: view.state.selection.from - 4, to: view.state.selection.from })
-        openTeams()
-        return true
-      }
-      if (event.key === '/' && view.editable && view.state.selection.$from.parent.content.size === 0) {
-        inserting.value = true
-        return true
-      }
-      return false
+    handleKeyDown(_, event) {
+      if (!slash.value) return false
+      const count = matches.value.length
+      if (event.key === 'Escape') {
+        dismissed = slash.value.from
+        slash.value = undefined
+      } else if (count && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        slashIndex.value = (slashIndex.value + (event.key === 'ArrowDown' ? 1 : count - 1)) % count
+      } else if (count && (event.key === 'Enter' || event.key === 'Tab')) {
+        runSlash(slashIndex.value)
+      } else return false
+      return true
     },
   },
   content: JSON.parse(props.page.content),
   editable: false,
-  onUpdate: () => { dirty.value = true },
+  onUpdate: () => { dirty.value = true; updateSlash() },
+  onSelectionUpdate: updateSlash,
+  onBlur: () => { slash.value = undefined },
   enableContentCheck: true,
   onContentError: () => { error.value = 'Unrecognized page content. Editing is disabled.' },
 })
@@ -192,15 +226,16 @@ async function save() {
       <template #actions>
         <ToolbarButton v-for="action in actions" :key="action.label" :label="action.label" :icon="action.icon" @click="action.run" />
       </template>
-      <button :aria-expanded="inserting" @click="inserting = !inserting">Insert /</button>
     </Toolbar>
-    <div v-if="inserting && editing && editor && !busy" class="tools" @keydown.esc="inserting = false">
-      <button v-for="block in blocks" :key="block.type" @click="block.insert(editor); editor.commands.focus(); inserting = false">
-        {{ block.label }}
-      </button>
-      <button v-for="action in actions" :key="action.label" @click="action.run">{{ action.label }}</button>
-      <button @click="inserting = false">Cancel</button>
-    </div>
+    <input ref="picker" type="file" hidden accept="image/png,image/webp,image/jpeg" multiple
+      @change="insert(picker?.files); picker!.value = ''" />
+    <ul v-if="editing && slash && matches.length" class="slash-menu" role="listbox" aria-label="Insert block"
+      :style="{ left: slash.left + 'px', top: slash.top + 4 + 'px' }">
+      <li v-for="(item, i) in matches" :key="item.label" role="option" :aria-selected="i === slashIndex"
+        @pointerenter="slashIndex = i" @mousedown.prevent="runSlash(i)">
+        <component :is="item.icon" :size="16" aria-hidden="true" />{{ item.label }}
+      </li>
+    </ul>
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
     <GraphLibrary v-if="picking" picking @pick="insertGraph" @close="picking = false" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
@@ -223,6 +258,10 @@ async function save() {
 </template>
 
 <style>
+.slash-menu { position: fixed; z-index: 40; margin: 0; padding: .3rem; list-style: none; width: 14rem; max-height: 18rem; overflow-y: auto;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 .75rem 2rem #06153d26; }
+.slash-menu li { display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border-radius: .4rem; cursor: pointer; }
+.slash-menu li[aria-selected=true] { background: var(--tint); color: var(--accent); }
 .page-actions { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
 .workspace .page-actions button { background: var(--accent); color: var(--paper); padding-inline: 1.25rem; }
 .workspace input.page-title { margin: 1rem 0; font-size: 2rem; font-weight: 700; width: 100%; }

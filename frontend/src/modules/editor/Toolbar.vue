@@ -2,8 +2,7 @@
 import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
-import { Table2, ImagePlus, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
-import { List, ListOrdered, ListChecks, Quote, Minus, MessageSquare, SquareCode } from '@lucide/vue'
+import { ImagePlus, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
@@ -22,12 +21,6 @@ function updateState() { revision.value++ }
 props.editor.on('transaction', updateState)
 onBeforeUnmount(() => props.editor.off('transaction', updateState))
 const alignments = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight], ['justify', AlignJustify]] as const
-const blockIcons: Partial<Record<string, typeof List>> = { table: Table2, bulletList: List, orderedList: ListOrdered, taskList: ListChecks, blockquote: Quote,
-  horizontalRule: Minus, callout: MessageSquare, codeBlock: SquareCode }
-const tools = blocks.flatMap(block => {
-  const icon = blockIcons[block.type]
-  return icon ? [{ ...block, icon }] : []
-})
 const marks = [
   ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
   ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
@@ -90,19 +83,13 @@ function apply() {
       <ToolbarButton label="Add column" :icon="Columns3" @click="editor.chain().focus().addColumnAfter().run()" />
       <ToolbarButton label="Delete table" :icon="RemoveTable" @click="editor.chain().focus().deleteTable().run()" />
     </template>
-    <ToolbarButton v-for="block in tools" :key="block.type" :icon="block.icon" :label="block.label"
+    <ToolbarButton v-for="block in blocks" :key="block.type" :icon="block.icon" :label="block.label"
       :active="editor.isActive(block.type)" @click="block.insert(editor); editor.commands.focus()" />
     <slot name="actions" />
-    <details class="extra-tools">
-      <summary>More</summary>
-      <div class="tools"><slot /></div>
-    </details>
   </div>
 </template>
 
 <style>
-.extra-tools summary { padding: .4rem; cursor: pointer; color: var(--accent); }
-.extra-tools[open] { flex-basis: 100%; }
 .tools[role=group] { border-block: 1px solid var(--line); margin-block: .6rem; background: var(--paper); }
 .tools { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; padding: .4rem 0; }
 .tools [aria-pressed=true] { background: var(--tint); color: var(--accent); }
