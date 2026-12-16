@@ -20,7 +20,13 @@ onMounted(() => {
     observer.observe(shell, { attributeFilter: ['data-theme'] })
   }
 })
-watch(() => props.graph, graph => engine?.flow.loadJSON(graph), { deep: true })
+watch(() => props.graph, graph => {
+  const flow = engine?.flow
+  if (!flow) return
+  const camera = { ...flow.camera }
+  flow.loadJSON(graph)
+  Object.assign(flow.camera, camera)
+}, { deep: true })
 onUnmounted(() => { observer?.disconnect(); engine?.destroy() })
 defineExpose({ flow: () => engine?.flow })
 </script>

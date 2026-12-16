@@ -508,19 +508,19 @@ Prasyarat [T64](#t64). Ukuran M. Berkas `G/Properties.vue`, `G/simulation.ts`, `
 
 ### T66
 
-- [ ] **Putar graph dengan kontrol terisolasi**
+- [x] **Putar graph dengan kontrol terisolasi**
 
 Prasyarat [T65](#t65). Ukuran M. Berkas `G/GraphPlayer.vue`, `G/GraphCanvas.vue`, `G/GraphEditor.vue`, `G/engine.ts`, `V/graphPlayer.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Play, Pause dan Reset bekerja saat edit dan baca. Dua instance independen, tema langsung mengikuti DMS. Reset tidak mengubah definisi dan posisi partikel tidak tersimpan.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphPlayer.test.ts`
+- [x] **Kriteria penerimaan** — Play, Pause dan Reset bekerja saat edit dan baca. Dua instance independen, tema langsung mengikuti DMS. Reset tidak mengubah definisi dan posisi partikel tidak tersimpan.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphPlayer.test.ts`
 - [ ] **Skenario** — Jalankan dua pemutar, jeda satu, ganti tema dan reset yang lain. Pastikan tidak ada timer ganda, indikator perubahan palsu atau perubahan warna pengguna.
 
 ### C12
 
 Tinjauan setelah T64–T66.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Gunakan jam simulasi terkontrol untuk membandingkan urutan dan cabang sebelum dan sesudah simpan. Periksa tidak ada callback dari input pengguna dan tidak ada animasi tersisa setelah keluar.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

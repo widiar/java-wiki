@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
-import GraphCanvas from './GraphCanvas.vue'
+import GraphPlayer from './GraphPlayer.vue'
 import { graphHistory } from './graphHistory'
 import { schedule, type Branch } from './simulation'
 import Properties from './Properties.vue'
@@ -15,7 +15,7 @@ const name = ref(props.initial?.name ?? '')
 const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : newGraph())
 const { undo, redo, previous: undoStack, next: redoStack } = graphHistory(graph)
 const selected = ref<string | undefined>(graph.value.nodes[0]?.id)
-const canvas = ref<InstanceType<typeof GraphCanvas>>()
+const canvas = ref<InstanceType<typeof GraphPlayer>>()
 function insert(type: NodeType, point?: { x: number; y: number }) {
   selected.value = addNode(graph.value, type, point)
 }
@@ -85,7 +85,7 @@ async function save() {
         <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"
           @dragstart="$event.dataTransfer?.setData('application/x-flow-node', type)">{{ type }}</button>
       </section>
-      <GraphCanvas ref="canvas" :graph="graph" editable @dragover.prevent @drop.prevent="drop" @connect="connect(graph, $event.from, $event.to)" @select="selected = $event" @move="move" />
+      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" @connect="connect(graph, $event.from, $event.to)" @select="selected = $event" @move="move" />
       <Properties v-model="graph" v-model:selected="selected" />
     </div>
   </Modal>
