@@ -22,3 +22,18 @@ Untuk database uji terisolasi yang sudah dimigrasi, pemilik dapat menjalankan `m
 Pemilik menjalankan `npm --prefix frontend run test:e2e -- guest.spec.ts document.spec.ts` untuk memeriksa izin guest, gambar, pemulihan dan publikasi ulang.
 
 Pemilik dapat menjalankan `mvn -Dtest=GraphSharingProbe test` pada database uji terisolasi setelah migrasi. Dua transaksi menguji publikasi dan perubahan graph dengan urutan terbalik. Jalankan `npm --prefix frontend run test:e2e -- graph.spec.ts` untuk memeriksa peringatan, pembatalan, publikasi dan pencabutan akses.
+
+## V2: upgrade, restart dan serah terima (T80)
+
+Semua langkah dijalankan pemilik dengan data sintetis di database uji terisolasi. Belum ada hasil yang tercatat. Jangan menandai baris sebagai lulus sebelum dijalankan.
+
+1. **Database baru.** Kosongkan schema `wiki` uji, jalankan `mvn -Dtest=MigrationProbe test` dua kali. Hasil kedua harus nol migrasi baru.
+2. **Upgrade V1–V7.** Pada database yang sudah di V7 dan berisi halaman lama, jalankan probe yang sama. Periksa V8–V12 terpasang, semua halaman lama `PRIVATE`, dan tidak ada langkah yang menyentuh file gambar atau NAS.
+3. **Alur dokumen.** Dengan JAR aktif dan dua akun uji (`DMS_TEST_USER`, `DMS_SECOND_USER`), jalankan `npm --prefix frontend run test:e2e`. Ulangi dengan `DMS_THEME=dark` untuk tema gelap. Spesifikasi: `document.spec.ts` (dua akun, Teams, gambar, diagram, konflik, Trash), `guest.spec.ts` (guest, visibility, Restore Private), `graph.spec.ts` dan `converter.spec.ts` (graph bersama, impor draw.io).
+4. **Keyboard.** Ulangi satu alur manual hanya dengan Tab, Enter, Space dan Escape pada kedua tema.
+5. **Restart.** Catat ID halaman, ID graph, ID gambar dan visibilitas dari antarmuka. Hentikan JAR, mulai lagi tanpa direktori gambar. Periksa isi, gambar, pratinjau draw.io, pemutaran graph, dan akses guest sama seperti sebelumnya.
+
+| Lingkungan | Migrasi | Playwright terang | Playwright gelap | Keyboard | Restart |
+|---|---|---|---|---|---|
+| Database baru | Menunggu | Menunggu | Menunggu | Menunggu | Menunggu |
+| Upgrade V1–V7 | Menunggu | Menunggu | Menunggu | Menunggu | Menunggu |

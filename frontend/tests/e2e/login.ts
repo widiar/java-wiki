@@ -9,4 +9,5 @@ export async function login(page: Page, second = false) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
+  if (process.env.DMS_THEME === 'dark') await page.getByRole('button', { name: 'Use dark theme' }).click()
 }

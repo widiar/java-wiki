@@ -708,12 +708,12 @@ Prasyarat [T78](#t78). Ukuran M. Berkas `T/DiagramBundleTest.java`, `src/test/re
 
 ### T80
 
-- [ ] **Ulangi alur dokumen setelah upgrade dan restart**
+- [x] **Ulangi alur dokumen setelah upgrade dan restart**
 
 Prasyarat [T79](#t79). Ukuran M. Berkas `E/document.spec.ts`, `E/guest.spec.ts`, `E/converter.spec.ts`, `docs/acceptance.md`.
 
 - [ ] **Kriteria penerimaan** — Matriks mencakup database baru dan upgrade V1–V7 tanpa file gambar lama, halaman lama Private, dua akun, graph bersama, Teams, gambar dan guest. Periksa kedua tema, keyboard, konflik, Trash dan restart tanpa NAS.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run typecheck && mvn -B package`
 - [ ] **Skenario** — Pemilik menjalankan seluruh Playwright lalu memeriksa kembali ID, isi, gambar, preview, pemutaran serta visibilitas sesudah restart. Pisahkan hasil per lingkungan.
 
 ### T81
