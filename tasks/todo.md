@@ -550,19 +550,19 @@ Prasyarat [T67](#t67). Ukuran M. Berkas `J/graph/GraphApi.java`, `J/graph/GraphR
 
 ### T69
 
-- [ ] **Sisipkan graph tersimpan melalui Tiptap**
+- [x] **Sisipkan graph tersimpan melalui Tiptap**
 
 Prasyarat [T68](#t68), [T48](#t48). Ukuran M. Berkas `G/GraphBlock.ts`, `G/GraphPicker.vue`, `U/editor/document.ts`, `U/wiki/Page.vue`, `V/graphBlock.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Insert graph memilih graph tersimpan dari toolbar dan merender GraphPlayer. Save halaman membuat referensi. Batal tidak menghapus graph mandiri. Dua halaman yang dibuka ulang memakai graph terkini.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphBlock.test.ts`
+- [x] **Kriteria penerimaan** — Insert graph memilih graph tersimpan dari toolbar dan merender GraphPlayer. Save halaman membuat referensi. Batal tidak menghapus graph mandiri. Dua halaman yang dibuka ulang memakai graph terkini.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run graphBlock.test.ts`
 - [ ] **Skenario** — Uji batal pilih, batal halaman, dua blok berbeda, penggantian dan buka ulang setelah perubahan graph. Pastikan halaman tidak perlu disimpan ulang.
 
 ### C13
 
 Tinjauan setelah T67–T69.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Uji penyimpanan terpisah untuk graph dan halaman. Verifikasi penyimpanan graph publik selalu meminta konfirmasi sebelum akses guest ke graph diaktifkan.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

@@ -4,6 +4,7 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { blocks } from '../editor/blocks'
 import { draftFiles } from '../editor/images'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
+import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
 import TeamsDialog from '../teams-link/TeamsDialog.vue'
 import ToolbarButton from '../editor/ToolbarButton.vue'
 import { documentExtensions, insertionActions } from '../editor/document'
@@ -64,7 +65,13 @@ function insert(files?: FileList | null, pos?: number) {
   } catch (e) { error.value = (e as Error).message }
   return true
 }
+const picking = ref(false)
+function insertGraph(id: number) {
+  picking.value = false
+  editor.value?.chain().focus().insertContent({ type: 'graph', attrs: { id } }).run()
+}
 const actions = insertionActions({
+  graph: () => { inserting.value = false; picking.value = true },
   teams: openTeams,
   diagram: () => { diagram.value = { xml: '' }; inserting.value = false },
 })
@@ -164,6 +171,7 @@ async function save() {
       <button @click="inserting = false">Cancel</button>
     </div>
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
+    <GraphLibrary v-if="picking" picking @pick="insertGraph" @close="picking = false" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <EditorContent :editor="editor" />
   </article>
