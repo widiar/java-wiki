@@ -17,7 +17,7 @@ final class ReaderDocument {
         var result = JSON.createObjectNode().put("type", type);
         if ("text".equals(type)) result.put("text", node.path("text").asString(""));
         Set<String> allowed = switch (type) {
-            case "diagram", "image" -> Set.of("id");
+            case "graph", "diagram", "image" -> Set.of("id");
             case "teamsLink" -> Set.of("url", "label");
             case "heading" -> Set.of("level", "textAlign");
             case "paragraph" -> Set.of("textAlign");

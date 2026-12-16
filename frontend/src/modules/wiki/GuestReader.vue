@@ -35,7 +35,7 @@ async function load() {
     const page = await api<Page>('public/pages/' + id)
     if (token !== request) return
     editor.value = new Editor({
-      extensions: documentExtensions(draftFiles()),
+      extensions: documentExtensions(draftFiles(), true),
       content: JSON.parse(page.content), editable: false,
     })
     current.value = page

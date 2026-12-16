@@ -572,12 +572,12 @@ Lingkup cinematic-flow.
 
 ### T70
 
-- [ ] **Putar graph pada halaman Public**
+- [x] **Putar graph pada halaman Public**
 
 Prasyarat [T69](#t69), [T54](#t54). Ukuran M. Berkas `J/identity/SecurityConfig.java`, `J/graph/PublicGraphApi.java`, `J/wiki/ReaderDocument.java`, `G/GraphBlock.ts`, `T/graph/GuestGraphTest.java`.
 
-- [ ] **Kriteria penerimaan** — Jalur GET publik mengembalikan hanya definisi pemutaran ketika ada referensi Public aktif. Daftar anggota, penulis dan pemakai lain tetap privat. Akses langsung diperiksa ulang tanpa menggunakan cache lama.
-- [ ] **Verifikasi terfokus** — `mvn -B -Dtest=GuestGraphTest test`
+- [x] **Kriteria penerimaan** — Jalur GET publik mengembalikan hanya definisi pemutaran ketika ada referensi Public aktif. Daftar anggota, penulis dan pemakai lain tetap privat. Akses langsung diperiksa ulang tanpa menggunakan cache lama.
+- [x] **Verifikasi terfokus** — `mvn -B -Dtest=GuestGraphTest test`
 - [ ] **Skenario** — Uji dua halaman publik dan satu privat. Hapus referensi satu per satu, ubah ke Private, pindahkan ke Trash dan periksa 404. Guest tidak dapat menulis.
 
 ### T71

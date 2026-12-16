@@ -13,6 +13,8 @@ class GuestAccessTest extends SessionTestSupport {
         mvc.perform(get("/api/pages/1")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/trash")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/images/abc")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/graphs/7")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/graphs")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/public/pages/1").with(csrf())).andExpect(status().isUnauthorized());
     }
     @Test

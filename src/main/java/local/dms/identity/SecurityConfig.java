@@ -38,7 +38,7 @@ class SecurityConfig {
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/assets/**", "/api/health", "/api/csrf").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/images/{id}", "/api/public/pages", "/api/public/pages/{id}").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/graphs/{id}", "/api/images/{id}", "/api/public/pages", "/api/public/pages/{id}").permitAll()
                         .anyRequest().authenticated())
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.disable())

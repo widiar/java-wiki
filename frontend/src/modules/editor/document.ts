@@ -3,8 +3,8 @@ import { extensions } from './blocks'
 import type { draftFiles } from './images'
 import { TeamsLink } from '../teams-link/teams'
 
-export function documentExtensions(images: ReturnType<typeof draftFiles>) {
-  return [...extensions, images.extension, images.diagram, TeamsLink, GraphBlock]
+export function documentExtensions(images: ReturnType<typeof draftFiles>, publicOnly = false) {
+  return [...extensions, images.extension, images.diagram, TeamsLink, GraphBlock.configure({ publicOnly })]
 }
 
 import { Workflow, Network, FileSymlink } from '@lucide/vue'

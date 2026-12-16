@@ -14,7 +14,7 @@ watch(() => props.node.attrs.id, async (id, _, cleanup) => {
   error.value = ''
   graph.value = undefined
   try {
-    const data = await api<SavedGraph>('graphs/' + id)
+    const data = await api<SavedGraph>((props.extension.options.publicOnly ? 'public/' : '') + 'graphs/' + id)
     if (current) graph.value = data
   } catch (e) { if (current) error.value = message(e) }
 }, { immediate: true })
