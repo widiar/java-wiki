@@ -1,25 +1,24 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
+import Modal from '../../shared/Modal.vue'
 import { teamsUrl } from './teams'
 
 const props = defineProps<{ initial: { url: string; label: string } }>()
 const emit = defineEmits<{ save: [url: string, label: string]; cancel: [] }>()
 const url = ref(props.initial.url)
 const label = ref(props.initial.label)
-const dialog = ref<HTMLDialogElement>()
-onMounted(() => dialog.value?.showModal())
+
 </script>
 <template>
-  <dialog ref="dialog" aria-labelledby="teams-title" @cancel="emit('cancel')">
-    <h2 id="teams-title">Tautan file Teams</h2>
+  <Modal title="Teams link" @cancel="emit('cancel')">
     <form @submit.prevent="emit('save', url.trim(), label.trim())">
-      <label>Alamat Teams atau SharePoint<input v-model="url" type="url" required /></label>
-      <label>Nama tampilan<input v-model="label" required /></label>
-      <p v-if="url && !teamsUrl(url.trim())" role="alert">Gunakan alamat HTTPS Teams atau SharePoint.</p>
-      <button type="button" @click="emit('cancel')">Batal</button>
-      <button type="submit" :disabled="!teamsUrl(url.trim()) || !label.trim()">Terapkan</button>
+      <label>Teams or SharePoint URL<input v-model="url" type="url" required /></label>
+      <label>Display name<input v-model="label" required /></label>
+      <p v-if="url && !teamsUrl(url.trim())" role="alert">Use an HTTPS Teams or SharePoint URL.</p>
+      <button type="button" @click="emit('cancel')">Cancel</button>
+      <button type="submit" :disabled="!teamsUrl(url.trim()) || !label.trim()">Apply</button>
     </form>
-  </dialog>
+  </Modal>
 </template>
 <style>
 .workspace dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; width: min(28rem, 94vw); padding: 1.5rem; }

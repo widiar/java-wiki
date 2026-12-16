@@ -15,7 +15,7 @@ export const TeamsLink = Node.create({
   addAttributes: () => ({ url: { default: '' }, label: { default: '' } }),
   renderHTML({ node }) {
     const href = teamsUrl(node.attrs.url)
-    if (!href) return ['p', 'Tautan tidak valid']
+    if (!href) return ['p', 'Invalid link']
     return ['a', { class: 'teams-card', href, target: '_blank', rel: 'noopener noreferrer' },
       ['strong', {}, String(node.attrs.label)], ['small', {}, 'Microsoft 365 ↗']]
   },

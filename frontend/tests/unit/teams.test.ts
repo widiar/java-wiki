@@ -8,3 +8,12 @@ it('menerima tautan Microsoft saja dan menjaga parameter asli', () => {
   for (const invalid of ['https://a.sharepoint.com.fake.net/', 'http://teams.microsoft.com/', 'javascript:x',
     'https://user@teams.microsoft.com/a', 'https://fakesharepoint.com']) expect(teamsUrl(invalid)).toBeNull()
 })
+
+import { mount } from '@vue/test-utils'
+import TeamsDialog from '../../src/modules/teams-link/TeamsDialog.vue'
+it('shows a clear English validation error without changing the draft', () => {
+  const view = mount(TeamsDialog, { props: { initial: { url: 'https://invalid.test', label: 'Label' } } })
+  expect(view.get('[role=alert]').text()).toContain('Use an HTTPS')
+  expect(view.get('button[type=submit]').attributes('disabled')).toBeDefined()
+  view.unmount()
+})

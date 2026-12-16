@@ -6,6 +6,7 @@ import DiagramDialog from '../../src/modules/diagram/DiagramDialog.vue'
 it('membatasi ekspor ke editor aktif dan mengabaikan pesan lintas origin', async () => {
   HTMLDialogElement.prototype.showModal = vi.fn()
   const view = mount(DiagramDialog, { props: { xml: '<mxfile/>' }, attachTo: document.body })
+  expect(view.get('iframe').attributes('src')).toContain('lang=en')
   const source = view.get<HTMLIFrameElement>('iframe').element.contentWindow!
   const send = vi.spyOn(source, 'postMessage').mockImplementation(() => {})
   function init(origin: string, from: Window) {

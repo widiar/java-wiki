@@ -130,19 +130,19 @@ Prasyarat [T37](#t37). Ukuran M. Berkas `U/wiki/Page.vue`, `U/editor/blocks.ts`,
 
 ### T39
 
-- [ ] **Gunakan bahasa Inggris untuk Teams dan draw.io**
+- [x] **Gunakan bahasa Inggris untuk Teams dan draw.io**
 
 Prasyarat [T38](#t38). Ukuran M. Berkas `U/teams-link/TeamsDialog.vue`, `U/teams-link/teams.ts`, `U/diagram/DiagramDialog.vue`, `V/teams.test.ts`, `V/diagram.test.ts`.
 
-- [ ] **Kriteria penerimaan** — Dialog, fallback kartu, validasi dan pesan gagal berbahasa Inggris. Editor lokal meminta lang=en. Pembatalan dan pemeriksaan pesan dari iframe tetap berlaku.
-- [ ] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run teams.test.ts diagram.test.ts`
+- [x] **Kriteria penerimaan** — Dialog, fallback kartu, validasi dan pesan gagal berbahasa Inggris. Editor lokal meminta lang=en. Pembatalan dan pemeriksaan pesan dari iframe tetap berlaku.
+- [x] **Verifikasi terfokus** — `npm --prefix frontend run test:unit -- --run teams.test.ts diagram.test.ts`
 - [ ] **Skenario** — Uji pesan salah origin, ekspor gagal dan URL Teams invalid. Periksa parameter bahasa dan label kartu tanpa mengubah URL.
 
 ### C3
 
 Tinjauan setelah T37–T39.
 
-- [ ] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
+- [x] Unit Java dan Vue, lint, pemeriksaan tipe dan build JAR lulus. Catat hasil aktual sesuai [aturan verifikasi](plan.md#verifikasi).
 - [ ] Periksa UI DMS untuk teks Indonesia yang tersisa, termasuk pesan gagal, judul modal dan label aksesibilitas. Label format di toolbar diperiksa pada C5. Pemilik menguji dua akun dan draw.io lokal dalam bahasa Inggris.
 - [ ] Catat hasil tinjauan, kegagalan dan bukti yang masih menunggu pemilik lingkungan.
 

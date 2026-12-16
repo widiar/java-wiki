@@ -19,7 +19,7 @@ function apply() {
   error.value = ''
   timer = window.setTimeout(() => {
     exporting.value = false
-    error.value = 'Ekspor terlalu lama. Tutup dan buka ulang diagram.'
+    error.value = 'Export timed out. Reopen the diagram.'
   }, 20000)
   send({ action: 'export', format: 'png' })
 }
@@ -45,7 +45,7 @@ async function receive(event: MessageEvent) {
       if (data.length > 5242880) throw new Error()
       emit('save', msg.xml, new File([data], 'diagram.png', { type: 'image/png' }))
     } catch {
-      error.value = 'Ekspor gagal. Periksa isi diagram dan batas PNG 5 MiB.'
+      error.value = 'Export failed. Check the diagram and 5 MiB PNG limit.'
     } finally { exporting.value = false }
   }
 }
@@ -59,13 +59,13 @@ onUnmounted(() => { clearTimeout(timer); window.removeEventListener('message', r
   <dialog ref="dialog" class="diagram-dialog" aria-label="Diagram" @cancel="emit('cancel')">
     <div class="tools">
       <strong>Diagram</strong>
-      <span v-if="!ready" role="status">Memuat editor lokal…</span>
+      <span v-if="!ready" role="status">Loading local editor…</span>
       <span v-if="error" role="alert">{{ error }}</span>
-      <button data-apply :disabled="!ready || exporting" @click="apply">Terapkan</button>
-      <button @click="emit('cancel')">Batal</button>
+      <button data-apply :disabled="!ready || exporting" @click="apply">Apply</button>
+      <button @click="emit('cancel')">Cancel</button>
     </div>
-    <iframe ref="frame" title="Editor diagram lokal"
-      src="/drawio/index.html?embed=1&proto=json&lang=id&offline=1&stealth=1&noExitBtn=1&saveAndExit=0" />
+    <iframe ref="frame" title="Local diagram editor"
+      src="/drawio/index.html?embed=1&proto=json&lang=en&offline=1&stealth=1&noExitBtn=1&saveAndExit=0" />
   </dialog>
 </template>
 <style>
