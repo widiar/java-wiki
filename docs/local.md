@@ -133,3 +133,7 @@ Saat mengedit halaman, pilih **Cinematic Flow** di toolbar atau menu slash. Pili
 - Klik node di editor atau halaman baca untuk mengirim packet satu langkah melalui koneksi keluar yang sesuai. **Play** menjalankan alur lengkap dari awal setelah **Reset**.
 
 Aset Cinematic Flow dibundel dalam JAR. Setelah login, pilih **Tools → Cinematic Flow → New graph**. Uji tanpa koneksi keluar melalui `npm --prefix frontend run test:e2e -- graph-offline.spec.ts` saat JAR lokal aktif.
+
+## Database Exporter
+
+Lihat [pengaturan koneksi PostgreSQL, kunci server, dan akses guest](exporter.md).

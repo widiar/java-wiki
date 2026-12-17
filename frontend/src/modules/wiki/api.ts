@@ -6,7 +6,7 @@ export class RequestError extends Error {
   }
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function request(path: string, method = 'GET', data?: unknown): Promise<Response> {
   const headers = new Headers()
   if (method !== 'GET') {
     const response = await fetch('/api/csrf', { cache: 'no-store' })
@@ -20,6 +20,11 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   if (result.status === 401) window.dispatchEvent(new Event('session-expired'))
   if (result.status === 403) window.dispatchEvent(new Event('session-check'))
   if (!result.ok) throw new RequestError(result.status)
+  return result
+}
+
+export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  const result = await request(path,method,data)
   return result.status === 204 ? undefined as T : result.json()
 }
 

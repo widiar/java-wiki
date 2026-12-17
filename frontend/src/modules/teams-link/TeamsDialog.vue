@@ -10,7 +10,7 @@ const label = ref(props.initial.label)
 
 </script>
 <template>
-  <Modal title="Teams link" @cancel="emit('cancel')">
+  <Modal class="teams-dialog" title="Teams link" @cancel="emit('cancel')">
     <form @submit.prevent="emit('save', url.trim(), label.trim())">
       <label>Teams or SharePoint URL<input v-model="url" type="url" required /></label>
       <label>Display name<input v-model="label" required /></label>
@@ -23,6 +23,6 @@ const label = ref(props.initial.label)
 <style>
 .workspace dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; width: min(28rem, 94vw); padding: 1.5rem; }
 .workspace dialog::backdrop { background: #102a4477; }
-.workspace dialog :is(label, input) { display: block; width: 100%; margin-bottom: .6rem; }
+.workspace .teams-dialog :is(label, input) { display: block; width: 100%; margin-bottom: .6rem; }
 .teams-card { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 1rem; border-radius: .5rem; border: 1px solid var(--line); text-decoration: none; }
 </style>

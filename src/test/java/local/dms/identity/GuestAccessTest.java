@@ -25,6 +25,21 @@ class GuestAccessTest extends SessionTestSupport {
         mvc.perform(post("/api/public/pages/1").with(csrf())).andExpect(status().isUnauthorized());
     }
     @Test
+    void guestsCanQueryExportSourcesButCannotConfigureThem() throws Exception {
+        mvc.perform(get("/api/public/export/sources")).andExpect(status().isNotFound());
+        for (String action : new String[]{"columns","preview","csv","xlsx"}) {
+            String path = "/api/public/export/" + action;
+            mvc.perform(post(path)).andExpect(status().isForbidden());
+            mvc.perform(post(path).with(csrf())).andExpect(status().isNotFound());
+        }
+        String path = "/api/export/connections";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(delete(path + "/1").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).session(login())).andExpect(status().isForbidden());
+    }
+
+    @Test
     void writeRoutesRequireBothMembershipAndCsrf() throws Exception {
         var session = login();
         for (var path : new String[]{"/api/pages", "/api/spaces", "/api/trash/1/restore", "/api/graphs", "/api/calendar/groups", "/api/calendar/config", "/api/calendar/event"}) {
