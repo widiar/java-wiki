@@ -3,6 +3,8 @@ import { computed, ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { EditorContent, Editor } from '@tiptap/vue-3'
 import { branch, canonicalHash, pageFromHash, pageHref, type Item } from './tree'
 import Tree from './Tree.vue'
+import { CalendarDays } from '@lucide/vue'
+import Calendar from '../calendar/Calendar.vue'
 import Shell from '../platform/Shell.vue'
 import { documentExtensions } from '../editor/document'
 import { draftFiles } from '../editor/images'
@@ -15,10 +17,12 @@ const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, 
 const current = ref<Page>()
 const editor = shallowRef<Editor>()
 const error = ref('')
+const calendar = ref(false)
 const busy = ref(true)
 let request = 0
 
 async function load() {
+  calendar.value = location.hash === "#calendar"
   const token = ++request
   current.value = undefined
   editor.value?.destroy()
@@ -30,6 +34,7 @@ async function load() {
     const tree = await api<typeof pages.value>('public/pages')
     if (token !== request) return
     pages.value = tree
+    if (calendar.value) return
     const id = await pageFromHash(location.hash, tree, query => api<number>('public/resolve?' + query))
     if (token !== request || id === undefined) return
     const page = await api<Page>('public/pages/' + id)
@@ -67,13 +72,20 @@ onUnmounted(() => {
         <Tree :pages="pages" :spaces="spaces" :active="current?.id" />
       </div>
     </template>
+    <template #utilities>
+      <nav class="utilities" aria-label="Workspace actions">
+        <a href="#calendar" :aria-current="calendar ? 'page' : undefined"><CalendarDays :size="16" aria-hidden="true" />Calendar</a>
+      </nav>
+    </template>
     <template #breadcrumb>
       <a href="#">Home</a>
+      <template v-if="calendar"> / Calendar</template>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
         / <a :href="pageHref(p)">{{ p.title }}</a>
       </template>
     </template>
-    <p v-if="busy" role="status">Loading…</p>
+    <Calendar v-if="calendar" />
+    <p v-else-if="busy" role="status">Loading…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <article v-else-if="current">
       <h1>{{ current.title }}</h1>

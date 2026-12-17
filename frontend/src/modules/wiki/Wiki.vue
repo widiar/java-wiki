@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
+import { CalendarDays, Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
 import Select from '../../shared/Select.vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
+import Calendar from "../calendar/Calendar.vue"
 import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
 const graphOpen = ref(false)
 import Shell from '../platform/Shell.vue'
@@ -58,6 +59,7 @@ const creating = ref<number>()
 const title = ref('')
 const moving = ref(false)
 const destination = ref<number | null>(null)
+const calendar = ref(false)
 const trash = ref(false)
 const draftKey = ref(0)
 const dirty = ref(false)
@@ -147,6 +149,7 @@ async function load() {
   removing.value = false
   options.value = undefined
   creating.value = undefined
+  calendar.value = location.hash === "#calendar"
   trash.value = location.hash === '#trash'
   moving.value = false
   const serial = ++request
@@ -194,6 +197,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     </template>
     <template #utilities>
       <nav class="utilities" aria-label="Workspace actions">
+        <a href="#calendar" :aria-current="calendar ? 'page' : undefined"><CalendarDays :size="16" aria-hidden="true" />Calendar</a>
         <details>
           <summary><Wrench :size="16" aria-hidden="true" />Tools<ChevronRight :size="14" aria-hidden="true" /></summary>
           <button @click="graphOpen = true"><Workflow :size="15" aria-hidden="true" />Cinematic Flow</button>
@@ -202,6 +206,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       </nav>
     </template>
     <template #breadcrumb><a href="#">Home</a>
+      <template v-if="calendar"> / Calendar</template>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
         / <a :href="pageHref(p)">{{ p.title }}</a>
       </template>
@@ -247,7 +252,8 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     </Modal>
     <UnsavedChangesModal v-if="pending" @stay="pending = undefined" @discard="discard" />
     <p v-if="error" role="alert">{{ error }}</p>
-    <Trash v-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
+    <Calendar v-if="calendar" editable />
+    <Trash v-else-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">
       <Page :key="current.id + current.modified + draftKey" @dirty="markDirty" :page="current" @saved="saved"
         @move="manageCurrent('move')" @delete="manageCurrent('delete')" />

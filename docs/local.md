@@ -10,6 +10,10 @@ Script memakai variabel `DATASOURCE_URL`, `DATASOURCE_USERNAME` dan `DATASOURCE_
 
 Flyway menjalankan migrasi yang tertunda saat startup. Script mengikuti alamat pada profil `local`. Dengan `server.address: 0.0.0.0`, aplikasi mendengarkan di semua antarmuka IPv4. Setelah Spring Boot siap, buka [DMS lokal](http://127.0.0.1:8080/) atau `http://<IP-LAN-host>:8080/` dari perangkat lain di jaringan yang sama. Gunakan jaringan tepercaya karena koneksi ini memakai HTTP. Tekan Ctrl+C untuk berhenti. Untuk hanya membuat JAR tanpa menyalakan aplikasi atau menjalankan migrasi, gunakan `./run-local.sh --build-only`.
 
+## Kalender WFH
+
+Lihat [pengaturan Calendar](calendar.md) untuk rotasi empat grup, libur dan jadwal freeze.
+
 ## Navigasi sidebar
 
 Tekan **Ctrl+K** atau **Cmd+K** untuk mencari judul halaman atau nama ruang. Gunakan panah dan Enter untuk membuka hasil. Guest hanya melihat halaman publik. Klik nama ruang atau panah di samping halaman untuk membuka dan menutup cabang. Saat membuka tautan, sidebar menampilkan jalur ke halaman aktif. Browser menyimpan cabang yang terbuka secara terpisah untuk tiap akun dan guest.
