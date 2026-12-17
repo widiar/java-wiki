@@ -252,7 +252,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     </Modal>
     <UnsavedChangesModal v-if="pending" @stay="pending = undefined" @discard="discard" />
     <p v-if="error" role="alert">{{ error }}</p>
-    <Calendar v-if="calendar" editable />
+    <Calendar v-if="calendar" :key="username" :username="username" editable />
     <Trash v-else-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">
       <Page :key="current.id + current.modified + draftKey" @dirty="markDirty" :page="current" @saved="saved"

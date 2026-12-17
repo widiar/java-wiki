@@ -27,7 +27,7 @@ class GuestAccessTest extends SessionTestSupport {
     @Test
     void writeRoutesRequireBothMembershipAndCsrf() throws Exception {
         var session = login();
-        for (var path : new String[]{"/api/pages", "/api/spaces", "/api/trash/1/restore", "/api/graphs", "/api/calendar/config", "/api/calendar/event"}) {
+        for (var path : new String[]{"/api/pages", "/api/spaces", "/api/trash/1/restore", "/api/graphs", "/api/calendar/groups", "/api/calendar/config", "/api/calendar/event"}) {
             mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
             mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
         }

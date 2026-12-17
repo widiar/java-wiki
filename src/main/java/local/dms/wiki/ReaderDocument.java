@@ -21,6 +21,8 @@ final class ReaderDocument {
             case "teamsLink" -> Set.of("url", "label");
             case "heading" -> Set.of("level", "textAlign");
             case "paragraph" -> Set.of("textAlign");
+            case "table" -> Set.of("headerColor", "bodyColor", "borderColor");
+            case "tableRow" -> Set.of("rowHeight");
             case "tableCell", "tableHeader" -> Set.of("rowspan", "colspan", "colwidth", "align");
             case "codeBlock" -> Set.of("language");
             case "taskItem" -> Set.of("checked");
@@ -31,6 +33,12 @@ final class ReaderDocument {
         };
         if (!allowed.isEmpty()) {
             var attrs = result.putObject("attrs");
+            if ("diagram".equals(type) && node.path("attrs").path("pages").isArray()) {
+                var pages = attrs.putArray("pages");
+                for (var page : node.path("attrs").path("pages")) {
+                    pages.addObject().put("id", page.path("id").asString("")).put("name", page.path("name").asString(""));
+                }
+            }
             for (var key : allowed) {
                 var value = node.path("attrs").get(key);
                 if (value == null) continue;

@@ -45,20 +45,49 @@ record CalendarApi(JdbcTemplate db, JsonMapper json, CalendarEvents events, Goog
                 """, json.writeValueAsString(settings));
     }
 
-    record View(List<Entry> entries, String holidayStatus) {}
+    record Groups(List<String> a, List<String> b, List<String> c, List<String> d) {
+        Groups {
+            a = clean(a);
+            b = clean(b);
+            c = clean(c);
+            d = clean(d);
+        }
+
+        private static List<String> clean(List<String> names) {
+            require(names != null && names.stream().noneMatch(Objects::isNull));
+            return names.stream().map(String::strip).filter(n -> !n.isBlank()).distinct().toList();
+        }
+    }
+
+    private Groups groups() {
+        return db.queryForList("SELECT members::text FROM wiki.dms_calendar_groups", String.class)
+                .stream().findFirst().map(s -> json.readValue(s, Groups.class))
+                .orElseGet(() -> new Groups(List.of(), List.of(), List.of(), List.of()));
+    }
+
+    @PostMapping("/api/calendar/groups")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void saveGroups(@RequestBody Groups groups) {
+        db.update("""
+                INSERT INTO wiki.dms_calendar_groups(members) VALUES (?::jsonb)
+                ON CONFLICT (singleton) DO UPDATE SET members=EXCLUDED.members
+                """, json.writeValueAsString(groups));
+    }
+
+    record View(List<Entry> entries, String holidayStatus, Groups groups) {}
 
     @GetMapping("/api/public/calendar")
     View calendar() {
         var entries = new ArrayList<>(events.events());
         var settings = config();
-        if (settings.isEmpty()) return new View(entries, "unset");
+        if (settings.isEmpty()) return new View(entries, "unset", groups());
         var c = settings.get();
         entries.addAll(Schedule.freezes(c.start(), c.end()));
         var holidays = google.holidays(c);
         if (!holidays.status().equals("unavailable")) {
             entries.addAll(wfh(c, holidays.entries()));
         }
-        return new View(entries, holidays.status());
+        return new View(entries, holidays.status(), groups());
     }
 
     static List<Entry> wfh(Settings c, List<Entry> imported) {

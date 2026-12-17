@@ -18,10 +18,10 @@ final class Schedule {
             int m = month.getMonthValue();
             if (m != 1) {
                 result.add(Entry.generated(month.atDay(m == 2 ? 2 : m - 1), month.atDay(m),
-                        "freeze", "Matching date freeze"));
+                        "freeze", "Freeze Tanggal Cantik"));
             }
             result.add(Entry.generated(month.atDay(m == 12 ? 19 : 24), month.plusMonths(1).atDay(2),
-                    "freeze", "Month-end freeze"));
+                    "freeze", "Freeze Akhir Bulan"));
         }
         return result;
     }

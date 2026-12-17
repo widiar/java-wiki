@@ -33,6 +33,15 @@ final class DocumentValidator {
             require(!node.has("content"));
         }
         if ("diagram".equals(type)) {
+            var pages = node.path("attrs").get("pages");
+            if (pages != null && !pages.isNull()) {
+                require(pages.isArray() && pages.size() > 1);
+                require(pages.get(0).path("id").equals(node.path("attrs").path("id")));
+                for (var page : pages) {
+                    require(page.isObject() && page.path("id").isString() && page.path("name").isString()
+                            && !page.path("name").asString("").isBlank());
+                }
+            }
             String xml = node.path("attrs").path("xml").asString("");
             require(xml.startsWith("<mxfile") || xml.startsWith("<mxGraphModel"));
         }
@@ -47,6 +56,16 @@ final class DocumentValidator {
             require(!node.path("attrs").path("label").asString("").isBlank());
         }
         if ("text".equals(type)) require(node.path("text").isString() && !node.path("text").asString().isEmpty());
+        if ("tableRow".equals(type)) {
+            var height = node.path("attrs").get("rowHeight");
+            require(height == null || height.isNull() || (height.isInt() && height.asInt() > 0));
+        }
+        if ("table".equals(type)) {
+            for (String name : Set.of("headerColor", "bodyColor", "borderColor")) {
+                var color = node.path("attrs").get(name);
+                require(color == null || color.isNull() || color.asString("").matches("#[a-fA-F0-9]{6}"));
+            }
+        }
         var alignment = node.path("attrs").get("textAlign");
         if (alignment != null && !alignment.isNull()) {
             require(Set.of("heading", "paragraph").contains(type));

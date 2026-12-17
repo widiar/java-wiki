@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ExcelDialog from "../editor/ExcelDialog.vue"
+import { FileSpreadsheet } from "@lucide/vue"
 import TableGaps from "../editor/TableGaps.vue"
 import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
@@ -7,6 +9,7 @@ import { filterCommands, slashQuery } from '../editor/slash'
 import { Pilcrow, Heading1, Heading2, Heading3, ImagePlus, Pencil, FolderInput, Trash2, Save, Globe, Lock } from '@lucide/vue'
 import type { Editor } from '@tiptap/vue-3'
 import { draftFiles } from '../editor/images'
+import type { ExportedPage } from '../diagram/pages'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
 import Modal from '../../shared/Modal.vue'
 import ImportDialog from '../cinematic-flow/converter/ImportDialog.vue'
@@ -35,15 +38,17 @@ watch(dirty, value => emit('dirty', value))
 onMounted(() => window.addEventListener('beforeunload', warn))
 onUnmounted(() => window.removeEventListener('beforeunload', warn))
 const editing = ref(false)
+const excel = ref(false)
 const visibility = ref(props.page.visibility ?? 'PRIVATE')
 watch(visibility, () => { dirty.value = true })
 const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
 const diagram = ref<{ xml: string; pos?: number }>()
-function saveDiagram(xml: string, file: File) {
+function saveDiagram(xml: string, files: ExportedPage[]) {
   const pos = diagram.value?.pos
-  const node = { type: 'diagram', attrs: { xml, id: images.add(file) } }
+  const pages = files.map(({ name, file }) => ({ name, id: images.add(file) }))
+  const node = { type: 'diagram', attrs: { xml, id: pages[0].id, pages: pages.length > 1 ? pages : null } }
   if (pos === undefined) editor.value?.commands.insertContent(node)
   else editor.value?.commands.insertContentAt({ from: pos, to: pos + 1 }, node)
   diagram.value = undefined
@@ -246,6 +251,7 @@ async function save() {
       <span class="visibility-state" :class="{ public: isPublic }">
         <component :is="isPublic ? Globe : Lock" :size="14" aria-hidden="true" />{{ isPublic ? 'Public' : 'Private' }}{{ editing && isPublic !== (page.visibility === 'PUBLIC') ? ' (unsaved)' : '' }}
       </span>
+      <button v-if="editor && (editing || !error)" :disabled="busy" @click="excel = true"><FileSpreadsheet :size="16" aria-hidden="true" />Excel</button>
       <button v-if="page.id !== 0" data-visibility :disabled="busy || (!editing && !!error)" @click="toggleVisibility">
         <component :is="isPublic ? Lock : Globe" :size="16" aria-hidden="true" />{{ isPublic ? 'Make private' : 'Publish to public' }}
       </button>
@@ -258,6 +264,7 @@ async function save() {
       </template>
       <button v-else data-save class="primary" :disabled="busy || !title.trim()" @click="save"><Save :size="16" aria-hidden="true" />Save</button>
     </div>
+    <ExcelDialog v-if="excel && editor" :editor="editor" :title="title" :editing="editing" @close="excel = false" />
     <Modal v-if="publishing" :title="isPublic ? 'Make this page private?' : 'Publish this page?'" :busy="busy" @cancel="publishing = false">
       <p>{{ isPublic ? 'Guests will no longer see this page or its images.' : 'Anyone with access to the application, including guests, will be able to read this page and its images.' }}</p>
       <div class="dms-actions">
@@ -327,9 +334,13 @@ async function save() {
 .tiptap ul[data-type=taskList] { list-style: none; padding-left: .5rem; }
 .tiptap ul[data-type=taskList] > li { display: flex; gap: .5rem; }
 .tiptap li p { margin: 0; }
+.tiptap .tableWrapper { overflow-x: auto; }
+.tiptap :is(td, th) { overflow-wrap: anywhere; }
+.tiptap :is(td, th) > p { margin: 0; }
 .tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tiptap :is(td, th) { padding: .5rem; border: 1px solid var(--muted); }
-.tiptap :is(th,.selectedCell) { background: var(--tint); }
+.tiptap :is(td, th) { padding: .5rem; border: 1px solid var(--table-border, var(--muted)); background: var(--table-body, transparent); color: var(--body-ink, inherit); }
+.tiptap th, .tiptap table:is([data-table-header], [data-table-body]) > tbody > tr:first-child > td { background: var(--table-header, var(--tint)); color: var(--header-ink, var(--ink)); }
+.tiptap .selectedCell { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: inset 0 0 0 3px var(--paper); }
 .tiptap pre { background: #172538; color: #edf5ff; padding: 1rem; overflow-x: auto; border-radius: .6rem; }
 .tiptap pre .hljs-keyword { color: #cfb1ff; }
 .tiptap pre :is(.hljs-string,.hljs-title) { color: #9ce5c8; }

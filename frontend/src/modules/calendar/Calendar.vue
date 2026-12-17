@@ -1,23 +1,56 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ChevronLeft, ChevronRight, Plus, Settings2, Pencil, Trash2 } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Clock, Plus, Users, Settings2, Pencil, Trash2, Eye, EyeOff } from '@lucide/vue'
 import { api, message } from '../wiki/api'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
 import MonthGrid from './MonthGrid.vue'
 import SettingsForm from './SettingsForm.vue'
+import GroupForm from './GroupForm.vue'
 import EventForm from './EventForm.vue'
-import { dateKey, tags, type Entry, type Settings } from './calendar'
+import { dateKey, tags, type Entry, type Settings, type Groups, type GroupKey } from './calendar'
 
-const props = defineProps<{ editable?: boolean }>()
+const props = defineProps<{ editable?: boolean; username?: string }>()
 const holidayStatus = ref('')
 const month = ref(new Date())
 const title = computed(() => month.value.toLocaleDateString('en-US',{month:'long',year:'numeric'}))
 const selected = ref('')
 const entries = ref<Entry[]>([])
-const details = computed(() => entries.value.filter(e => e.start <= selected.value && e.end >= selected.value))
+type Tag = Entry['tag']
+const storageKey = 'dms-calendar-hidden:' + (props.username ? 'member:' + props.username : 'guest')
+function readHidden(): Tag[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
+    return (Object.keys(tags) as Tag[]).filter(tag => Array.isArray(stored) && stored.includes(tag))
+  } catch { return [] }
+}
+const hidden = ref(readHidden())
+function setHidden(next: Tag[]) {
+  hidden.value = next
+  try { localStorage.setItem(storageKey, JSON.stringify(next)) }
+  catch { notice.value = 'Visibility changes apply only until this page reloads.' }
+}
+function toggleTag(tag: Tag) {
+  setHidden(hidden.value.includes(tag) ? hidden.value.filter(t => t !== tag) : [...hidden.value, tag])
+}
+const visible = computed(() => entries.value.filter(e => !hidden.value.includes(e.tag)))
+const dayEntries = computed(() => visible.value.filter(e => e.start <= selected.value && e.end >= selected.value))
+const details = computed(() => dayEntries.value.filter(e => e.tag !== 'wfh'))
+function openDay(date: string) {
+  selected.value = date
+  if (dayEntries.value.length && !details.value.length) selected.value = ''
+}
 const googleEnabled = ref(false)
 const settings = ref<Settings>()
+const groups = ref<Groups>({a:[],b:[],c:[],d:[]})
+const activeGroup = ref<GroupKey>()
+const managing = ref(false)
+function saveGroups(value: Groups) {
+  run(async () => {
+    await api('calendar/groups','POST',value)
+    managing.value = false
+  }, 'WFH groups saved.')
+}
 const configuring = ref(false)
 function configure(value: Settings) {
   run(async () => {
@@ -35,18 +68,19 @@ const notice = ref('')
 function changeMonth(delta: number) {
   month.value = new Date(month.value.getFullYear(),month.value.getMonth()+delta,1)
 }
-function add(day = dateKey(new Date())) {
+function add(day = dateKey(new Date()), end = day) {
   error.value = ''
   selected.value = ''
-  editing.value = { id:null, description:'', start:day, end:day, startTime:'', endTime:'', tag:'event' }
+  editing.value = { id:null, description:'', start:day, end, startTime:'', endTime:'', tag:'event' }
 }
 async function load() {
   const [view, config] = await Promise.all([
-    api<{ entries: Entry[]; holidayStatus: string }>('public/calendar'),
+    api<{ entries: Entry[]; groups: Groups; holidayStatus: string }>('public/calendar'),
     props.editable ? api<{settings: Settings | null; googleEnabled: boolean}>('calendar/config') : null,
   ])
   settings.value = config?.settings ?? undefined
   googleEnabled.value = config?.googleEnabled ?? false
+  groups.value = view.groups ?? {a:[],b:[],c:[],d:[]}
   entries.value = view.entries
   holidayStatus.value = view.holidayStatus
 }
@@ -75,30 +109,52 @@ onMounted(() => run(async () => {}))
     <div class="calendar-bar">
       <div v-if="editable" class="cal-buttons">
         <button class="primary" @click="add()" :disabled="busy"><Plus :size="16"/>Add event</button>
+        <button aria-label="WFH groups" title="WFH groups" :disabled="busy" @click="managing=true; error=''"><Users :size="18"/></button>
         <button aria-label="Calendar settings" title="Calendar settings" :disabled="busy" @click="configuring=true; error=''"><Settings2 :size="18"/></button>
       </div>
       <h1 aria-live="polite">{{ title }}</h1>
       <div class="cal-buttons">
-        <button aria-label="Previous month" @click="changeMonth(-1)"><ChevronLeft :size="18"/></button>
+        <button aria-label="Previous month" @click="changeMonth(-1)"><ArrowLeft :size="18"/></button>
         <button @click="month=new Date()">Today</button>
-        <button aria-label="Next month" @click="changeMonth(1)"><ChevronRight :size="18"/></button>
+        <button aria-label="Next month" @click="changeMonth(1)"><ArrowRight :size="18"/></button>
       </div>
     </div>
-    <div class="cal-legend"><span v-for="(name,key) in tags" :key="key" :data-tag="key">{{ name }}</span></div>
+
+    <div class="event-filters" role="group" aria-label="Event visibility">
+      <button v-for="(label,tag) in tags" :key="tag" type="button" :data-tag="tag"
+        :aria-pressed="!hidden.includes(tag)" :title="(hidden.includes(tag) ? 'Show ' : 'Hide ') + label"
+        @click="toggleTag(tag)">
+        <EyeOff v-if="hidden.includes(tag)" :size="15" aria-hidden="true" />
+        <Eye v-else :size="15" aria-hidden="true" />
+        {{ label }}
+      </button>
+      <button v-if="hidden.length" type="button" @click="setHidden([])">Show all</button>
+    </div>
     <SettingsForm v-if="configuring" :initial="settings" :busy="busy" :error="error" @close="configuring=false; error=''" @save="configure"/>
-    <button v-if="editable && !settings && !busy && !error" class="setup" @click="configuring=true">Set up WFH rotation and freeze dates</button>
     <p v-if="busy" role="status">Updating calendar…</p>
-    <p v-if="error && !editing && !deleting && !configuring" role="alert">{{ error }}</p>
+    <p v-if="error && !editing && !deleting && !configuring && !managing" role="alert">{{ error }}</p>
     <p v-if="editable && !googleEnabled && !busy && !error" role="status">Set GOOGLE_API_KEY on the server to load Indonesian holidays and WFH dates.</p>
     <p v-else-if="holidayStatus === 'unavailable'" role="status">Holidays and WFH dates are unavailable. Try again later.</p>
     <p v-else-if="holidayStatus === 'stale'" role="status">Google Calendar could not refresh. Holidays and WFH dates use the last available data.</p>
-    <MonthGrid :entries="entries" :month="month" @select="selected=$event" />
+    <GroupForm v-if="managing" :initial="groups" :busy="busy" :error="error" @close="managing=false; error=''" @save="saveGroups"/>
+    <Modal v-if="activeGroup" class="calendar-dialog" :title="'WFH · Group '+activeGroup.toUpperCase()" @cancel="activeGroup=undefined">
+      <ul v-if="groups[activeGroup].length"><li v-for="name in groups[activeGroup]" :key="name">{{ name }}</li></ul>
+      <p v-else>No members assigned.</p>
+      <div class="dms-actions"><button @click="activeGroup=undefined">Close</button></div>
+    </Modal>
+    <MonthGrid @group="activeGroup=$event" @turn="changeMonth" :editable="editable && !busy" @range="add" :entries="visible" :month="month" @select="openDay" />
     <Toast :text="notice" @clear="notice=''" />
     <Modal v-if="selected" class="calendar-dialog" :title="new Date(selected+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'})" @cancel="selected=''">
       <p v-if="!details.length">No events scheduled.</p>
       <div v-for="(e,i) in details" :key="i" class="cal-item" :data-tag="e.tag">
         <div><small>{{ tags[e.tag] }}</small><strong>{{ e.description }}</strong>
-          <small>{{ e.start }} {{ e.startTime }} {{ e.end !== e.start ? ' – '+e.end : '' }} {{ e.endTime ? ' – '+e.endTime : '' }}</small>
+          <small class="event-when">
+            <span>{{ e.start }}{{ e.end !== e.start ? ' – '+e.end : '' }}</span>
+            <span v-if="e.startTime" class="event-time">
+              <span aria-hidden="true">|</span>
+              <Clock :size="14" aria-hidden="true" />{{ e.startTime }}{{ e.endTime ? ' – '+e.endTime : '' }}
+            </span>
+          </small>
         </div>
         <template v-if="editable && e.id">
           <button title="Edit event" aria-label="Edit event" @click="selected=''; editing=e; error=''"><Pencil :size="16"/></button>
@@ -122,32 +178,65 @@ onMounted(() => run(async () => {}))
   </section>
 </template>
 <style>
-.calendar { container-type:inline-size; }
+.workspace main:has(> .calendar) { width:98%; padding-block:1.25rem; }
+.calendar { --calendar-panel:#f3f6fa; --day-border:#dce3eb; --weekend:#fff1f2; --day-focus:#9baec8; }
+.workspace[data-theme=dark] .calendar { --calendar-panel:#111b2d; --day-border:#304259; --weekend:#372431; --day-focus:#908cff; }
+.calendar {
+  container-type:inline-size; max-width:80rem; margin:auto; box-sizing:border-box;
+  background:var(--calendar-panel); padding:clamp(6px,2.5vw,24px);
+  border:1px solid var(--line); border-radius:1rem; box-shadow:0 1px 3px #00000008;
+}
 .calendar [data-tag] { --tone:var(--accent); }
-.calendar [data-tag=libur] { --tone:light-dark(#b22c4e,#ff9eb1); }
-.calendar [data-tag=imple] { --tone:light-dark(#3055c6,#9abaff); }
+.calendar [data-tag=libur] { --tone:#b22c4e; }
+.workspace[data-theme=dark] .calendar [data-tag=libur] { --tone:#ff9eb1; }
+.calendar [data-tag=imple] { --tone:#3055c6; }
+.workspace[data-theme=dark] .calendar [data-tag=imple] { --tone:#9abaff; }
 .calendar [data-tag=freeze] { --tone:var(--muted); }
-.calendar [data-tag=wfh] { --tone:light-dark(#06755e,#84dec7); }
-.calendar [data-tag=major] { --tone:light-dark(#a34d0c,#ffbc80); }
-.calendar [data-tag=event] { --tone:light-dark(#7042ad,#d5afff); }
-.calendar-bar,.cal-buttons,.cal-legend,.cal-item { display:flex; align-items:center; gap:.4rem; }
-.calendar-bar { justify-content:space-between; flex-wrap:wrap; }
-.calendar-bar h1 { margin:0; font-size:1.5rem; }
-.cal-legend { margin:1rem 0; gap:1rem; flex-wrap:wrap; font-size:.8rem; color:var(--muted); }
-.cal-legend span::before { content:''; display:inline-block; width:.55rem; height:.55rem; background:var(--tone); margin-right:.4rem; border-radius:50%; }
+.calendar [data-tag=wfh] { --tone:#06755e; }
+.workspace[data-theme=dark] .calendar [data-tag=wfh] { --tone:#84dec7; }
+.calendar [data-tag=major] { --tone:#a34d0c; }
+.workspace[data-theme=dark] .calendar [data-tag=major] { --tone:#ffbc80; }
+.calendar [data-tag=support] { --tone:#08756b; }
+.workspace[data-theme=dark] .calendar [data-tag=support] { --tone:#70e3cb; }
+.calendar [data-tag=event] { --tone:#7042ad; }
+.workspace[data-theme=dark] .calendar [data-tag=event] { --tone:#d5afff; }
+.event-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
+.workspace .event-filters button {
+  gap:.35rem; padding:.38rem .65rem; font-size:.8rem; border-radius:1rem;
+  border:1px solid var(--line); background:var(--paper); color:var(--tone,var(--accent));
+}
+.workspace .event-filters button[aria-pressed=false] {
+  color:var(--muted); background:transparent; border-style:dashed; text-decoration:line-through;
+}
+.workspace .event-filters button:hover { background:var(--tint); border-color:currentColor; }
+.cal-buttons,.cal-item { display:flex; align-items:center; gap:.4rem; }
+.calendar-bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:.5rem; margin-bottom:1rem; }
+.calendar-bar h1 { grid-column:2; margin:0; font-size:clamp(1rem,2.5cqw,1.35rem); font-weight:600; }
+.calendar-bar .cal-buttons:last-child {
+  justify-self:end; background:var(--paper); border:1px solid var(--line); border-radius:.75rem;
+  padding:.22rem; box-shadow:0 1px 3px #00000008;
+}
+.workspace .calendar-bar button { font-size:.875rem; padding:.55rem .7rem; white-space:nowrap; }
+.workspace .calendar-bar button.primary { background:#5036ef; color:white; border-radius:.7rem; padding-inline:1rem; }
+.workspace .calendar-bar button.primary:hover { background:#4126d2; }
 .cal-item { padding:.7rem; border-left:3px solid var(--tone); background:var(--panel); margin-block:.65rem; border-radius:.25rem; }
 .cal-item div { flex:1; min-width:0; }
 .cal-item small { display:block; color:var(--tone); }
+.cal-item .event-when, .event-time { display:flex; align-items:center; gap:.4rem; }
+.cal-item .event-when { flex-wrap:wrap; color:var(--muted); font-variant-numeric:tabular-nums; }
+.event-time { white-space:nowrap; }
 .cal-item strong { display:block; margin:.2rem 0; }
 .workspace .calendar-dialog { overflow:auto; max-height:90dvh; }
 .workspace .calendar-dialog form { display:grid; gap:.5rem; }
 .calendar-dialog textarea { display:block; width:100%; margin-top:.5rem; }
-.workspace .calendar .setup { color:var(--accent); background:var(--tint); margin-bottom:1rem; }
 .calendar-dialog label { display:block; font-size:.9rem; min-width:0; }
 .calendar-dialog .date-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
 .calendar-dialog .dms-select ul { max-height:10rem; }
-@container (max-width: 40rem) {
-  .calendar-bar h1 { order:-1; width:100%; margin-bottom:.6rem; }
+@container (max-width: 36rem) {
+  .calendar-bar { grid-template-columns:1fr auto; }
+  .calendar-bar h1 { grid-column:1/-1; grid-row:1; text-align:center; }
   .cal-buttons { gap:0; }
+  .calendar-bar .cal-buttons:last-child { grid-column:2; }
+  .workspace .calendar-bar button, .workspace .calendar-bar button.primary { padding:.5rem; font-size:.75rem; }
 }
 </style>

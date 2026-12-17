@@ -24,7 +24,10 @@ const invalid = computed(() => {
         <label>Start date<input type="date" v-model="draft.start" required @change="draft.end < draft.start && (draft.end = draft.start)" /></label>
         <label>End date<input type="date" v-model="draft.end" :min="draft.start" required /></label>
       </div>
-      <label>Type<Select label="Event type" v-model="draft.tag" :options="options" /></label>
+      <div class="event-type">
+        <span>Type</span>
+        <Select label="Event type" v-model="draft.tag" :options="options" />
+      </div>
       <div class="date-pair">
         <label>Start time<input type="time" v-model="draft.startTime" :required="draft.tag === 'imple'" /></label>
         <label>End time<input type="time" v-model="draft.endTime" /></label>
@@ -37,3 +40,8 @@ const invalid = computed(() => {
     </form>
   </Modal>
 </template>
+<style scoped>
+.event-type { font-size:.9rem; }
+.event-type :deep(.dms-select) { margin-top:.5rem; }
+.event-type :deep(.dms-select ul) { position:static; margin-top:.25rem; max-height:none; }
+</style>

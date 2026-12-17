@@ -25,7 +25,7 @@ function save() {
         <label>Period end<input type="date" required v-model="end" :min="start" /></label>
       </div>
       <div class="date-pair">
-        <label v-for="(_,i) in anchors" :key="i">First WFH · Group {{ i+1 }}
+        <label v-for="(_,i) in anchors" :key="i">First WFH · Group {{ 'ABCD'[i] }} ({{ i+1 }})
           <input type="date" required v-model="anchors[i]" :min="start" :max="end" />
         </label>
       </div>

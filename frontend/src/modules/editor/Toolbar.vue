@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import TableColorsDialog from './TableColorsDialog.vue'
 import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
-import { ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
+import { Palette, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
@@ -31,6 +32,7 @@ function heading(level: number | undefined) {
   if (level) chain.setHeading({ level: level as 1 | 2 | 3 | 4 | 5 | 6 }).run()
   else chain.setParagraph().run()
 }
+const coloring = ref(false)
 const linking = ref(false)
 const url = ref('')
 const invalid = ref(false)
@@ -78,20 +80,31 @@ function apply() {
     </Modal>
     <ToolbarButton label="Image" :icon="ImagePlus" @click="picker?.click()" />
     <input ref="picker" type="file" hidden accept="image/png,image/webp,image/jpeg" multiple @change="selectImage" />
-    <template v-if="editor.isActive('table')">
+    <div class="table-tools" role="group" aria-label="Table tools">
+      <span>Table</span>
+      <ToolbarButton v-for="block in blocks.filter(b => b.type === 'table')" :key="block.type" :icon="block.icon"
+        :label="block.label" @click="block.insert(editor); editor.commands.focus()" />
+      <template v-if="editor.isActive('table')">
       <ToolbarButton label="Add row" :icon="Rows2PlusBottom" @click="editor.chain().focus().addRowAfter().run()" />
       <ToolbarButton label="Add column" :icon="Columns2PlusRight" @click="editor.chain().focus().addColumnAfter().run()" />
+      <ToolbarButton label="Merge cells" :icon="TableCellsMerge" :disabled="!editor.can().mergeCells()" @click="editor.chain().focus().mergeCells().run()" />
+      <ToolbarButton label="Split cell" :icon="TableCellsSplit" :disabled="!editor.can().splitCell()" @click="editor.chain().focus().splitCell().run()" />
+      <ToolbarButton label="Table colors" :icon="Palette" @click="coloring = true" />
+      <TableColorsDialog v-if="coloring" :editor="editor" @close="coloring = false" />
       <ToolbarButton class="remove-axis" label="Delete row" :icon="Rows3" @click="editor.chain().focus().deleteRow().run()" />
       <ToolbarButton class="remove-axis" label="Delete column" :icon="Columns3" @click="editor.chain().focus().deleteColumn().run()" />
       <ToolbarButton label="Delete table" :icon="RemoveTable" @click="editor.chain().focus().deleteTable().run()" />
-    </template>
-    <ToolbarButton v-for="block in blocks" :key="block.type" :icon="block.icon" :label="block.label"
+      </template>
+    </div>
+    <ToolbarButton v-for="block in blocks.filter(b => b.type !== 'table')" :key="block.type" :icon="block.icon" :label="block.label"
       :active="editor.isActive(block.type)" @click="block.insert(editor); editor.commands.focus()" />
     <slot name="actions" />
   </div>
 </template>
 
 <style>
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; padding: .15rem .3rem; border: 1px solid var(--line); background: var(--panel); border-radius: .55rem; }
+.table-tools > span { font-size: .8rem; font-weight: 600; color: var(--muted); margin-inline: .3rem; }
 .tools[role=group] { border-block: 1px solid var(--line); margin-block: .6rem; background: var(--paper); }
 .tools { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; padding: .4rem 0; }
 .tools [aria-pressed=true] { background: var(--tint); color: var(--accent); }

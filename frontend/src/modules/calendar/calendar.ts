@@ -1,5 +1,5 @@
 export const tags = {
-  libur: 'Holiday', imple: 'Implementation', freeze: 'Freeze', event: 'Event', major: 'Major', wfh: 'WFH',
+  libur: 'Holiday', imple: 'Implementation', freeze: 'Freeze', event: 'Event', support: 'Support', major: 'Major', wfh: 'WFH',
 }
 export type Entry = {
   id: number | null
@@ -30,3 +30,30 @@ export type Settings = {
   countHolidays: boolean
   exclude: string[]
 }
+
+export function groupLetter(entry: Entry) {
+  return 'ABCD'[Number(entry.description.slice(-1)) - 1]
+}
+
+export function calendarDays(month: Date, entries: Entry[]) {
+  // Assign a continuous bar to the same lane until its last day.
+  const lanes: (Entry | undefined)[] = []
+  return monthDays(month, entries).map(day => {
+    const groups = day.events.filter(e => e.tag === 'wfh').map(groupLetter)
+    const events = day.events.filter(e => e.tag !== 'wfh')
+      .sort((a,b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end))
+    for (const [i,e] of lanes.entries()) {
+      if (e && e.end < day.key) lanes[i] = undefined
+    }
+    for (const e of events) {
+      if (lanes.includes(e)) continue
+      const free = lanes.indexOf(undefined)
+      lanes[free < 0 ? lanes.length : free] = e
+    }
+    return { ...day, groups, titles: events.map(e => e.description), bars: lanes.slice(0,2), more: lanes.slice(2).filter(Boolean).length }
+  })
+}
+
+export const groupKeys = ['a','b','c','d'] as const
+export type GroupKey = typeof groupKeys[number]
+export type Groups = Record<GroupKey,string[]>

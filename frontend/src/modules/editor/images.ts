@@ -1,3 +1,5 @@
+import { VueNodeViewRenderer } from '@tiptap/vue-3'
+import DiagramView from '../diagram/DiagramView.vue'
 import { uuid } from '../../shared/uuid'
 import { Node, type JSONContent } from '@tiptap/core'
 
@@ -27,11 +29,17 @@ export function draftFiles() {
     },
     prepare(page: { content: JSONContent; title?: string; modified?: string; visibility?: string }) {
       const data = new FormData()
-      data.set('page', new Blob([JSON.stringify(page)], { type: 'application/json' }))
+      data.set('page', new Blob([JSON.stringify(page, (key, value) => key === 'pages' && value === null ? undefined : value)], { type: 'application/json' }))
       function visit(node: JSONContent) {
         const id = node.attrs?.id
         const file = files.get(id)
         if (file && (node.type === 'image' || node.type === 'diagram')) data.set(id, file)
+        if (node.type === 'diagram') {
+          for (const page of node.attrs?.pages ?? []) {
+            const preview = files.get(page.id)
+            if (preview) data.set(page.id, preview)
+          }
+        }
         node.content?.forEach(visit)
       }
       visit(page.content)
@@ -39,7 +47,9 @@ export function draftFiles() {
     },
     diagram: Node.create({
       name: 'diagram', group: 'block', atom: true, draggable: true,
-      addAttributes: () => ({ id: { default: null }, xml: { default: '' } }),
+      addOptions: () => ({ previewUrl: url }),
+      addNodeView: () => VueNodeViewRenderer(DiagramView),
+      addAttributes: () => ({ id: { default: null }, xml: { default: '' }, pages: { default: null } }),
       renderHTML: ({ node }) => ['figure', { class: 'diagram' },
         ['img', { src: url(node.attrs.id), alt: 'Draw.io diagram' }],
         ['figcaption', {}, 'Draw.io diagram']],

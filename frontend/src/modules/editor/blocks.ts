@@ -1,3 +1,5 @@
+import { RowHeight } from './tableSize'
+import { TableColors } from './tableColors'
 import { TableKit } from "@tiptap/extension-table"
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight"
 import { common, createLowlight } from "lowlight"
@@ -36,7 +38,7 @@ export const extensions = [
   Alignment,
   StarterKit.configure({ codeBlock: false, link: { openOnClick: 'whenNotEditable', defaultProtocol: 'https' } }),
   TextStyle, Color, Highlight, TaskItem, TaskList, Callout,
-  TableKit, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
+  TableKit, TableColors, RowHeight, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
 ]
 
 type Block = { type: string; label: string; icon: typeof List; insert: (editor: Editor) => void }

@@ -163,25 +163,35 @@ class PageApi {
 
     private void resolveImages(JsonNode node, Map<String, MultipartFile> files, Map<String, UUID> refs) {
         if (java.util.Set.of("image", "diagram").contains(node.path("type").asString(""))) {
-            String key = node.path("attrs").path("id").asString("");
-            UUID image = refs.computeIfAbsent(key, value -> {
-                if (value.startsWith("draft-")) {
-                    MultipartFile file = files.get(value);
-                    DocumentValidator.require(file != null);
-                    try {
-                        return images.save(file.getBytes()).id();
-                    } catch (IOException failure) {
-                        throw new UncheckedIOException(failure);
-                    }
+            DocumentValidator.require(node.path("attrs").isObject());
+            resolveImage((ObjectNode) node.get("attrs"), files, refs);
+            if ("diagram".equals(node.path("type").asString(""))) {
+                for (JsonNode page : node.path("attrs").path("pages")) {
+                    resolveImage((ObjectNode) page, files, refs);
                 }
-                DocumentValidator.require(value.matches("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));
-                UUID stored = UUID.fromString(value);
-                DocumentValidator.require(!db.queryForList(
-                        "SELECT id FROM wiki.dms_image WHERE id = ? FOR SHARE", UUID.class, stored).isEmpty());
-                return stored;
-            });
-            ((ObjectNode) node.get("attrs")).put("id", image.toString());
+            }
         }
         for (JsonNode child : node.path("content")) resolveImages(child, files, refs);
+    }
+
+    private void resolveImage(ObjectNode attrs, Map<String, MultipartFile> files, Map<String, UUID> refs) {
+        String key = attrs.path("id").asString("");
+        UUID image = refs.computeIfAbsent(key, value -> {
+            if (value.startsWith("draft-")) {
+                MultipartFile file = files.get(value);
+                DocumentValidator.require(file != null);
+                try {
+                    return images.save(file.getBytes()).id();
+                } catch (IOException failure) {
+                    throw new UncheckedIOException(failure);
+                }
+            }
+            DocumentValidator.require(value.matches("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));
+            UUID stored = UUID.fromString(value);
+            DocumentValidator.require(!db.queryForList(
+                    "SELECT id FROM wiki.dms_image WHERE id = ? FOR SHARE", UUID.class, stored).isEmpty());
+            return stored;
+        });
+        attrs.put("id", image.toString());
     }
 }

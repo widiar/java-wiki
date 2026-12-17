@@ -24,4 +24,16 @@ class PublicPageTest {
         var api = new PublicPageApi(mock(JdbcTemplate.class));
         assertEquals(404, assertThrows(ResponseStatusException.class, () -> api.page(1)).getStatusCode().value());
     }
+
+    @Test
+    void exposesOnlyPreviewIdsAndNamesForDiagramPages() {
+        var json = ReaderDocument.project("""
+                {"type":"diagram","attrs":{"id":"a","xml":"secret","pages":[
+                  {"id":"a","name":"Overview","xml":"secret"},{"id":"b","name":"Details","private":"secret"}]}}
+                """);
+        assertFalse(json.contains("secret"));
+        assertTrue(json.contains("Overview"));
+        assertTrue(json.contains("Details"));
+        assertTrue(json.contains("\"id\":\"b\""));
+    }
 }

@@ -8,6 +8,15 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScheduleTest {
+    @Test void cleansNamesAndKeepsGroupsSeparate() {
+        var json = new tools.jackson.databind.json.JsonMapper();
+        var groups = new CalendarApi.Groups(List.of(" A ","","A"), List.of("B"), List.of(), List.of());
+        assertEquals(List.of("A"), groups.a());
+        assertEquals(List.of("B"), groups.b());
+        assertEquals(groups, json.readValue(json.writeValueAsString(groups), CalendarApi.Groups.class));
+        assertThrows(ResponseStatusException.class, () -> new CalendarApi.Groups(null,List.of(),List.of(),List.of()));
+    }
+
     @Test void googleEndIsExclusiveAndCancellationsAreIgnored() {
         var page = new tools.jackson.databind.json.JsonMapper().readTree("""
                 {"items":[{"summary":"Day off","start":{"date":"2026-12-08"},"end":{"date":"2026-12-09"}},
@@ -34,6 +43,9 @@ class ScheduleTest {
     @Test void rejectsReversedDatesAndInvalidImplementationTimes() {
         var date = LocalDate.of(2026, 6, 10);
         CalendarEvents.validate(new Schedule.Entry(null, date, date, "", "", "event", "Meeting"));
+        CalendarEvents.validate(new Schedule.Entry(null, date, date, "", "", "support", "Support"));
+        assertThrows(ResponseStatusException.class, () -> CalendarEvents.validate(
+                new Schedule.Entry(null, date, date, "", "", "unknown", "Test")));
         for (String time : List.of("", "24:00", "12:99", "13:00")) {
             assertThrows(ResponseStatusException.class, () -> CalendarEvents.validate(
                 new Schedule.Entry(null, date, date, time, "12:00", "imple", "Release")));
@@ -55,6 +67,8 @@ class ScheduleTest {
     @Test void handlesDecemberRolloverAndFebruarySpecialCase() {
         var result = Schedule.freezes(LocalDate.of(2026,12,1), LocalDate.of(2027,2,28));
         assertEquals(5, result.size());
+        assertEquals("Freeze Tanggal Cantik", result.get(0).description());
+        assertEquals("Freeze Akhir Bulan", result.get(1).description());
         assertEquals(LocalDate.of(2026,12,19), result.get(1).start());
         assertEquals(LocalDate.of(2027,1,2), result.get(1).end());
         assertEquals(LocalDate.of(2027,2,2), result.get(3).start());

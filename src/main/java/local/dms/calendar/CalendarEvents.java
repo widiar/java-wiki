@@ -13,7 +13,7 @@ import local.dms.calendar.Schedule.Entry;
 @RequestMapping("/api/calendar/event")
 record CalendarEvents(JdbcTemplate db) {
     private static final String FIELDS = "id, start_date, end_date, start_time, end_time, tag, description";
-    private static final Set<String> TAGS = Set.of("imple", "freeze", "event", "major");
+    private static final Set<String> TAGS = Set.of("imple", "freeze", "event", "major", "support");
 
     static void require(boolean valid) {
         if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
