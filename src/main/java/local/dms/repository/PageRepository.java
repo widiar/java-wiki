@@ -1,0 +1,294 @@
+package local.dms.repository;
+
+import local.dms.domain.dto.CreatePage;
+import local.dms.domain.dto.PageDetails;
+import local.dms.domain.dto.PageItem;
+import local.dms.domain.dto.PublicPage;
+import local.dms.domain.dto.SavePage;
+import local.dms.domain.dto.TrashedPage;
+import local.dms.domain.entity.PageTreeRow;
+import local.dms.domain.entity.Space;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.sql.Timestamp;
+import java.util.*;
+
+@Repository
+public class PageRepository {
+    private final JdbcTemplate db;
+
+    public PageRepository(JdbcTemplate db) {
+        this.db = db;
+    }
+
+    public List<Long> graphIds(long page) {
+        return db.queryForList(
+                "SELECT graph_id FROM wiki.dms_page_graph WHERE page_id=?", Long.class, page);
+    }
+
+    public List<Long> lockGraph(long graph) {
+        return db.queryForList(
+                "SELECT id FROM wiki.dms_graph WHERE id=? FOR UPDATE", Long.class, graph);
+    }
+
+    public void clearGraphs(long page) {
+        db.update("DELETE FROM wiki.dms_page_graph WHERE page_id=?", page);
+    }
+
+    public void linkGraph(long page, long graph) {
+        db.update("INSERT INTO wiki.dms_page_graph(page_id,graph_id) VALUES (?,?)", page, graph);
+    }
+
+    public void clearRedirect(long space, String slug) {
+        db.update(
+                "DELETE FROM wiki.dms_page_slug_history WHERE space_id = ? AND slug = ?",
+                space,
+                slug);
+    }
+
+    public long create(CreatePage input, String title, String slug, String author) {
+        return db.queryForObject(
+                """
+                INSERT INTO wiki.dms_page(space_id, title, author, parent_id, slug) VALUES (?, ?, ?, ?, ?) RETURNING id
+                """,
+                Long.class,
+                input.space(),
+                title,
+                author,
+                input.parent(),
+                slug);
+    }
+
+    public boolean isAncestor(long id, Long parent) {
+        return Boolean.TRUE.equals(db.queryForObject(
+                """
+                WITH RECURSIVE ancestors AS (
+                    SELECT id, parent_id FROM wiki.dms_page WHERE id = ?
+                    UNION
+                    SELECT p.id, p.parent_id FROM wiki.dms_page p JOIN ancestors a ON p.id = a.parent_id
+                ) SELECT EXISTS (SELECT FROM ancestors WHERE id = ?)
+                """,
+                Boolean.class,
+                parent,
+                id));
+    }
+
+    public int move(long id, Long parent) {
+        return db.update(
+                "UPDATE wiki.dms_page SET parent_id = ?, modified = clock_timestamp() WHERE id = ?"
+                    + " AND deleted_at IS NULL",
+                parent,
+                id);
+    }
+
+    public List<PageItem> list() {
+        return db.query(
+                """
+                SELECT p.id, p.space_id, p.parent_id, p.title, p.slug, s.slug FROM wiki.dms_page p
+                JOIN wiki.dms_space s ON s.id = p.space_id WHERE p.deleted_at IS NULL ORDER BY p.title, p.id
+                """,
+                (r, n) ->
+                        new PageItem(
+                                r.getLong(1),
+                                r.getLong(2),
+                                r.getObject(3, Long.class),
+                                r.getString(4),
+                                r.getString(5),
+                                r.getString(6)));
+    }
+
+    public List<Long> resolve(String space, String slug, boolean publicOnly) {
+        return db.queryForList(
+                """
+                SELECT p.id FROM wiki.dms_page p JOIN wiki.dms_space s ON s.id = p.space_id
+                LEFT JOIN wiki.dms_page_slug_history h ON h.space_id = s.id AND h.slug = ? AND h.page_id = p.id
+                WHERE s.slug = ? AND (p.slug = ? OR h.page_id IS NOT NULL) AND p.deleted_at IS NULL
+                  AND (NOT ? OR p.visibility = 'PUBLIC')
+                ORDER BY (p.slug = ?) DESC LIMIT 1
+                """,
+                Long.class,
+                slug,
+                space,
+                slug,
+                publicOnly,
+                slug);
+    }
+
+    public List<PageDetails> find(long id) {
+        return db.query(
+                "SELECT id, title, content, COALESCE(author, ''), modified, visibility FROM"
+                    + " wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
+                (r, n) ->
+                        new PageDetails(
+                                r.getLong(1),
+                                r.getString(2),
+                                r.getString(3),
+                                r.getString(4),
+                                r.getTimestamp(5).toInstant().toString(),
+                                r.getString(6)),
+                id);
+    }
+
+    public int save(long id, SavePage input, String title, String slug, String author) {
+        return db.update(
+                """
+                UPDATE wiki.dms_page SET title = ?, slug = ?, content = ?::jsonb, visibility = ?, author = ?, modified = GREATEST(clock_timestamp(), modified + interval '1 microsecond')
+                WHERE id = ? AND deleted_at IS NULL AND modified = ?
+                """,
+                title,
+                slug,
+                input.content().toString(),
+                input.visibility(),
+                author,
+                id,
+                Timestamp.from(input.modified()));
+    }
+
+    public void clearImages(long id) {
+        db.update("DELETE FROM wiki.dms_page_image WHERE page_id = ?", id);
+    }
+
+    public void linkImage(long id, UUID asset) {
+        db.update("INSERT INTO wiki.dms_page_image VALUES (?, ?)", id, asset);
+    }
+
+    public List<Map<String, Object>> currentSlug(long id) {
+        return db.queryForList("SELECT space_id, title, slug FROM wiki.dms_page WHERE id = ?", id);
+    }
+
+    public void redirect(long space, String old, long id) {
+        db.update(
+                """
+                INSERT INTO wiki.dms_page_slug_history(space_id, slug, page_id) VALUES (?, ?, ?)
+                ON CONFLICT (space_id, slug) DO UPDATE SET page_id = EXCLUDED.page_id
+                """,
+                space,
+                old,
+                id);
+    }
+
+    public List<UUID> lockImage(UUID stored) {
+        return db.queryForList(
+                "SELECT id FROM wiki.dms_image WHERE id = ? FOR SHARE", UUID.class, stored);
+    }
+
+    public List<Long> lockSpace(long space) {
+        return db.queryForList(
+                "SELECT id FROM wiki.dms_space WHERE id = ? FOR UPDATE", Long.class, space);
+    }
+
+    public List<Long> pageSpace(long id) {
+        return db.queryForList("SELECT space_id FROM wiki.dms_page WHERE id = ?", Long.class, id);
+    }
+
+    public List<Long> parent(long space, Long parent) {
+        return db.queryForList(
+                "SELECT id FROM wiki.dms_page WHERE space_id = ? AND id = ? AND deleted_at IS NULL",
+                Long.class,
+                space,
+                parent);
+    }
+
+    public List<PageTreeRow> publicTree() {
+        return db.query(
+                """
+                SELECT p.id, p.space_id, s.name, p.parent_id, p.title, p.visibility = 'PUBLIC', p.slug, s.slug
+                FROM wiki.dms_page p JOIN wiki.dms_space s ON p.space_id=s.id
+                WHERE p.deleted_at IS NULL ORDER BY s.name, p.title, p.id
+                """,
+                (r, i) ->
+                        new PageTreeRow(
+                                r.getLong(1),
+                                r.getLong(2),
+                                r.getString(3),
+                                r.getObject(4, Long.class),
+                                r.getString(5),
+                                r.getBoolean(6),
+                                r.getString(7),
+                                r.getString(8)));
+    }
+
+    public List<PublicPage> publicPage(long id) {
+        return db.query(
+                """
+                SELECT id, title, content FROM wiki.dms_page
+                WHERE id = ? AND visibility = 'PUBLIC' AND deleted_at IS NULL
+                """,
+                (rs, i) -> new PublicPage(rs.getLong(1), rs.getString(2), rs.getString(3)),
+                id);
+    }
+
+    public List<String> pageSlugs(long space, String base, Long self) {
+        return db.queryForList(
+                """
+                SELECT slug FROM wiki.dms_page WHERE space_id = ? AND (slug = ? OR slug LIKE ?) AND id IS DISTINCT FROM ?
+                """,
+                String.class,
+                space,
+                base,
+                base + "-%",
+                self);
+    }
+
+    public List<String> spaceSlugs(String base) {
+        return db.queryForList(
+                "SELECT slug FROM wiki.dms_space WHERE slug = ? OR slug LIKE ?",
+                String.class,
+                base,
+                base + "-%");
+    }
+
+    public List<Space> spaces() {
+        return db.query(
+                "SELECT id, name, slug FROM wiki.dms_space ORDER BY name",
+                (row, n) -> new Space(row.getLong(1), row.getString(2), row.getString(3)));
+    }
+
+    public long createSpace(String name, String slug) {
+        return db.queryForObject(
+                "INSERT INTO wiki.dms_space(name, slug) VALUES (?, ?) RETURNING id",
+                Long.class,
+                name,
+                slug);
+    }
+
+    public List<TrashedPage> removed() {
+        return db.query(
+                """
+                SELECT p.id, p.title, s.name FROM wiki.dms_page p JOIN wiki.dms_space s ON s.id=p.space_id
+                WHERE p.deleted_at IS NOT NULL ORDER BY p.deleted_at DESC
+                """,
+                (row, n) -> new TrashedPage(row.getLong(1), row.getString(2), row.getString(3)));
+    }
+
+    public int remove(long id) {
+        return db.update(
+                """
+                UPDATE wiki.dms_page SET deleted_at = now(), modified = clock_timestamp()
+                WHERE id = ? AND deleted_at IS NULL
+                AND NOT EXISTS (SELECT FROM wiki.dms_page WHERE parent_id = ? AND deleted_at IS NULL)
+                """,
+                id,
+                id);
+    }
+
+    public int purge(long id, String title) {
+        return db.update(
+                "DELETE FROM wiki.dms_page WHERE id = ? AND deleted_at IS NOT NULL AND title = ?",
+                id,
+                title);
+    }
+
+    public int restore(long id) {
+        return db.update(
+                """
+                UPDATE wiki.dms_page p SET deleted_at = NULL, visibility = 'PRIVATE', modified = clock_timestamp(),
+                    parent_id = (SELECT id FROM wiki.dms_page parent
+                                 WHERE parent.id = p.parent_id AND parent.deleted_at IS NULL)
+                WHERE p.id = ? AND p.deleted_at IS NOT NULL
+                """,
+                id);
+    }
+}

@@ -1,4 +1,5 @@
 package local.dms;
+import local.dms.controller.HealthController;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;

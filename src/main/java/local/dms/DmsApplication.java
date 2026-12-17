@@ -1,12 +1,13 @@
 package local.dms;
 
-import java.util.List;
+import local.dms.repository.AccountRepository;
+import local.dms.service.ProvisionService;
 
-import local.dms.identity.ProvisionAccount;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.List;
 
 @SpringBootApplication
 public class DmsApplication {
@@ -15,7 +16,7 @@ public class DmsApplication {
             var app = new SpringApplication(DmsApplication.class);
             app.setWebApplicationType(WebApplicationType.NONE);
             try (var context = app.run(args)) {
-                new ProvisionAccount(context.getBean(JdbcTemplate.class)).prompt();
+                new ProvisionService(context.getBean(AccountRepository.class)).prompt();
             }
             return;
         }
