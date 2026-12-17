@@ -23,7 +23,7 @@ class ImageTransactionProbe {
         var name = "probe-" + id;
         var bytes = new byte[]{1, 2, 3};
         var pages = tx.execute(status -> {
-            db.update("INSERT INTO wiki.dms_account(username,password_hash) VALUES (?, 'disabled')", name);
+            db.update("INSERT INTO wiki.dms_account(username,display_name,role,password_hash) VALUES (?, 'Probe', 'KLA', 'disabled')", name);
             var space = db.queryForObject("INSERT INTO wiki.dms_space(name, slug) VALUES (?, ?) RETURNING id", Long.class, name, name);
             db.update("INSERT INTO wiki.dms_image(id,media_type,data) VALUES (?,'image/png',?)", id, bytes);
             var keys = db.queryForList("""

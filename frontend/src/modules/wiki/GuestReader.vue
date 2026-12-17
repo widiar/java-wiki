@@ -11,7 +11,9 @@ import { documentExtensions } from '../editor/document'
 import { draftFiles } from '../editor/images'
 import { api, message } from './api'
 
-defineEmits<{ login: [] }>()
+import type { Account } from '../identity/session'
+const props = defineProps<{account?:Account}>()
+defineEmits<{ login: []; logout: [] }>()
 type Page = { id: number; title: string; content: string }
 const pages = ref<(Item & { spaceName: string })[]>([])
 const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, p.spaceName])), ([id, name]) => ({ id, name })))
@@ -25,7 +27,7 @@ let request = 0
 
 async function load() {
   calendar.value = location.hash === "#calendar"
-  exporting.value = location.hash === "#database-exporter"
+  exporting.value = props.account?.role === 'KLA' && location.hash === "#database-exporter"
   const token = ++request
   current.value = undefined
   editor.value?.destroy()
@@ -68,7 +70,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <Shell :pages="pages" :spaces="spaces" :active="current?.id" @login="$emit('login')">
+  <Shell :username="account?.username" @logout="$emit('logout')" :pages="pages" :spaces="spaces" :active="current?.id" @login="$emit('login')">
     <template #sidebar>
       <div class="spaces">
         <h2>Spaces</h2>
@@ -78,7 +80,7 @@ onUnmounted(() => {
     <template #utilities>
       <nav class="utilities" aria-label="Workspace actions">
         <a href="#calendar" :aria-current="calendar ? 'page' : undefined"><CalendarDays :size="16" aria-hidden="true" />Calendar</a>
-        <details :open="exporting">
+        <details v-if="account?.role === 'KLA'" :open="exporting">
           <summary><Wrench :size="16" aria-hidden="true" />Tools<ChevronRight :size="14" aria-hidden="true" /></summary>
           <a href="#database-exporter" :aria-current="exporting ? 'page' : undefined"><Database :size="15" aria-hidden="true"/>Database Exporter</a>
         </details>
@@ -93,7 +95,7 @@ onUnmounted(() => {
       </template>
     </template>
     <Exporter v-if="exporting" />
-    <Calendar v-else-if="calendar" />
+    <Calendar v-else-if="calendar" :username="account?.username" />
     <p v-else-if="busy" role="status">Loading…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <article v-else-if="current">
@@ -101,6 +103,7 @@ onUnmounted(() => {
       <EditorContent :editor="editor" />
     </article>
     <p v-else-if="!pages.length">No public pages yet.</p>
+    <p v-else-if="account">Browse public pages from the sidebar.</p>
     <p v-else>Browse public pages or sign in to access your workspace.</p>
   </Shell>
 </template>

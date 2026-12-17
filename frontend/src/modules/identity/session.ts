@@ -1,8 +1,9 @@
-export async function currentUser(): Promise<string | null> {
+export type Account = { username:string; name:string; role:'ADMIN'|'KLA'; mustChange:boolean }
+export async function currentUser(): Promise<Account | null> {
   const response = await fetch('/api/session', { cache: 'no-store' })
   if (response.status === 401) return null
   if (!response.ok) throw new Error('Session check failed')
-  return (await response.json()).username
+  return response.json()
 }
 
 export async function submit(path: string, body?: URLSearchParams) {

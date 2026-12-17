@@ -21,7 +21,10 @@ class ImageAccessTest {
         assertEquals("no-store", image.getHeaders().getCacheControl());
         assertEquals(404, assertThrows(ResponseStatusException.class, () -> api.get(id, null)).getStatusCode().value());
         when(db.queryForMap(notPublic(), eq(id))).thenReturn(row);
-        assertArrayEquals(new byte[]{1}, api.get(id, () -> "member").getBody());
+        var kla = new org.springframework.security.authentication.TestingAuthenticationToken("reader",null,"ROLE_KLA");
+        var admin = new org.springframework.security.authentication.TestingAuthenticationToken("owner",null,"ROLE_ADMIN");
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> api.get(id,kla)).getStatusCode().value());
+        assertArrayEquals(new byte[]{1}, api.get(id, admin).getBody());
     }
 
     private String notPublic() {

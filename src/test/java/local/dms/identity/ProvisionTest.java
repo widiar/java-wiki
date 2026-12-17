@@ -13,7 +13,7 @@ class ProvisionTest {
     void storesOnlySaltedHashesAndRejectsDuplicates() {
         var db = mock(JdbcTemplate.class);
         var hash = ArgumentCaptor.forClass(String.class);
-        when(db.update(anyString(), anyString(), hash.capture())).thenReturn(1, 1, 0);
+        when(db.update(anyString(), anyString(), anyString(), hash.capture())).thenReturn(1, 1, 0);
         var accounts = new ProvisionAccount(db);
         assertTrue(accounts.create("satu", "test-only-password"));
         assertTrue(accounts.create("dua", "test-only-password"));

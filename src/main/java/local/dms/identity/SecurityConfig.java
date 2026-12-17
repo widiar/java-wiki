@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,9 +25,10 @@ class SecurityConfig {
     UserDetailsService accounts(JdbcTemplate db) {
         return name -> {
             try {
-                String hash = db.queryForObject("SELECT password_hash FROM wiki.dms_account WHERE username = ?",
-                        String.class, name);
-                return User.withUsername(name).password(hash).roles("MEMBER").build();
+                return new AccountPrincipal(name,db.queryForMap("""
+                        SELECT id,display_name,password_hash,role,enabled,must_change,session_version
+                        FROM wiki.dms_account WHERE username = ?
+                        """, name));
             } catch (EmptyResultDataAccessException missing) {
                 throw new UsernameNotFoundException("Akun tidak ditemukan");
             }
@@ -35,14 +36,16 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(auth -> auth
+    SecurityFilterChain security(HttpSecurity http, JdbcTemplate db) throws Exception {
+        return http.addFilterBefore(new SessionVersionFilter(db),AuthorizationFilter.class)
+                .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/assets/**", "/api/health", "/api/csrf").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/export/sources").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/export/sources").hasAnyRole("ADMIN","KLA")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/public/export/columns",
-                                "/api/public/export/preview", "/api/public/export/csv", "/api/public/export/xlsx").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/calendar", "/api/public/graphs/{id}", "/api/images/{id}", "/api/public/pages", "/api/public/pages/{id}").permitAll()
-                        .anyRequest().authenticated())
+                                "/api/public/export/preview", "/api/public/export/csv", "/api/public/export/xlsx").hasAnyRole("ADMIN","KLA")
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/calendar", "/api/public/resolve", "/api/public/graphs/{id}", "/api/images/{id}", "/api/public/pages", "/api/public/pages/{id}").hasAnyRole("ANONYMOUS","KLA","ADMIN")
+                        .requestMatchers("/api/session", "/api/account/password").authenticated()
+                        .anyRequest().hasRole("ADMIN"))
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.disable())
                         .addHeaderWriter((request, response) -> {

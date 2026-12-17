@@ -3,10 +3,11 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import GuestReader from './modules/wiki/GuestReader.vue'
 import Wiki from './modules/wiki/Wiki.vue'
 import Login from './modules/identity/Login.vue'
-import { currentUser, submit } from './modules/identity/session'
+import FirstPassword from './modules/identity/FirstPassword.vue'
+import { currentUser, submit, type Account } from './modules/identity/session'
 
 const signingIn = ref(false)
-const user = ref<string | null>()
+const user = ref<Account | null>()
 const dirty = ref(false)
 const failed = ref(false)
 
@@ -24,7 +25,7 @@ async function refresh() {
   try {
     const account = await currentUser()
     if (token !== generation) return
-    if (user.value !== account) dirty.value = false
+    if (user.value?.username !== account?.username || user.value?.role !== account?.role) dirty.value = false
     user.value = account
     if (user.value) signingIn.value = false
   } catch {
@@ -69,10 +70,12 @@ onUnmounted(() => {
   <main v-else-if="user === undefined" role="status">Checking session…</main>
   <GuestReader v-else-if="user === null && !signingIn" @login="signingIn = true" />
   <Login v-else-if="user === null" @authenticated="refresh" @back="signingIn = false" />
-  <Wiki v-else :key="user" :username="user" @dirty="dirty = $event" @logout="logout">
+  <FirstPassword v-else-if="user.mustChange" :username="user.username" @changed="expire(); signingIn=true" @logout="logout" />
+  <GuestReader v-else-if="user.role !== 'ADMIN'" :key="user.username+user.role" :account="user" @logout="logout" />
+  <Wiki v-else :key="user.username" :username="user.username" @dirty="dirty = $event" @logout="logout">
     <p v-if="failed" role="alert">Cannot refresh session. <button @click="refresh">Retry</button></p>
-    <p v-if="logoutError" role="alert">Sign out failed. Try again.</p>
   </Wiki>
+  <p v-if="logoutError" role="alert">Sign out failed. Try again.</p>
 </template>
 
 <style>

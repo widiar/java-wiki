@@ -40,7 +40,7 @@ it('offers connection settings only to members and requires a password on save',
   await flushPromises()
   await view.get('button.primary').trigger('click')
   expect(view.get('input[type=password]').attributes('required')).toBeDefined()
-  expect(view.text()).toContain('Guests can download')
+  expect(view.text()).toContain('Admins and KLA users can download')
   view.unmount()
 })
 
@@ -79,7 +79,7 @@ it('downloads with all selected filters using the file endpoint, without reusing
   }
 })
 
-it('opens the guest exporter as a page and sends mixed filter joins', async () => {
+it('opens the KLA exporter as a page and sends mixed filter joins', async () => {
   const { default: GuestReader } = await import('../../src/modules/wiki/GuestReader.vue')
   vi.mocked(api).mockImplementation(async path => {
     if (path.endsWith('sources')) return [{id:'one',name:'Reports'}]
@@ -87,7 +87,7 @@ it('opens the guest exporter as a page and sends mixed filter joins', async () =
     return []
   })
   history.replaceState(null,'','#database-exporter')
-  const view = mount(GuestReader)
+  const view = mount(GuestReader,{props:{account:{username:'test',name:'Test',role:'KLA',mustChange:false}}})
   try {
     await flushPromises()
     expect(view.get('details a[href="#database-exporter"]').attributes('aria-current')).toBe('page')

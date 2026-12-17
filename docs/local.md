@@ -22,7 +22,7 @@ Arahkan kursor ke ruang lalu klik **+** untuk membuat halaman. Menu **⋯** pada
 
 ## Mengubah Home
 
-Flyway V14 membuat halaman **Home** di luar daftar ruang. Semua anggota yang sudah masuk dapat membuka **Home → Edit**, mengubah judul dan isi dengan editor yang sama seperti halaman lain, lalu menekan **Save**. Home selalu **Public**. Guest melihat hasilnya saat membuka atau memuat ulang Home. Home tidak dapat dipindahkan atau dihapus.
+Flyway V14 membuat halaman **Home** di luar daftar ruang. Admin dapat membuka **Home → Edit**, mengubah judul dan isi dengan editor yang sama seperti halaman lain, lalu menekan **Save**. Home selalu **Public**. Guest melihat hasilnya saat membuka atau memuat ulang Home. Home tidak dapat dipindahkan atau dihapus.
 
 ## 1. Siapkan terminal
 
@@ -48,7 +48,7 @@ Periksa URL uji sebelum menjalankan perintah. MigrationProbe menerapkan migrasi 
 mvn -Dtest=MigrationProbe test
 ```
 
-Buat akun DMS lewat prompt terminal. Jalankan perintah ini sekali per akun baru. Untuk pengujian dua sesi siapkan dua akun uji berbeda. Lihat [panduan akun](accounts.md).
+Buat Admin pertama lewat prompt terminal. Tambahkan akun berikutnya melalui **Users → New user**. Untuk pengujian dua sesi siapkan dua akun uji berbeda. Lihat [panduan akun](accounts.md).
 
 ```bash
 java -jar target/dms.jar --spring.profiles.active=local --provision
@@ -90,7 +90,7 @@ Antarmuka berbahasa Inggris, dengan tema terang atau gelap dari tombol tema.
 
 1. Buat ruang dengan **New space**, lalu **New page**. Pilih induk bila perlu. Halaman baru dan halaman lama berstatus **Private**. URL halaman berbentuk `#/<slug-ruang>/<slug-judul>`; judul kembar dalam satu ruang mendapat akhiran `-2`, `-3`. Mengganti judul mengubah URL, dan URL lama serta `#page-<id>` dialihkan otomatis.
 2. Pilih **Edit**. Gunakan toolbar untuk format teks, daftar, tabel, gambar dan **Teams link** (tautan HTTPS dengan nama tampilan). Tempel atau seret gambar. Gambar PNG, JPEG dan WebP maksimal 5 MiB per gambar dan 40 juta piksel.
-3. Tombol **Publish to public** / **Make private** di atas halaman mengubah visibilitas setelah konfirmasi (di mode edit ikut tersimpan saat **Save**). **Public**: guest tanpa login bisa membaca. **Private**: hanya anggota yang masuk. **Edit**, **Move** dan **Delete** ada di tombol mengambang kanan bawah. Ketik `/` di editor untuk daftar perintah sisip. Guest hanya melihat pohon halaman dan gambar dari halaman Public.
+3. Tombol **Publish to public** / **Make private** di atas halaman mengubah visibilitas setelah konfirmasi (di mode edit ikut tersimpan saat **Save**). **Public**: guest tanpa login bisa membaca. **Private**: hanya Admin. **Edit**, **Move** dan **Delete** ada di tombol mengambang kanan bawah. Ketik `/` di editor untuk daftar perintah sisip. Guest hanya melihat pohon halaman dan gambar dari halaman Public.
 4. Untuk diagram, pilih **Draw.io**, buat bentuk lalu **Apply**. Klik gambar diagram saat menyunting untuk membuka kembali XML. Perubahan masih berupa draf sampai menekan **Save**. **Save** mengganti isi sebelumnya tanpa riwayat. Jika ada konflik, salin draf sebelum memuat ulang.
 5. Cinematic Flow: **Tools → Cinematic Flow** untuk membuat, mengedit, memutar dan menyisipkan graph. Arahkan kursor ke node lalu seret titik biru ke node lain untuk membuat koneksi. Satu graph bisa dipakai banyak halaman. Guest bisa memutar graph selama ada halaman Public aktif yang memakainya, dan menyimpan graph publik meminta konfirmasi. **Import draw.io** mengonversi file `.drawio` atau `.xml` (maks 5 MiB, 20 MiB setelah dekompresi) menjadi graph baru. **Convert to Cinematic Flow** pada halaman mengonversi diagram yang ada. Diagram asli tetap ada setelah **Insert graph**.
 6. **Delete** memindahkan halaman ke Trash. Pindahkan atau hapus anak aktif terlebih dahulu. **Restore** selalu mengembalikan halaman sebagai **Private**, ke akar ruang bila induknya sudah dihapus. Hapus permanen meminta judul halaman dan tidak bisa dibatalkan.
@@ -136,4 +136,4 @@ Aset Cinematic Flow dibundel dalam JAR. Setelah login, pilih **Tools → Cinemat
 
 ## Database Exporter
 
-Lihat [pengaturan koneksi PostgreSQL, kunci server, dan akses guest](exporter.md).
+Lihat [pengaturan koneksi PostgreSQL, kunci server, dan akses KLA](exporter.md).

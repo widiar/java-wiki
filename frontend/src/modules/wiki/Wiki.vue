@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
+import Users from '../identity/Users.vue'
+import { UsersRound, CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
 import Select from '../../shared/Select.vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
@@ -62,6 +63,7 @@ const moving = ref(false)
 const destination = ref<number | null>(null)
 const calendar = ref(false)
 const exporting = ref(false)
+const managingUsers = ref(false)
 const trash = ref(false)
 const draftKey = ref(0)
 const dirty = ref(false)
@@ -152,6 +154,7 @@ async function load() {
   options.value = undefined
   creating.value = undefined
   calendar.value = location.hash === "#calendar"
+  managingUsers.value = location.hash === "#users"
   exporting.value = location.hash === "#database-exporter"
   trash.value = location.hash === '#trash'
   moving.value = false
@@ -206,11 +209,13 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
           <button @click="graphOpen = true"><Workflow :size="15" aria-hidden="true" />Cinematic Flow</button>
           <a href="#database-exporter" :aria-current="exporting ? 'page' : undefined"><Database :size="15" aria-hidden="true"/>Database Exporter</a>
         </details>
+        <a href="#users" :aria-current="managingUsers ? 'page' : undefined"><UsersRound :size="16" aria-hidden="true"/>Users</a>
         <a href="#trash" :aria-current="trash ? 'page' : undefined"><Trash2 :size="16" aria-hidden="true" />Trash</a>
       </nav>
     </template>
     <template #breadcrumb><a href="#">Home</a>
       <template v-if="calendar"> / Calendar</template>
+      <template v-if="managingUsers"> / Users</template>
       <template v-if="exporting"> / Database Exporter</template>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
         / <a :href="pageHref(p)">{{ p.title }}</a>
@@ -257,7 +262,8 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     </Modal>
     <UnsavedChangesModal v-if="pending" @stay="pending = undefined" @discard="discard" />
     <p v-if="error" role="alert">{{ error }}</p>
-    <Exporter v-if="exporting" member />
+    <Users v-if="managingUsers" :username="username"/>
+    <Exporter v-else-if="exporting" member />
     <Calendar v-else-if="calendar" :key="username" :username="username" editable />
     <Trash v-else-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">

@@ -42,7 +42,7 @@ onMounted(() => run())
 <template>
   <p v-if="error" role="alert">{{ error }}</p>
   <form v-if="draft" @submit.prevent="save">
-    <p>Guests can download every row and field of the tables below. Use a read-only PostgreSQL account and views for sensitive data.</p>
+    <p>Admins and KLA users can download every row and field of the tables below. Use a read-only PostgreSQL account and views for sensitive data.</p>
     <fieldset :disabled="busy">
       <label>Public connection name<input required v-model.trim="draft.settings.name"/></label>
       <label>Host<input required v-model.trim="draft.settings.host" placeholder="db.example.org"/></label>

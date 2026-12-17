@@ -38,7 +38,7 @@ async function run(action:()=>Promise<void>) {
     error.value = status === 404 ? 'Table not found or not available for export.'
       : status === 400 ? 'Check the table name, field types and filter values.'
       : status === 429 ? 'Exporter busy. Please try again shortly.'
-      : 'Export request failed. Check the connection or contact a member.'
+      : 'Export request failed. Check the connection or contact an admin.'
   } finally { busy.value = false }
 }
 function load() {

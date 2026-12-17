@@ -25,12 +25,24 @@ class GuestAccessTest extends SessionTestSupport {
         mvc.perform(post("/api/public/pages/1").with(csrf())).andExpect(status().isUnauthorized());
     }
     @Test
-    void guestsCanQueryExportSourcesButCannotConfigureThem() throws Exception {
-        mvc.perform(get("/api/public/export/sources")).andExpect(status().isNotFound());
+    void onlyAdminsAndKlaCanExport() throws Exception {
+        var kla = login("kla");
+        var admin = login();
+        mvc.perform(get("/api/public/export/sources")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/public/export/sources").session(kla)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/calendar").session(kla)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/public/resolve")).andExpect(status().isNotFound());
+        for (String restricted : new String[]{"/api/users","/api/pages","/api/calendar/config","/api/export/connections","/api/graphs"}) {
+            mvc.perform(get(restricted).session(kla)).andExpect(status().isForbidden());
+            mvc.perform(post(restricted).session(kla).with(csrf())).andExpect(status().isForbidden());
+            mvc.perform(get(restricted).session(admin)).andExpect(status().isNotFound());
+        }
         for (String action : new String[]{"columns","preview","csv","xlsx"}) {
             String path = "/api/public/export/" + action;
             mvc.perform(post(path)).andExpect(status().isForbidden());
-            mvc.perform(post(path).with(csrf())).andExpect(status().isNotFound());
+            mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+            mvc.perform(post(path).session(kla).with(csrf())).andExpect(status().isNotFound());
+            mvc.perform(post(path).session(admin).with(csrf())).andExpect(status().isNotFound());
         }
         String path = "/api/export/connections";
         mvc.perform(get(path)).andExpect(status().isUnauthorized());

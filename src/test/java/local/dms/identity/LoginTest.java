@@ -40,7 +40,14 @@ abstract class SessionTestSupport {
         JdbcTemplate db() {
             var jdbc = mock(JdbcTemplate.class);
             String hash = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8().encode("test-only");
-            when(jdbc.queryForObject(anyString(), eq(String.class), eq("satu"))).thenReturn(hash);
+            for (String name : java.util.List.of("satu","kla","pending","disabled","stale")) {
+                when(jdbc.queryForMap(anyString(),eq(name))).thenReturn(java.util.Map.of(
+                    "id", name.equals("stale") ? 9L : 1L, "display_name",name,"password_hash",hash,
+                    "role", name.equals("kla") ? "KLA" : "ADMIN","session_version",0L,
+                    "enabled",!name.equals("disabled"),"must_change",name.equals("pending")));
+            }
+            when(jdbc.queryForObject(anyString(),eq(Boolean.class),eq(1L),eq(0L),anyString(),anyBoolean())).thenReturn(true);
+            when(jdbc.update(contains("SET password_hash"),anyString(),eq(1L),eq(0L))).thenReturn(1);
             return jdbc;
         }
     }
@@ -53,8 +60,12 @@ abstract class SessionTestSupport {
     }
 
     MockHttpSession login() throws Exception {
+        return login("satu");
+    }
+
+    MockHttpSession login(String username) throws Exception {
         return (MockHttpSession) mvc.perform(post("/api/login").with(csrf())
-                        .param("username", "satu").param("password", "test-only"))
+                        .param("username", username).param("password", "test-only"))
                 .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
     }
 
