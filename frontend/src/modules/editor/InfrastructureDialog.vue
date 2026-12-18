@@ -2,12 +2,12 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Server, KeyRound, Plus, Trash2, ArrowUp, ArrowDown, Eye, EyeOff } from '@lucide/vue'
 import Modal from '../../shared/Modal.vue'
-import { fields, server, type Credential, type InfrastructureData } from './infrastructure'
+import { infrastructureIcons, fields, server, type Credential, type InfrastructureData } from './infrastructure'
 
 const props = defineProps<{ initial?: InfrastructureData }>()
 const emit = defineEmits<{ save: [data: InfrastructureData]; cancel: [] }>()
 const draft = ref<InfrastructureData>(props.initial ? JSON.parse(JSON.stringify(props.initial))
-  : { title: '', servers: [server('1')], accounts: [] })
+  : { icon: 'Server', title: '', servers: [server('1')], accounts: [] })
 const accounts = ref(false)
 const show = ref('')
 function hide() { show.value = '' }
@@ -54,10 +54,16 @@ function save() {
 }
 </script>
 <template>
-  <Modal class="infra-dialog" :title="initial ? 'Edit infrastructure' : 'New infrastructure'" :icon="Server" @cancel="emit('cancel')">
+  <Modal class="infra-dialog" :title="initial ? 'Edit infrastructure' : 'New infrastructure'" :icon="infrastructureIcons[draft.icon ?? 'Server']" @cancel="emit('cancel')">
     <form autocomplete="off" @submit.prevent="save" @keydown.stop>
       <div class="infra-body">
         <label>Title<input v-model="draft.title" autofocus required placeholder="Server Batch" /></label>
+        <div class="infra-icons" role="group" aria-label="Block icon">
+          <button v-for="(icon,name) in infrastructureIcons" :key="name" type="button"
+            :aria-pressed="(draft.icon ?? 'Server') === name" @click="draft.icon = name">
+            <component :is="icon" :size="16" />{{ name }}
+          </button>
+        </div>
         <div class="infra-tabs">
           <button type="button" :aria-pressed="!accounts" @click="accounts = false; show = ''"><Server :size="16" />Servers ({{ draft.servers.length }})</button>
           <button type="button" :aria-pressed="accounts" @click="accounts = true"><KeyRound :size="16" />Credentials ({{ draft.accounts.length }})</button>
@@ -77,7 +83,8 @@ function save() {
               <label>IP address<input v-model.trim="s.ip" placeholder="192.0.2.10" /></label>
               <label>Port<input v-model.trim="s.port" inputmode="numeric" placeholder="22" /></label>
             </div>
-            <label>Notes<textarea v-model="s.notes" rows="2" placeholder="Optional card footer" /></label>
+            <label>DNS<input v-model.trim="s.dns" placeholder="batch.example.com" /></label>
+            <label>Notes<textarea v-model="s.notes" rows="2" placeholder="Optional highlighted note" /></label>
           </fieldset>
           <button type="button" @click="draft.servers.push(server(String(nextId++)))"><Plus :size="16" />Add server</button>
         </template>
@@ -131,7 +138,9 @@ function save() {
 .infra-dialog label,.infra-dialog b { display:block; font-size:.85rem; overflow-wrap:anywhere; }
 .infra-tabs,.infra-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
 .infra-tabs button { justify-content:center; }
-.infra-tabs [aria-pressed=true] { background:var(--tint); color:var(--accent); }
+.infra-icons { display:flex; flex-wrap:wrap; gap:.3rem; }
+.infra-icons button { font-size:.82rem; }
+.infra-icons [aria-pressed=true],.infra-tabs [aria-pressed=true] { background:var(--tint); color:var(--accent); }
 .infra-dialog .infra-buttons,.infra-dialog label.check { display:flex; align-items:center; gap:.45rem; margin:.4rem 0; }
 .infra-buttons b { flex:1; }
 .infra-dialog small { color:var(--muted); }

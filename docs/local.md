@@ -147,7 +147,7 @@ Lihat [pengaturan koneksi PostgreSQL, kunci server, dan akses KLA](exporter.md).
 
 ## Infrastructure Card
 
-Di mode **Edit**, pilih **Infrastructure card** atau ketik `/infra`. Tambahkan server, lalu buka **Credentials** untuk menetapkan akun ke satu atau beberapa server. Pilih **Share username** dan **Share password** secara terpisah. Buka **Access** di kartu server untuk melihat akun. Akun bersama mengacu ke data yang sama di tiap kartu terkait. **Notes** tampil di bagian bawah kartu jika diisi. Klik **Insert** atau **Apply**, lalu **Save** halaman.
+Di mode **Edit**, pilih **Infrastructure card** atau ketik `/infra`. Pilih ikon **Server**, **Database**, atau **Messaging** untuk seluruh blok. Tambahkan server, lalu buka **Credentials** untuk menetapkan akun ke satu atau beberapa server. Pilih **Share username** dan **Share password** secara terpisah. Akun yang membagikan kedua nilai ke beberapa server tampil sekali di atas. Akun lainnya tampil di bagian **Credentials** tiap server. **DNS** bisa disalin dan **Notes** disorot di bagian bawah kartu. Klik **Insert** atau **Apply**, lalu **Save** halaman.
 
 Judul, label akun, detail server dan catatan mengikuti visibilitas halaman. Masukkan rahasia hanya di kolom username dan password. API pembaca publik dan KLA menghilangkan kedua nilai tersebut. Admin bisa menyalinnya tanpa membuka teks. Nilai yang ditampilkan disamarkan lagi setelah 15 detik.
 

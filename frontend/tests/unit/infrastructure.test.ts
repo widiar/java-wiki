@@ -8,7 +8,7 @@ import Field from '../../src/modules/editor/InfrastructureField.vue'
 import Dialog from '../../src/modules/editor/InfrastructureDialog.vue'
 
 const initial = {
-  title: 'Batch',
+  icon: 'Server' as const, title: 'Batch',
   servers: ['DEV', 'UAT'].map((env,i) => ({ ...server(String(i+1)), env, host: env.toLowerCase() })),
   accounts: [{ label: 'Support', ids: ['1','2'], usernameShared: true, passwordShared: false,
     username: { all: 'demo-user' }, password: { '1': 'sample-dev', '2': 'sample-uat' } }],
@@ -25,11 +25,13 @@ it('preserves credentials in the editor document but omits them from clipboard H
 
 it('only submits values for assigned servers and selected sharing modes', async () => {
   const view = mount(Dialog, { props: { initial } })
+  await view.get('.infra-icons button:last-child').trigger('click')
+  await view.get('input[placeholder="batch.example.com"]').setValue('batch.example.org')
   await view.findAll('.infra-tabs button')[1].trigger('click')
   expect(view.findAll('.secret-input input')).toHaveLength(3)
   await view.findAll('input[type=checkbox]')[1].setValue(false)
   await view.get('form').trigger('submit')
-  expect(view.emitted('save')?.[0][0]).toMatchObject({ accounts: [{ ids: ['1'], username: { all: 'demo-user' } }] })
+  expect(view.emitted('save')?.[0][0]).toMatchObject({ icon: 'Messaging', servers: [{ dns: 'batch.example.org' }, {}], accounts: [{ ids: ['1'], username: { all: 'demo-user' } }] })
   expect(JSON.stringify(view.emitted('save'))).not.toContain('sample-uat')
   view.unmount()
 })

@@ -52,6 +52,21 @@ class InfrastructureTest {
     }
 
     @Test
+    void preservesBlockIconAndDnsForReaders() {
+        var json = new JsonMapper();
+        var data = DOC.replace("\"title\":", "\"icon\":\"Messaging\",\"title\":")
+                .replace("\"env\":\"DEV\"", "\"dns\":\"batch.example.org\",\"env\":\"DEV\"");
+        var doc = json.readTree(data);
+        DocumentValidator.validate(doc);
+        Infrastructure.transform(doc, 7, KEY, true);
+        var projected = ReaderDocument.project(doc.toString());
+        assertTrue(projected.contains("Messaging"));
+        assertTrue(projected.contains("batch.example.org"));
+        assertThrows(ResponseStatusException.class, () ->
+                DocumentValidator.validate(json.readTree(data.replace("Messaging", "unknown"))));
+    }
+
+    @Test
     void rejectsMissingKeysUnassignedServersAndMissingFields() {
         var json = new JsonMapper();
         assertThrows(ResponseStatusException.class, () -> Infrastructure.transform(json.readTree(DOC), 7, "", true));

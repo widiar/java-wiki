@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal, Copy, Check, LockKeyhole } from '@lucide/vue'
 
-const props = defineProps<{ label: string; value?: string; command?: boolean; secret?: boolean; restricted?: boolean }>()
+const props = defineProps<{ label: string; value?: string; heading?: boolean; command?: boolean; secret?: boolean; restricted?: boolean }>()
 const visible = ref(false)
 const status = ref('')
 let hiding: number | undefined
@@ -49,11 +49,11 @@ async function copy() {
 }
 </script>
 <template>
-  <div class="infra-field" :class="{ secret }">
+  <div class="infra-field" :class="{ secret, heading }">
     <button v-if="command" type="button" class="command" @click="copy">
       <component :is="status === 'Copied' ? Check : Terminal" :size="15" />{{ status || label }}
     </button>
-    <span v-else>{{ label }}</span>
+    <span v-else-if="!heading">{{ label }}</span>
     <button v-if="restricted" type="button" data-blur :aria-label="'Admin access required for ' + label"><LockKeyhole :size="14" />••••••••••</button>
     <template v-else-if="!command">
       <button v-if="secret" type="button" class="reveal" :aria-label="(visible ? 'Hide ' : 'Reveal ') + label" :aria-pressed="visible" @click="toggle">
@@ -69,6 +69,8 @@ async function copy() {
 </template>
 <style scoped>
 .infra-field { position: relative; display:flex; gap:.2rem; align-items:center; min-width:0; min-height:2rem; font-size:.81rem; }
+.infra-field.heading { flex:1; }
+.infra-field.heading code { font:600 .94rem/1.4 system-ui,sans-serif; }
 .infra-field.secret { flex-wrap:wrap; gap:.05rem; align-content:start; }
 .infra-field.secret span { width:100%; font-size:.75rem; }
 .infra-field code:not(.masked) { color:var(--ink); text-shadow:none; }

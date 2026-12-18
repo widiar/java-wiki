@@ -1,17 +1,19 @@
+import { Server, Database, Network } from '@lucide/vue'
 import { Node } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import InfrastructureView from './InfrastructureView.vue'
 
-export type ServerData = { id: string; env: string; host: string; ip: string; port: string; notes: string }
+export type ServerData = { id: string; env: string; host: string; ip: string; dns?: string; port: string; notes: string }
 export const fields = ['username', 'password'] as const
 export type Credential = {
   label: string; ids: string[]; usernameShared: boolean; passwordShared: boolean
   username: Record<string, string>; password: Record<string, string>
 }
-export type InfrastructureData = { title: string; servers: ServerData[]; accounts: Credential[] }
+export const infrastructureIcons = { Server, Database, Messaging: Network }
+export type InfrastructureData = { icon?: keyof typeof infrastructureIcons; title: string; servers: ServerData[]; accounts: Credential[] }
 
 export function server(id: string): ServerData {
-  return { id, env: '', host: '', ip: '', port: '', notes: '' }
+  return { id, env: '', host: '', ip: '', dns: '', port: '', notes: '' }
 }
 
 // Never serialize secrets into clipboard HTML or node attributes in the DOM.
@@ -19,6 +21,7 @@ export const Infrastructure = Node.create<{ publicOnly: boolean; editing?: () =>
   name: 'infrastructure', group: 'block', atom: true,
   addOptions: () => ({ publicOnly: true }),
   addAttributes: () => ({
+    icon: { default: 'Server', rendered: false },
     title: { default: '', rendered: false }, servers: { default: [], rendered: false }, accounts: { default: [], rendered: false },
   }),
   renderHTML: ({ node }) => ['div', {}, String(node.attrs.title)],
