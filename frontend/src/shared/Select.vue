@@ -2,41 +2,59 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { ChevronDown, Check } from '@lucide/vue'
 
-const props = defineProps<{ options: readonly { value: T; label: string }[]; label?: string; disabled?: boolean }>()
+const props = defineProps<{ options: readonly { value: T; label: string }[]; label?: string; disabled?: boolean; searchable?: boolean }>()
 const model = defineModel<T>()
 const id = useId()
 const open = ref(false)
 const active = ref(0)
 const root = ref<HTMLElement>()
 const list = ref<HTMLElement>()
+const search = ref<HTMLInputElement>()
+const query = ref('')
+const matches = computed(() => {
+  const term = query.value.trim().toLowerCase()
+  return term ? props.options.filter(o => o.label.toLowerCase().includes(term)) : props.options
+})
+function filter() {
+  active.value = 0
+  if (list.value) list.value.scrollTop = 0
+}
 const current = computed(() => props.options.find(o => o.value === model.value))
 
 function show() {
   if (props.disabled || !props.options.length) return
+  query.value = ''
   active.value = Math.max(0, props.options.findIndex(o => o.value === model.value))
   open.value = true
   document.addEventListener('pointerdown', outside, true)
-  nextTick(() => list.value?.querySelector('[aria-selected=true]')?.scrollIntoView?.({ block: 'nearest' }))
+  nextTick(() => {
+    search.value?.focus()
+    list.value?.querySelector('[aria-selected=true]')?.scrollIntoView?.({ block: 'nearest' })
+  })
 }
 function hide(focus = true) {
   open.value = false
   document.removeEventListener('pointerdown', outside, true)
-  if (focus) root.value?.querySelector('button')?.focus()
+  if (focus) nextTick(() => root.value?.querySelector('button')?.focus())
 }
 function outside(event: Event) {
   if (!root.value?.contains(event.target as Node)) hide(false)
 }
 function pick(index: number) {
-  const option = props.options[index]
-  if (option) model.value = option.value
+  const option = matches.value[index]
+  if (!option) return
+  model.value = option.value
   hide()
 }
 function move(step: number) {
   if (!open.value) return show()
-  active.value = (active.value + step + props.options.length) % props.options.length
+  if (!matches.value.length) return
+  active.value = (active.value + step + matches.value.length) % matches.value.length
   nextTick(() => list.value?.children[active.value]?.scrollIntoView?.({ block: 'nearest' }))
 }
 function key(event: KeyboardEvent) {
+  if (event.isComposing) return
+  if (event.target === search.value && !['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(event.key)) return
   const actions: Record<string, () => void> = {
     ArrowDown: () => move(1), ArrowUp: () => move(-1),
     Home: () => { if (open.value) active.value = 0 },
@@ -57,14 +75,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
 
 <template>
   <div ref="root" class="dms-select" @keydown="key">
-    <button type="button" role="combobox" :aria-label="label" :aria-expanded="open" aria-haspopup="listbox"
+    <input v-if="searchable && open" ref="search" v-model="query" class="select-search" role="combobox"
+      :aria-label="'Search ' + label" aria-expanded="true" aria-autocomplete="list" :aria-controls="id"
+      :aria-activedescendant="matches.length ? id + '-' + active : undefined" autocomplete="off"
+      placeholder="Search fields…" @input="filter" />
+    <button v-else type="button" role="combobox" :aria-label="label" :aria-expanded="open" aria-haspopup="listbox"
       :aria-controls="id" :aria-activedescendant="open ? id + '-' + active : undefined" :disabled="disabled"
       @click="open ? hide() : show()">
       <span>{{ current?.label ?? '' }}</span><ChevronDown :size="16" aria-hidden="true" />
     </button>
     <ul v-if="open" :id="id" ref="list" role="listbox" :aria-label="label">
-      <li v-for="(option, i) in options" :id="id + '-' + i" :key="i" role="option" :aria-selected="option.value === model"
-        :class="{ active: i === active }" @pointerenter="active = i" @click="pick(i)">
+      <li v-if="!matches.length" role="presentation" class="no-match"><span role="status">No matching fields</span></li>
+      <li v-for="(option, i) in matches" :id="id + '-' + i" :key="i" role="option" :aria-selected="option.value === model"
+        @mousedown.prevent :class="{ active: i === active }" @pointerenter="active = i" @click="pick(i)">
         <Check v-if="option.value === model" :size="14" aria-hidden="true" /><span>{{ option.label }}</span>
       </li>
     </ul>
@@ -85,4 +108,7 @@ div.dms-select > button[role=combobox][aria-expanded=true] { border-color: var(-
 .dms-select li { display: flex; align-items: center; gap: .4rem; padding: .45rem .6rem .45rem 1.6rem; border-radius: .4rem; cursor: pointer; }
 .dms-select li[aria-selected=true] { padding-left: .6rem; font-weight: 600; color: var(--accent, #205bad); }
 .dms-select li.active { background: var(--tint, #deecff); }
+.dms-select input.select-search:not([type=checkbox]) { margin: 0; width: 100%; box-sizing: border-box; padding: .5rem .7rem; }
+.dms-select li.no-match { padding: .6rem; cursor: default; color: var(--muted); }
+.dms-select li span { overflow-wrap: anywhere; min-width: 0; }
 </style>

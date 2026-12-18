@@ -32,7 +32,7 @@ function remove(index:number) {
     <div v-for="(filter,i) in filters" :key="i" class="filter-row">
       <Select v-if="i" v-model="filter.join" :label="'Join '+(i+1)" :options="joins" />
       <span v-else>Where</span>
-      <Select v-model="filter.field" :label="'Filter field '+(i+1)" :options="fields" />
+      <Select searchable v-model="filter.field" :label="'Filter field '+(i+1)" :options="fields" />
       <Select v-model="filter.operator" :label="'Operator '+(i+1)" :options="operators" />
       <input v-model="filter.value" :aria-label="'Filter value '+(i+1)" placeholder="Value" />
       <button type="button" :aria-label="'Remove filter '+(i+1)" @click="remove(i)"><X :size="16"/></button>

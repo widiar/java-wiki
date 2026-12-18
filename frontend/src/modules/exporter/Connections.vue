@@ -15,7 +15,7 @@ const error = ref('')
 function edit(item?:Config) {
   error.value = password.value = ''
   draft.value = item ? {id:item.id,settings:{...item.settings}} :
-    {id:'',settings:{name:'',host:'',database:'',port:5432,schema:'',username:'',tls:true,tables:[]}}
+    {id:'',settings:{name:'',host:'',database:'',port:5432,schema:'',username:'',tls:false,tables:[]}}
   tables.value = draft.value.settings.tables.join('\n')
 }
 async function run(action?:()=>Promise<unknown>) {
@@ -53,7 +53,12 @@ onMounted(() => run())
       <label>Schema<input required v-model.trim="draft.settings.schema"/></label>
       <label>Username<input required autocomplete="off" v-model.trim="draft.settings.username"/></label>
       <label>Password<input required type="password" autocomplete="new-password" v-model="password" placeholder="Required on every save"/></label>
-      <label class="wide tls"><input type="checkbox" v-model="draft.settings.tls"/> Verify TLS certificate and host</label>
+      <button type="button" class="wide tls" role="switch" :aria-checked="draft.settings.tls"
+        @click="draft.settings.tls = !draft.settings.tls">
+        <span class="track" aria-hidden="true"></span>
+        Verify TLS certificate and host
+        <strong aria-hidden="true">{{ draft.settings.tls ? 'On' : 'Off' }}</strong>
+      </button>
       <p v-if="!draft.settings.tls" class="wide" role="alert">TLS is disabled. Data and credentials may travel unencrypted.</p>
     </fieldset>
     <fieldset :disabled="busy">
@@ -111,8 +116,12 @@ label { display: grid; min-width: 0; gap: .4rem; font-weight: 500; }
   width: 100%; box-sizing: border-box; margin: 0; padding: .65rem .75rem; font-weight: 400;
 }
 textarea { resize: vertical; min-height: 5rem; }
-.tls { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
-.tls input { margin: 0; accent-color: var(--accent); }
+.connection-form .tls { justify-self: start; padding: .3rem 0; text-align: left; font: inherit; cursor: pointer; }
+.tls strong { color: var(--muted); font-size: .85rem; }
+.track { flex: none; width: 2.4rem; padding: .18rem; box-sizing: border-box; border-radius: 2rem; background: var(--muted); }
+.track::before { content: ''; display: block; width: 1rem; height: 1rem; border-radius: 50%; background: var(--paper); }
+.tls[aria-checked=true] .track { background: var(--accent); }
+.tls[aria-checked=true] .track::before { margin-left: auto; }
 p, small { margin: 0; line-height: 1.5; color: var(--muted); font-weight: 400; }
 .dms-actions { flex-wrap: wrap; margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); }
 @container (max-width: 36rem) {
