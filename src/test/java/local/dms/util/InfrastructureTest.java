@@ -67,6 +67,21 @@ class InfrastructureTest {
     }
 
     @Test
+    void preservesSshPreferenceAndServerStatus() {
+        var json = new JsonMapper();
+        var data = DOC.replace("\"title\":", "\"showSsh\":false,\"title\":")
+                .replace("\"env\":\"DEV\"", "\"active\":true,\"env\":\"DEV\"");
+        var doc = json.readTree(data);
+        DocumentValidator.validate(doc);
+        Infrastructure.transform(doc, 7, KEY, true);
+        var projected = ReaderDocument.project(doc.toString());
+        assertTrue(projected.contains("\"active\":true"));
+        assertTrue(projected.contains("\"showSsh\":false"));
+        Infrastructure.transform(doc, 7, KEY, false);
+        assertEquals(json.readTree(data), doc);
+    }
+
+    @Test
     void rejectsMissingKeysUnassignedServersAndMissingFields() {
         var json = new JsonMapper();
         assertThrows(ResponseStatusException.class, () -> Infrastructure.transform(json.readTree(DOC), 7, "", true));

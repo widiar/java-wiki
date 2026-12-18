@@ -8,7 +8,7 @@ import Field from '../../src/modules/editor/InfrastructureField.vue'
 import Dialog from '../../src/modules/editor/InfrastructureDialog.vue'
 
 const initial = {
-  icon: 'Server' as const, title: 'Batch',
+  showSsh: true, icon: 'Server' as const, title: 'Batch',
   servers: ['DEV', 'UAT'].map((env,i) => ({ ...server(String(i+1)), env, host: env.toLowerCase() })),
   accounts: [{ label: 'Support', ids: ['1','2'], usernameShared: true, passwordShared: false,
     username: { all: 'demo-user' }, password: { '1': 'sample-dev', '2': 'sample-uat' } }],
@@ -21,6 +21,19 @@ it('preserves credentials in the editor document but omits them from clipboard H
   expect(editor.getJSON().content?.[0].attrs).toEqual(initial)
   expect(editor.getHTML()).not.toMatch(/demo-user|sample-dev|sample-uat/)
   editor.destroy()
+})
+
+it('saves the SSH switch for the block and active status per server', async () => {
+  const view = mount(Dialog, { props: { initial } })
+  const [ssh, dev, uat] = view.findAll('[role=switch]')
+  expect(ssh.attributes('aria-checked')).toBe('true')
+  expect(dev.attributes('aria-checked')).toBe('false')
+  await ssh.trigger('click')
+  await dev.trigger('click')
+  expect(uat.attributes('aria-checked')).toBe('false')
+  await view.get('form').trigger('submit')
+  expect(view.emitted('save')?.[0][0]).toMatchObject({ showSsh: false, servers: [{ active: true }, { active: false }] })
+  view.unmount()
 })
 
 it('only submits values for assigned servers and selected sharing modes', async () => {

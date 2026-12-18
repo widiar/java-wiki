@@ -32,6 +32,7 @@ public final class Infrastructure {
 
     static void validate(JsonNode attrs) {
         text(attrs.path("title"));
+        if (attrs.has("showSsh")) require(attrs.path("showSsh").isBoolean());
         if (attrs.has("icon")) require(ICONS.contains(attrs.path("icon").asString("")));
         var servers = attrs.path("servers");
         require(servers.isArray() && !servers.isEmpty());
@@ -40,6 +41,7 @@ public final class Infrastructure {
             String id = server.path("id").asString("");
             require(server.path("id").isString() && id.matches("[0-9]+") && ids.add(id));
             for (var field : SERVER_FIELDS) require(server.path(field).isString());
+            if (server.has("active")) require(server.path("active").isBoolean());
             if (server.has("dns")) require(server.path("dns").isString());
             text(server.path("env"));
             text(server.path("host"));
@@ -68,11 +70,13 @@ public final class Infrastructure {
     // Allow-list public fields, even when projecting an unencrypted editor document.
     static ObjectNode project(JsonNode attrs) {
         var result = JSON.createObjectNode().put("title", attrs.path("title").asString(""));
+        if (attrs.path("showSsh").isBoolean()) result.set("showSsh", attrs.path("showSsh"));
         String icon = attrs.path("icon").asString("");
         if (ICONS.contains(icon)) result.put("icon", icon);
         var servers = result.putArray("servers");
         for (var source : attrs.path("servers")) {
             var server = servers.addObject().put("id", source.path("id").asString(""));
+            if (source.path("active").isBoolean()) server.set("active", source.path("active"));
             if (source.path("dns").isString()) server.put("dns", source.path("dns").asString());
             for (String field : SERVER_FIELDS) server.put(field, source.path(field).asString(""));
         }

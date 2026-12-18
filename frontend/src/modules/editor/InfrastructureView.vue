@@ -31,6 +31,7 @@ function value(account: Credential, key: typeof fields[number], id: string) {
   return account[key]?.[common ? 'all' : id]
 }
 function ssh(server: ServerData, account: Credential) {
+  if (data.value.showSsh === false) return
   const user = value(account, 'username', server.id)
   const host = server.ip || server.host
   if (server.port === '22' && user && /^[\w.][\w.-]*$/.test(user) && /^[\w][\w.:-]*$/.test(host)) {
@@ -78,6 +79,7 @@ function ssh(server: ServerData, account: Credential) {
           <Field v-if="server.ip" label="IP" :value="server.ip" />
           <Field v-if="server.dns" label="DNS" :value="server.dns" />
           <Field v-if="server.port" label="Port" :value="server.port" />
+          <div v-if="server.notes.trim()" class="note"><Info :size="15" /><span>{{ server.notes }}</span></div>
         </div>
         <button v-if="accounts.length" type="button" class="access" :aria-expanded="!collapsed.has(server.id)" @click="toggle(server.id)">
           <KeyRound :size="15" />Credentials ({{ accounts.length }})<ChevronDown :size="15" />
@@ -97,7 +99,7 @@ function ssh(server: ServerData, account: Credential) {
             <Field v-if="ssh(server, account)" command label="Copy SSH" :value="ssh(server, account)" />
           </div>
         </template>
-        <div v-if="server.notes.trim()" class="note"><Info :size="15" /><span>{{ server.notes }}</span></div>
+        <div class="server-status" :class="{ active: server.active }">{{ server.active ? 'Active' : 'Passive' }}</div>
       </div>
     </div>
     <InfrastructureDialog v-if="dialog && editing" :initial="data" @cancel="dialog = false" @save="updateAttributes($event); dialog = false" />
@@ -114,8 +116,7 @@ function ssh(server: ServerData, account: Credential) {
 .infra small,.section-toggle > svg { color:var(--muted); font-size:.75rem; }
 .servers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; padding:0 1rem 1rem; }
 .box { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:.65rem; min-width:0; container-type:inline-size; }
-.box:last-child:nth-child(odd of :not(.shared)),.shared { grid-column:1/-1; }
-.shared { padding:1rem; background:color-mix(in srgb,var(--paper) 93%,#16a387); border-color:color-mix(in srgb,var(--line) 65%,#16a387); }
+.shared { grid-column:1/-1; padding:1rem; background:color-mix(in srgb,var(--paper) 93%,#16a387); border-color:color-mix(in srgb,var(--line) 65%,#16a387); }
 .shared .fields { margin-top:.6rem; padding-top:.5rem; border-top:1px solid var(--line); }
 .commands,.account-heading b { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
 .commands { column-gap:1rem; }
@@ -132,10 +133,11 @@ function ssh(server: ServerData, account: Credential) {
 .account-heading { flex-wrap:wrap; margin-bottom:.4rem; }
 .account-heading small { display:flex; align-items:center; gap:.25rem; }
 .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
-.note { display:flex; gap:.45rem; align-items:flex-start; margin:auto .75rem .75rem; white-space:pre-wrap; padding:.6rem .7rem; border-radius:.5rem; font-size:.8rem; background:color-mix(in srgb,var(--paper) 85%,#e9a114); color:var(--ink); }
-.box > :has(+ .note) { margin-bottom:.75rem; }
-.note svg { flex:none; margin-top:.1rem; color:color-mix(in srgb,var(--ink) 45%,#e9a114); }
-.box > .account:last-child { border-radius:0 0 .65rem .65rem; }
+.note { display:flex; gap:.4rem; align-items:flex-start; margin-top:.45rem; white-space:pre-wrap; font-size:.8rem; color:var(--muted); }
+.note svg { flex:none; margin-top:.1rem; }
+.server-status { display:flex; align-items:center; gap:.45rem; margin-top:auto; padding:.55rem .75rem; border-top:1px solid var(--line); border-radius:0 0 .65rem .65rem; color:var(--muted); font-size:.77rem; font-weight:600; }
+.server-status::before { content:''; width:.48rem; height:.48rem; border-radius:50%; background:currentColor; }
+.server-status.active { background:color-mix(in srgb,var(--paper) 84%,#22c55e); color:color-mix(in srgb,var(--ink) 50%,#069648); border-color:color-mix(in srgb,var(--line) 60%,#22c55e); }
 @container (max-width: 620px) { .servers { grid-template-columns:minmax(0,1fr); } }
 @container (max-width: 340px) { .fields { grid-template-columns:minmax(0,1fr); } }
 </style>

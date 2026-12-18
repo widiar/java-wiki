@@ -7,7 +7,7 @@ import { infrastructureIcons, fields, server, type Credential, type Infrastructu
 const props = defineProps<{ initial?: InfrastructureData }>()
 const emit = defineEmits<{ save: [data: InfrastructureData]; cancel: [] }>()
 const draft = ref<InfrastructureData>(props.initial ? JSON.parse(JSON.stringify(props.initial))
-  : { icon: 'Server', title: '', servers: [server('1')], accounts: [] })
+  : { showSsh: true, icon: 'Server', title: '', servers: [server('1')], accounts: [] })
 const accounts = ref(false)
 const show = ref('')
 function hide() { show.value = '' }
@@ -64,6 +64,10 @@ function save() {
             <component :is="icon" :size="16" />{{ name }}
           </button>
         </div>
+        <button type="button" class="infra-switch" role="switch" :aria-checked="draft.showSsh !== false"
+          @click="draft.showSsh = draft.showSsh === false">
+          Show Copy SSH<span aria-hidden="true"></span>
+        </button>
         <div class="infra-tabs">
           <button type="button" :aria-pressed="!accounts" @click="accounts = false; show = ''"><Server :size="16" />Servers ({{ draft.servers.length }})</button>
           <button type="button" :aria-pressed="accounts" @click="accounts = true"><KeyRound :size="16" />Credentials ({{ draft.accounts.length }})</button>
@@ -84,7 +88,11 @@ function save() {
               <label>Port<input v-model.trim="s.port" inputmode="numeric" placeholder="22" /></label>
             </div>
             <label>DNS<input v-model.trim="s.dns" placeholder="batch.example.com" /></label>
-            <label>Notes<textarea v-model="s.notes" rows="2" placeholder="Optional highlighted note" /></label>
+            <label>Notes<textarea v-model="s.notes" rows="2" placeholder="Optional note" /></label>
+            <button type="button" class="infra-switch" role="switch" :aria-label="'Active server ' + (i + 1)"
+              :aria-checked="!!s.active" @click="s.active = !s.active">
+              {{ s.active ? 'Active' : 'Passive' }}<span aria-hidden="true"></span>
+            </button>
           </fieldset>
           <button type="button" @click="draft.servers.push(server(String(nextId++)))"><Plus :size="16" />Add server</button>
         </template>
@@ -132,6 +140,11 @@ function save() {
 .dms-modal.infra-dialog > h2 { flex:none; margin:0; padding:1rem 1.25rem; border-bottom:1px solid var(--line); }
 .workspace .infra-dialog form { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; min-height:0; }
 .infra-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:1rem 1.25rem; display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; }
+.workspace .infra-dialog .infra-switch { width:100%; justify-content:space-between; padding:.45rem 0; font-size:.85rem; }
+.infra-switch span { width:2.25rem; padding:.18rem; border-radius:2rem; background:var(--muted); }
+.infra-switch span::before { content:''; display:block; width:1rem; height:1rem; border-radius:50%; background:white; }
+.infra-switch[aria-checked=true] span { background:#15804b; }
+.infra-switch[aria-checked=true] span::before { margin-left:auto; }
 .infra-dialog textarea { display:block; margin-top:.5rem; width:100%; resize:vertical; }
 
 .infra-dialog fieldset { border:1px solid var(--line); background:var(--panel); padding:1rem; margin:0; border-radius:.8rem; min-width:0; }
