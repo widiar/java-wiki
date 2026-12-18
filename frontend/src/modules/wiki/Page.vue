@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { activateBlur } from '../editor/blur'
+import InfrastructureDialog from '../editor/InfrastructureDialog.vue'
+import type { InfrastructureData } from '../editor/infrastructure'
 import LinkCardDialog from '../editor/LinkCardDialog.vue'
 import { insertCard, type CardData } from '../editor/linkCard'
 import ExcelDialog from "../editor/ExcelDialog.vue"
@@ -102,7 +104,14 @@ async function saveCard(attrs: CardData) {
     insertCard(instance, attrs)
   }
 }
+const infrastructure = ref(false)
+async function insertInfrastructure(attrs: InfrastructureData) {
+  infrastructure.value = false
+  await nextTick()
+  editor.value?.chain().focus().insertContent({ type: 'infrastructure', attrs }).run()
+}
 const actions = insertionActions({
+  infrastructure: () => { infrastructure.value = true },
   card: () => { card.value = {} },
   graph: () => { picking.value = true },
   teams: openTeams,
@@ -324,6 +333,7 @@ async function save() {
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
     <GraphEditor v-if="editingGraph" :initial="editingGraph" @saved="graphSaved" @close="editingGraph = undefined" />
     <GraphLibrary v-if="picking" picking :diagrams="diagrams" @convert="picking = false; source = diagrams[$event]" @pick="insertGraph" @close="picking = false" />
+    <InfrastructureDialog v-if="infrastructure" @save="insertInfrastructure" @cancel="infrastructure = false" />
     <LinkCardDialog v-if="card" :initial="card.initial" @save="saveCard" @cancel="card = undefined" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <div v-if="editing && !busy && diagrams.length" class="tools">

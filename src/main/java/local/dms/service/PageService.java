@@ -7,6 +7,8 @@ import local.dms.domain.dto.PageItem;
 import local.dms.domain.dto.SavePage;
 import local.dms.repository.PageRepository;
 import local.dms.util.DocumentValidator;
+import local.dms.util.Infrastructure;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,10 @@ public class PageService {
     private final PageRepository db;
 
     private final ImageService images;
+    private static final JsonMapper JSON = new JsonMapper();
+
+    @org.springframework.beans.factory.annotation.Value("${DMS_INFRA_KEY:${DMS_EXPORT_KEY:}}")
+    private String infrastructureKey = "";
 
     public PageService(PageRepository db, ImageService images) {
         this.images = images;
@@ -92,9 +98,13 @@ public class PageService {
     }
 
     public PageDetails get(long id) {
-        return db.find(id).stream()
+        var page = db.find(id).stream()
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!page.content().contains("infrastructure")) return page;
+        var doc = JSON.readTree(page.content());
+        Infrastructure.transform(doc, id, infrastructureKey, false);
+        return new PageDetails(id, page.title(), doc.toString(), page.author(), page.modified(), page.visibility());
     }
 
     @Transactional
@@ -112,6 +122,7 @@ public class PageService {
         String slug = id == 0 ? "home" : rename(id, title);
         Map<String, UUID> refs = new HashMap<>();
         resolveImages(input.content(), files, refs);
+        Infrastructure.transform(input.content(), id, infrastructureKey, true);
         if (db.save(id, input, title, slug, user.getName()) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }

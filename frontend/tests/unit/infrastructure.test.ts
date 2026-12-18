@@ -1,0 +1,58 @@
+import { mount } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import { Editor } from '@tiptap/vue-3'
+import { documentExtensions } from '../../src/modules/editor/document'
+import { draftFiles } from '../../src/modules/editor/images'
+import { server } from '../../src/modules/editor/infrastructure'
+import Field from '../../src/modules/editor/InfrastructureField.vue'
+import Dialog from '../../src/modules/editor/InfrastructureDialog.vue'
+
+const initial = {
+  title: 'Batch',
+  servers: ['DEV', 'UAT'].map((env,i) => ({ ...server(String(i+1)), env, host: env.toLowerCase() })),
+  accounts: [{ label: 'Support', ids: ['1','2'], usernameShared: true, passwordShared: false,
+    username: { all: 'demo-user' }, password: { '1': 'sample-dev', '2': 'sample-uat' } }],
+}
+
+it('preserves credentials in the editor document but omits them from clipboard HTML', () => {
+  const editor = new Editor({ extensions: documentExtensions(draftFiles()), content: {
+    type: 'doc', content: [{ type: 'infrastructure', attrs: initial }],
+  } })
+  expect(editor.getJSON().content?.[0].attrs).toEqual(initial)
+  expect(editor.getHTML()).not.toMatch(/demo-user|sample-dev|sample-uat/)
+  editor.destroy()
+})
+
+it('only submits values for assigned servers and selected sharing modes', async () => {
+  const view = mount(Dialog, { props: { initial } })
+  await view.findAll('.infra-tabs button')[1].trigger('click')
+  expect(view.findAll('.secret-input input')).toHaveLength(3)
+  await view.findAll('input[type=checkbox]')[1].setValue(false)
+  await view.get('form').trigger('submit')
+  expect(view.emitted('save')?.[0][0]).toMatchObject({ accounts: [{ ids: ['1'], username: { all: 'demo-user' } }] })
+  expect(JSON.stringify(view.emitted('save'))).not.toContain('sample-uat')
+  view.unmount()
+})
+
+it('copies without revealing, hides after 15 seconds and removes restricted controls', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  vi.useFakeTimers()
+  const view = mount(Field, { props: { label: 'Password', secret: true, value: 'demo-secret' } })
+  try {
+    await view.get('[aria-label="Copy Password"]').trigger('click')
+    expect(writeText).toHaveBeenCalledWith('demo-secret')
+    expect(view.html()).not.toContain('demo-secret')
+    await view.get('[aria-label="Reveal Password"]').trigger('click')
+    expect(view.text()).toContain('demo-secret')
+    await vi.advanceTimersByTimeAsync(15000)
+    expect(view.html()).not.toContain('demo-secret')
+    await view.setProps({ restricted: true })
+    expect(view.find('[data-blur]').exists()).toBe(true)
+    expect(view.find('[aria-label="Copy Password"]').exists()).toBe(false)
+  } finally {
+    view.unmount()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})

@@ -14,6 +14,7 @@ public final class DocumentValidator {
                     "graph",
                     "diagram",
                     "teamsLink",
+                    "infrastructure",
                     "linkCard",
                     "image",
                     "paragraph",
@@ -84,6 +85,10 @@ public final class DocumentValidator {
             }
             String xml = node.path("attrs").path("xml").asString("");
             require(xml.startsWith("<mxfile") || xml.startsWith("<mxGraphModel"));
+        }
+        if ("infrastructure".equals(type)) {
+            require(!node.has("content") && !node.has("marks"));
+            Infrastructure.validate(node.path("attrs"));
         }
         if ("linkCard".equals(type)) {
             var attrs = node.path("attrs");

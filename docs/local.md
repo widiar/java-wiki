@@ -144,3 +144,11 @@ Aset Cinematic Flow dibundel dalam JAR. Setelah login, pilih **Tools → Cinemat
 ## Database Exporter
 
 Lihat [pengaturan koneksi PostgreSQL, kunci server, dan akses KLA](exporter.md).
+
+## Infrastructure Card
+
+Di mode **Edit**, pilih **Infrastructure card** atau ketik `/infra`. Tambahkan server, lalu buka **Credentials** untuk menetapkan akun ke satu atau beberapa server. Pilih **Share username** dan **Share password** secara terpisah. Saat keduanya dipilih, akun bersama muncul sekali di atas kartu. Klik **Insert** atau **Apply**, lalu **Save** halaman.
+
+Judul, label akun, detail server dan catatan mengikuti visibilitas halaman. Masukkan rahasia hanya di kolom username dan password. API pembaca publik dan KLA menghilangkan kedua nilai tersebut. Admin bisa menyalinnya tanpa membuka teks. Nilai yang ditampilkan disamarkan lagi setelah 15 detik.
+
+Kredensial kartu dienkripsi dengan AES-256-GCM di dokumen halaman. Tetapkan `DMS_INFRA_KEY` berupa 32 byte acak dalam Base64, atau gunakan konfigurasi `DMS_EXPORT_KEY` yang sudah tersedia sebagai cadangan. Pastikan kunci efektif sama di seluruh instance dan simpan cadangannya dengan aman. Penggantian kunci tanpa enkripsi ulang membuat halaman berisi kredensial lama tidak dapat dibuka admin. Gunakan HTTPS untuk akses jaringan.

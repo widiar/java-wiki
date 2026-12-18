@@ -16,6 +16,10 @@ public final class ReaderDocument {
     private static ObjectNode projectNode(JsonNode node) {
         String type = node.path("type").asString("");
         var result = JSON.createObjectNode().put("type", type);
+        if ("infrastructure".equals(type)) {
+            result.set("attrs", Infrastructure.project(node.path("attrs")));
+            return result;
+        }
         if ("text".equals(type)) {
             for (var mark : node.path("marks")) {
                 if ("blur".equals(mark.path("type").asString(""))) {

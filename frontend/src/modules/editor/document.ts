@@ -1,3 +1,4 @@
+import { Infrastructure } from './infrastructure'
 import { GraphBlock, type GraphActions } from '../cinematic-flow/GraphBlock'
 import { LinkCard, type CardActions } from './linkCard'
 import { blockExtensions } from './blocks'
@@ -7,14 +8,16 @@ import { TeamsLink } from '../teams-link/teams'
 export function documentExtensions(images: ReturnType<typeof draftFiles>, publicOnly = false, actions?: GraphActions, cards?: CardActions) {
   return [
     ...blockExtensions(actions?.enabled), images.extension, images.diagram, TeamsLink,
+    Infrastructure.configure({ publicOnly, editing: actions?.enabled }),
     LinkCard.configure({ actions: cards }), GraphBlock.configure({ publicOnly, actions }),
   ]
 }
 
-import { Workflow, Network, FileSymlink, PanelsTopLeft } from '@lucide/vue'
+import { Server, Workflow, Network, FileSymlink, PanelsTopLeft } from '@lucide/vue'
 type Action = () => void
-export function insertionActions(callbacks: { teams: Action; diagram: Action; graph?: Action; card?: Action }) {
+export function insertionActions(callbacks: { teams: Action; diagram: Action; graph?: Action; card?: Action; infrastructure?: Action }) {
   return [
+    ...(callbacks.infrastructure ? [{ label: 'Infrastructure card', icon: Server, run: callbacks.infrastructure }] : []),
     ...(callbacks.card ? [{ label: 'Link card', icon: PanelsTopLeft, run: callbacks.card }] : []),
     { label: 'Teams link', icon: FileSymlink, run: callbacks.teams },
     { label: 'Draw.io', icon: Workflow, run: callbacks.diagram },
