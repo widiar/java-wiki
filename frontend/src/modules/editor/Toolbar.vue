@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TableColorsDialog from './TableColorsDialog.vue'
 import Select from '../../shared/Select.vue'
-import { ref, onBeforeUnmount } from 'vue'
+import { ref, onBeforeUnmount, useId } from 'vue'
 import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
 import { Palette, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
@@ -33,6 +33,7 @@ function heading(level: number | undefined) {
   else chain.setParagraph().run()
 }
 const coloring = ref(false)
+const linkHint = useId()
 const linking = ref(false)
 const url = ref('')
 const invalid = ref(false)
@@ -68,9 +69,9 @@ function apply() {
     <input aria-label="Text color" title="Text color" type="color" @change="editor.chain().focus().setColor(($event.target as HTMLInputElement).value).run()" />
     <ToolbarButton label="Link" :icon="Link" :active="editor.isActive('link')" @click="link" />
     <Modal v-if="linking" title="Edit link" @cancel="linking = false">
-      <form @submit.prevent="apply">
-        <label>URL<input v-model="url" autofocus placeholder="https://" /></label>
-        <small>Leave empty to remove the link.</small>
+      <form class="edit-link" @submit.prevent="apply">
+        <label>URL<input v-model="url" :aria-describedby="linkHint" :aria-invalid="invalid" @input="invalid = false" autofocus placeholder="https://" /></label>
+        <small :id="linkHint">Leave empty to remove the link.</small>
         <p v-if="invalid" role="alert">Enter a valid HTTP or HTTPS URL.</p>
         <div class="dms-actions">
           <button type="button" @click="linking = false">Cancel</button>
@@ -103,6 +104,12 @@ function apply() {
 </template>
 
 <style>
+.workspace form.edit-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.edit-link input { display: block; min-width: 0; }
+.edit-link small { color: var(--muted); }
+.edit-link [role=alert] { margin: .5rem 0 0; padding-left: .6rem; border-left: 3px solid #dc5353; }
+.edit-link .dms-actions { flex-wrap: wrap; }
+.workspace .edit-link button.primary { background: var(--accent); color: var(--paper); }
 .table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem; padding: .15rem .3rem; border: 1px solid var(--line); background: var(--panel); border-radius: .55rem; }
 .table-tools > span { font-size: .8rem; font-weight: 600; color: var(--muted); margin-inline: .3rem; }
 .tools[role=group] { border-block: 1px solid var(--line); margin-block: .6rem; background: var(--paper); }

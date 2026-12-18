@@ -20,6 +20,7 @@ public final class ReaderDocument {
         Set<String> allowed =
                 switch (type) {
                     case "graph", "diagram", "image" -> Set.of("id");
+                    case "linkCard" -> Set.of("title", "description");
                     case "teamsLink" -> Set.of("url", "label");
                     case "heading" -> Set.of("level", "textAlign");
                     case "paragraph" -> Set.of("textAlign");
@@ -36,6 +37,14 @@ public final class ReaderDocument {
                 };
         if (!allowed.isEmpty()) {
             var attrs = result.putObject("attrs");
+            if ("linkCard".equals(type)) {
+                var links = attrs.putArray("links");
+                for (var link : node.path("attrs").path("links")) {
+                    links.addObject()
+                            .put("label", link.path("label").asString(""))
+                            .put("url", link.path("url").asString(""));
+                }
+            }
             if ("diagram".equals(type) && node.path("attrs").path("pages").isArray()) {
                 var pages = attrs.putArray("pages");
                 for (var page : node.path("attrs").path("pages")) {

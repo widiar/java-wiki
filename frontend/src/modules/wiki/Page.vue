@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import LinkCardDialog from '../editor/LinkCardDialog.vue'
+import { insertCard, type CardData } from '../editor/linkCard'
 import ExcelDialog from "../editor/ExcelDialog.vue"
 import { FileSpreadsheet } from "@lucide/vue"
 import TableGaps from "../editor/TableGaps.vue"
@@ -82,7 +84,25 @@ function insertGraph(id: number) {
   picking.value = false
   editor.value?.chain().focus().insertContent({ type: 'graph', attrs: { id } }).run()
 }
+const card = ref<{ initial?: CardData; pos?: number }>()
+async function saveCard(attrs: CardData) {
+  const pos = card.value?.pos
+  card.value = undefined
+  await nextTick()
+  const instance = editor.value
+  if (!instance) return
+  if (pos !== undefined) {
+    instance.chain().focus().command(({ tr }) => {
+      if (tr.doc.nodeAt(pos)?.type.name !== 'linkCard') return false
+      tr.setNodeMarkup(pos, undefined, attrs)
+      return true
+    }).run()
+  } else {
+    insertCard(instance, attrs)
+  }
+}
 const actions = insertionActions({
+  card: () => { card.value = {} },
   graph: () => { picking.value = true },
   teams: openTeams,
   diagram: () => { diagram.value = { xml: '' } },
@@ -133,6 +153,9 @@ const editor = useEditor({
     enabled: () => editing.value && !busy.value,
     edit: graph => { editingGraph.value = graph },
     updated: id => updatedGraphs.value.get(id),
+  }, {
+    enabled: () => editing.value && !busy.value,
+    edit: (initial, pos) => { card.value = { initial, pos } },
   }),
   editorProps: {
     handlePaste: (_, event) => insert(event.clipboardData?.files),
@@ -292,6 +315,7 @@ async function save() {
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
     <GraphEditor v-if="editingGraph" :initial="editingGraph" @saved="graphSaved" @close="editingGraph = undefined" />
     <GraphLibrary v-if="picking" picking :diagrams="diagrams" @convert="picking = false; source = diagrams[$event]" @pick="insertGraph" @close="picking = false" />
+    <LinkCardDialog v-if="card" :initial="card.initial" @save="saveCard" @cancel="card = undefined" />
     <TeamsDialog v-if="teams" :initial="teams" @save="saveTeams" @cancel="teams = undefined" />
     <div v-if="editing && !busy && diagrams.length" class="tools">
       <button v-for="(item, index) in diagrams" :key="item.pos" data-convert @click="source = item">

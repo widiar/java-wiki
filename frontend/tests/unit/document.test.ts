@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { documentExtensions } from '../../src/modules/editor/document'
+import { insertCard } from '../../src/modules/editor/linkCard'
 import { draftFiles } from '../../src/modules/editor/images'
 
 it('mempertahankan teks, gambar, tautan dan diagram ketika dibuka ulang', () => {
@@ -31,4 +32,32 @@ it('offers only installed insertion actions', () => {
   const handlers = { teams: () => {}, diagram: () => {} }
   expect(insertionActions(handlers).map(a => a.label)).toEqual(['Teams link', 'Draw.io'])
   expect(insertionActions({ ...handlers, graph: () => {} }).at(-1)?.label).toBe('Cinematic Flow')
+})
+
+it('keeps link card buttons and formatted details across paste and public reading', () => {
+  const editor = new Editor({ extensions: documentExtensions(draftFiles()) })
+  const reader = new Editor({ extensions: documentExtensions(draftFiles(), true), editable: false })
+  const attrs = { title: 'OCP', description: 'Deploy', links: [
+    { label: 'DEV', url: 'https://dev.example.org' }, { label: 'UAT', url: 'http://uat.example.org' },
+  ] }
+  editor.commands.setContent({ type: 'doc', content: [{ type: 'linkCard', attrs, content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'VPN', marks: [{ type: 'bold' }] }] },
+  ] }] })
+  reader.commands.setContent(editor.getHTML())
+  expect(reader.getJSON().content?.[0]).toEqual(editor.getJSON().content?.[0])
+  reader.commands.setContent(editor.getHTML().replace('http://uat.example.org', 'javascript:alert(1)'))
+  expect(reader.getJSON().content?.[0]?.type).not.toBe('linkCard')
+  editor.destroy()
+  reader.destroy()
+})
+
+it('inserts consecutive cards as siblings even while editing details', () => {
+  const editor = new Editor({ extensions: documentExtensions(draftFiles()) })
+  const attrs = { title: 'OCP', description: '', links: [{ label: 'DEV', url: 'https://dev.example.org' }] }
+  insertCard(editor, attrs)
+  editor.commands.insertContent('VPN')
+  insertCard(editor, { ...attrs, title: 'Kibana' })
+  expect(editor.state.doc.child(0).textContent).toBe('VPN')
+  expect(editor.state.doc.child(1).attrs.title).toBe('Kibana')
+  editor.destroy()
 })

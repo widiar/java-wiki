@@ -76,4 +76,27 @@ class DocumentTest {
         assertEquals(130, projected.at("/content/0/attrs/colwidth/0").asInt());
         assertThrows(ResponseStatusException.class, () -> check(row.replace("90", "-1")));
     }
+
+    @Test
+    void validatesCardLinksAndProjectsOnlyReaderFields() {
+        String card =
+                """
+                {"type":"linkCard","attrs":{"title":"OCP","description":"Pods","links":[
+                {"label":"DEV","url":"https://dev.example.org","extra":"private"},
+                {"label":"UAT","url":"http://uat.example.org"}]},
+                "content":[{"type":"paragraph","content":[{"type":"text","text":"Use VPN"}]}]}
+                """;
+        check(card);
+        var projected = new JsonMapper().readTree(ReaderDocument.project(card));
+        assertEquals("OCP", projected.at("/attrs/title").asString());
+        assertEquals("http://uat.example.org", projected.at("/attrs/links/1/url").asString());
+        assertFalse(projected.at("/attrs/links/0").has("extra"));
+        assertEquals("Use VPN", projected.at("/content/0/content/0/text").asString());
+        for (var invalid : new String[] {"javascript:alert(1)", "https://user:pass@host", ""}) {
+            assertThrows(
+                    ResponseStatusException.class,
+                    () -> check(card.replace("http://uat.example.org", invalid)));
+        }
+        assertThrows(ResponseStatusException.class, () -> check(card.replace("DEV", " ")));
+    }
 }

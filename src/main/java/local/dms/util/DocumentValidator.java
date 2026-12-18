@@ -14,6 +14,7 @@ public final class DocumentValidator {
                     "graph",
                     "diagram",
                     "teamsLink",
+                    "linkCard",
                     "image",
                     "paragraph",
                     "text",
@@ -81,6 +82,18 @@ public final class DocumentValidator {
             }
             String xml = node.path("attrs").path("xml").asString("");
             require(xml.startsWith("<mxfile") || xml.startsWith("<mxGraphModel"));
+        }
+        if ("linkCard".equals(type)) {
+            var attrs = node.path("attrs");
+            require(attrs.path("title").isString() && !attrs.path("title").asString("").isBlank());
+            require(attrs.path("description").isString());
+            var links = attrs.path("links");
+            require(links.isArray() && !links.isEmpty());
+            for (var link : links) {
+                require(link.path("label").isString() && !link.path("label").asString("").isBlank());
+                require(webLink(link.path("url").asString("")));
+            }
+            require(node.path("content").isArray() && !node.path("content").isEmpty());
         }
         if ("teamsLink".equals(type)) {
             String href = node.path("attrs").path("url").asString("");

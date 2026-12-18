@@ -1,16 +1,18 @@
 import { GraphBlock, type GraphActions } from '../cinematic-flow/GraphBlock'
+import { LinkCard, type CardActions } from './linkCard'
 import { extensions } from './blocks'
 import type { draftFiles } from './images'
 import { TeamsLink } from '../teams-link/teams'
 
-export function documentExtensions(images: ReturnType<typeof draftFiles>, publicOnly = false, actions?: GraphActions) {
-  return [...extensions, images.extension, images.diagram, TeamsLink, GraphBlock.configure({ publicOnly, actions })]
+export function documentExtensions(images: ReturnType<typeof draftFiles>, publicOnly = false, actions?: GraphActions, cards?: CardActions) {
+  return [...extensions, images.extension, images.diagram, TeamsLink, LinkCard.configure({ actions: cards }), GraphBlock.configure({ publicOnly, actions })]
 }
 
-import { Workflow, Network, FileSymlink } from '@lucide/vue'
+import { Workflow, Network, FileSymlink, PanelsTopLeft } from '@lucide/vue'
 type Action = () => void
-export function insertionActions(callbacks: { teams: Action; diagram: Action; graph?: Action }) {
+export function insertionActions(callbacks: { teams: Action; diagram: Action; graph?: Action; card?: Action }) {
   return [
+    ...(callbacks.card ? [{ label: 'Link card', icon: PanelsTopLeft, run: callbacks.card }] : []),
     { label: 'Teams link', icon: FileSymlink, run: callbacks.teams },
     { label: 'Draw.io', icon: Workflow, run: callbacks.diagram },
     ...(callbacks.graph ? [{ label: 'Cinematic Flow', icon: Network, run: callbacks.graph }] : []),
