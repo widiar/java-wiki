@@ -1,4 +1,5 @@
-import { mount } from '@vue/test-utils'
+import Page from '../../src/modules/wiki/Page.vue'
+import { flushPromises, mount } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import { Editor } from '@tiptap/vue-3'
 import { documentExtensions } from '../../src/modules/editor/document'
@@ -13,6 +14,20 @@ const initial = {
   accounts: [{ label: 'Support', ids: ['1','2'], usernameShared: true, passwordShared: false,
     username: { all: 'demo-user' }, password: { '1': 'sample-dev', '2': 'sample-uat' } }],
 }
+
+it('starts collapsed and toggles server details from the block title', async () => {
+  const content = JSON.stringify({ type: 'doc', content: [{ type: 'infrastructure', attrs: initial }] })
+  const view = mount(Page, { props: { page: { id: 1, author: '', modified: '', title: 'Test', content } } })
+  await flushPromises()
+  const title = view.get('.infra .section-toggle')
+  expect(title.attributes('aria-expanded')).toBe('false')
+  expect(view.find('.servers').exists()).toBe(false)
+  await title.trigger('click')
+  expect(view.get('.servers').text()).toContain('DEV')
+  await title.trigger('click')
+  expect(view.find('.servers').exists()).toBe(false)
+  view.unmount()
+})
 
 it('preserves credentials in the editor document but omits them from clipboard HTML', () => {
   const editor = new Editor({ extensions: documentExtensions(draftFiles()), content: {

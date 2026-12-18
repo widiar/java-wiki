@@ -11,7 +11,7 @@ const options = props.extension.options
 const data = computed(() => props.node.attrs as InfrastructureData)
 const editing = computed(() => !options.publicOnly && options.editing?.())
 const dialog = ref(false)
-const expanded = ref(true)
+const expanded = ref(false)
 function shared(account: Credential) {
   return account.ids.length > 1 && account.usernameShared && account.passwordShared
 }
