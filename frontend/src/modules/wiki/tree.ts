@@ -35,7 +35,20 @@ export function branch(items: Item[], id: number) {
   return path
 }
 
-export function destinations(items: Item[], id: number) {
-  const space = items.find(item => item.id === id)?.space
+export function destinations(items: Item[], id: number, space = items.find(item => item.id === id)?.space) {
   return items.filter(item => item.space === space && !branch(items, item.id).some(p => p.id === id))
+}
+
+export type PageMove = { id: number; space: number; parent: number | null; before: number | null }
+export function siblings(items: Item[], item: Item) {
+  return items.filter(p => p.space === item.space && p.parent === item.parent)
+}
+
+export function pageDrop(items: Item[], id: number, target: Item, zone: 'above' | 'below' | 'inside'): PageMove | undefined {
+  if (branch(items, target.id).some(p => p.id === id)) return
+  if (zone === 'inside') return { id, space: target.space, parent: target.id, before: null }
+  const others = siblings(items, target).filter(p => p.id !== id)
+  const index = others.findIndex(p => p.id === target.id)
+  const before = zone === 'above' ? target.id : others[index + 1]?.id ?? null
+  return { id, space: target.space, parent: target.parent, before }
 }

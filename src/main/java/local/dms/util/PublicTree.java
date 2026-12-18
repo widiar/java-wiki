@@ -8,21 +8,24 @@ import java.util.*;
 public final class PublicTree {
 
     public static List<PublicPageItem> project(List<PageTreeRow> rows) {
-        var byId = new HashMap<Long, PageTreeRow>();
-        for (var row : rows) byId.put(row.id(), row);
+        // Walk in sidebar order so a hidden parent's children keep its position.
+        var children = new HashMap<Long, List<PageTreeRow>>();
+        for (var row : rows) children.computeIfAbsent(row.parent(), key -> new ArrayList<>()).add(row);
+        record Entry(PageTreeRow row, Long visibleParent) {}
+        var pending = new ArrayDeque<Entry>();
+        for (var root : children.getOrDefault(null, List.of())) pending.addLast(new Entry(root, null));
         var result = new ArrayList<PublicPageItem>();
-        for (var row : rows) {
-            if (!row.visible()) continue;
-            var parent = byId.get(row.parent());
-            var seen = new HashSet<Long>();
-            while (parent != null && !parent.visible()) {
-                if (!seen.add(parent.id())) {
-                    parent = null;
-                    break;
-                }
-                parent = byId.get(parent.parent());
+        while (!pending.isEmpty()) {
+            var entry = pending.removeFirst();
+            var row = entry.row();
+            Long ancestor = entry.visibleParent();
+            Long parent = row.visible() ? Long.valueOf(row.id()) : ancestor;
+            var nested = children.getOrDefault(row.id(), List.of());
+            for (int i = nested.size() - 1; i >= 0; i--) {
+                var child = nested.get(i);
+                if (child.space() == row.space()) pending.addFirst(new Entry(child, parent));
             }
-            Long ancestor = parent != null && parent.space() == row.space() ? parent.id() : null;
+            if (!row.visible()) continue;
             result.add(
                     new PublicPageItem(
                             row.id(),

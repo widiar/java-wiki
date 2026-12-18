@@ -157,3 +157,61 @@ it('protects an unsaved draft when moving its space to Trash', async () => {
   expect(view.get('dialog [role=alert]').text()).toContain('Save or discard')
   view.unmount()
 })
+
+it('drags a page onto a different space and reorders spaces by their row edges', async () => {
+  const view = mount(Tree, { props: { pages, spaces, username: 'Ana' } })
+  await view.get('.space-toggle').trigger('click')
+  const rows = view.findAll('.tree-row')
+  const dataTransfer = { setData: vi.fn() }
+  await rows[1].trigger('dragstart', { dataTransfer })
+  await rows[2].trigger('dragover', { dataTransfer })
+  expect(rows[2].attributes('data-drop')).toBe('inside')
+  await rows[2].trigger('drop', { dataTransfer })
+  expect(view.emitted('move')).toEqual([[{ id: 1, space: 2, parent: null, before: null }]])
+  vi.spyOn(rows[0].element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 40))
+  await rows[2].trigger('dragstart', { dataTransfer })
+  await rows[0].trigger('drop', { dataTransfer, clientY: 5 })
+  expect(view.emitted('reorder')).toEqual([[2, 1]])
+  view.unmount()
+})
+
+it('keeps the current page and updates its URL after moving an ancestor', async () => {
+  history.replaceState(null, '', '#/engineering/setup')
+  let moved = false
+  vi.mocked(api).mockImplementation(async path => {
+    if (path === 'spaces') return spaces
+    if (path === 'pages') return moved ? pages.map(p => ({ ...p, space: 1, spaceSlug: 'product' })) : pages
+    if (path === 'pages/3') return { id: 3, title: 'Setup', modified: 'now' }
+    if (path === 'pages/2/move') moved = true
+  })
+  const view = mount(Wiki, { props: { username: 'Ana' }, global: { stubs: { Page: true } } })
+  await flushPromises()
+  view.getComponent(Tree).vm.$emit('move', { id: 2, space: 1, parent: null, before: null })
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('pages/2/move', 'POST', { space: 1, parent: null, before: null })
+  expect(location.hash).toBe('#/product/setup')
+  expect(view.get('[aria-current=page][href="#/product/setup"]').text()).toContain('Setup')
+  view.unmount()
+})
+
+it('offers icons and a destination space in the page actions dialog', async () => {
+  vi.mocked(api).mockImplementation(async path => {
+    if (path === 'spaces') return spaces
+    if (path === 'pages') return pages
+  })
+  const view = mount(Wiki, { props: { username: 'Ana' }, global: { stubs: { Page: true } } })
+  await flushPromises()
+  await view.get('.space-toggle').trigger('click')
+  await view.get('[aria-label="Actions for Overview"]').trigger('click')
+  expect(view.find('dialog h2 svg').exists()).toBe(true)
+  const move = view.findAll('dialog button').find(b => b.text() === 'Move')!
+  expect(move.find('svg').exists()).toBe(true)
+  await move.trigger('click')
+  await view.get('dialog [aria-label="Space"]').trigger('click')
+  await view.findAll('dialog [role=option]').find(o => o.text() === 'Engineering')!.trigger('click')
+  await view.get('dialog [aria-label="Destination"]').trigger('click')
+  await view.findAll('dialog [role=option]').find(o => o.text() === 'Guide')!.trigger('click')
+  await view.get('dialog form').trigger('submit')
+  expect(api).toHaveBeenCalledWith('pages/1/move', 'POST', { space: 2, parent: 2, before: null })
+  view.unmount()
+})

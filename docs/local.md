@@ -18,6 +18,10 @@ Lihat [pengaturan Calendar](calendar.md) untuk rotasi empat grup, libur dan jadw
 
 Tekan **Ctrl+K** atau **Cmd+K** untuk mencari judul halaman atau nama ruang. Gunakan panah dan Enter untuk membuka hasil. Guest hanya melihat halaman publik. Klik nama ruang atau panah di samping halaman untuk membuka dan menutup cabang. Saat membuka tautan, sidebar menampilkan jalur ke halaman aktif. Browser menyimpan cabang yang terbuka secara terpisah untuk tiap akun dan guest.
 
+Admin dapat menyeret ruang atau halaman ke garis di atas atau di bawah baris lain untuk mengatur urutan. Alternatifnya, gunakan **⋯ → Move up** atau **Move down**. Urutan berlaku untuk semua pembaca sesuai hak aksesnya.
+
+Seret halaman ke tengah baris halaman lain untuk menjadikannya anak, atau ke nama ruang untuk menaruhnya di tingkat teratas. Menu **⋯ → Move** juga menyediakan pilihan ruang dan induk. Seluruh cabang ikut berpindah dengan status akses semula. URL lama dialihkan selama ruang asal masih ada.
+
 Arahkan kursor ke ruang lalu klik **+** untuk membuat halaman. Menu **⋯** pada halaman menyediakan **New child page**, **Move**, dan **Delete**. Di desktop, seret pembatas sidebar untuk menyesuaikan lebarnya atau fokuskan pembatas dan tekan panah kiri atau kanan.
 
 ## Mengubah Home

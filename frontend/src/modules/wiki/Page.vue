@@ -293,7 +293,7 @@ async function save() {
       <button v-else data-save class="primary" :disabled="busy || !title.trim()" @click="save"><Save :size="16" aria-hidden="true" />Save</button>
     </div>
     <ExcelDialog v-if="excel && editor" :editor="editor" :title="title" :editing="editing" @close="excel = false" />
-    <Modal v-if="publishing" :title="isPublic ? 'Make this page private?' : 'Publish this page?'" :busy="busy" @cancel="publishing = false">
+    <Modal v-if="publishing" :icon="isPublic ? Lock : Globe" :title="isPublic ? 'Make this page private?' : 'Publish this page?'" :busy="busy" @cancel="publishing = false">
       <p>{{ isPublic ? 'Guests will no longer see this page or its images.' : 'Anyone with access to the application, including guests, will be able to read this page and its images.' }}</p>
       <div class="dms-actions">
         <button autofocus :disabled="busy" @click="publishing = false">Cancel</button>

@@ -48,6 +48,14 @@ public class SpaceService {
         }
     }
 
+    @Transactional
+    public void move(long id, Long before) {
+        db.lockSpaceOrder();
+        var ids = list().stream().map(Space::id).toList();
+        if (!ids.contains(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        db.orderSpaces(PageTree.insertBefore(ids, id, before));
+    }
+
     public record Deletion(boolean permanent) {}
 
     @Transactional

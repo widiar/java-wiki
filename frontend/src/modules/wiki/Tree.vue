@@ -1,10 +1,59 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { ChevronRight, Folder, FolderOpen, Ellipsis, Plus, FileText } from '@lucide/vue'
-import { branch, pageHref, type Item } from './tree'
+import { branch, pageHref, pageDrop, type PageMove, type Item } from './tree'
 
 const props = defineProps<{ pages: Item[]; spaces: { id: number; name: string }[]; active?: number; username?: string }>()
-defineEmits<{ add: [space: number]; actions: [page: Item]; spaceActions: [space: { id: number; name: string }] }>()
+const emit = defineEmits<{ move: [target: PageMove]; reorder: [id: number, before: number | null]; add: [space: number]; actions: [page: Item]; spaceActions: [space: { id: number; name: string }] }>()
+type Drag = { kind: 'page' | 'space'; id: number }
+const dragging = ref<Drag>()
+const hint = ref<{ key: string; zone: 'above' | 'inside' | 'below' }>()
+function start(event: DragEvent, kind: Drag['kind'], id: number) {
+  if (!props.username || !event.dataTransfer) return
+  dragging.value = { kind, id }
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('application/x-dms-tree', String(id))
+}
+function reset() {
+  dragging.value = undefined
+  hint.value = undefined
+}
+function drag(event: DragEvent, space: number, item?: Item) {
+  const source = dragging.value
+  if (!source || !props.username) return
+  hint.value = undefined
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const ratio = (event.clientY - rect.top) / rect.height
+  const drop = event.type === 'drop'
+  if (drop) reset()
+  event.preventDefault()
+  if (source.kind === 'space') {
+    if (source.id === space) return
+    const above = !item && ratio < .5
+    if (!drop) {
+      hint.value = { key: 's' + space, zone: above ? 'above' : 'below' }
+      return
+    }
+    const others = props.spaces.filter(s => s.id !== source.id)
+    const index = others.findIndex(s => s.id === space)
+    emit('reorder', source.id, above ? space : others[index + 1]?.id ?? null)
+    return
+  }
+  const zone = !item ? 'inside' : ratio < .3 ? 'above' : ratio > .7 ? 'below' : 'inside'
+  const move = item ? pageDrop(props.pages, source.id, item, zone)
+    : { id: source.id, space, parent: null, before: null }
+  if (!move) {
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'none'
+    return
+  }
+  if (!drop) {
+    hint.value = { key: item ? 'p' + item.id : 's' + space, zone }
+    return
+  }
+  open.value.add('s' + space)
+  if (move.parent !== null) open.value.add('p' + move.parent)
+  emit('move', move)
+}
 const key = 'dms-tree:' + (props.username ? 'member:' + props.username : 'guest')
 function saved(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]')) }
@@ -52,9 +101,11 @@ function visible(space: number) {
 </script>
 
 <template>
-  <div ref="root" class="space-tree">
-    <section v-for="space in spaces" :key="space.id">
-      <div class="tree-row">
+  <div ref="root" class="space-tree" @dragend="reset" @dragleave.self="hint = undefined">
+    <section v-for="space in spaces" :key="space.id"
+      :data-drop="dragging?.kind === 'space' && hint?.key === 's'+space.id ? hint.zone : undefined">
+      <div class="tree-row" :draggable="!!username" :data-drop="dragging?.kind === 'page' && hint?.key === 's'+space.id ? hint.zone : undefined"
+        @dragstart="start($event, 'space', space.id)" @dragover="drag($event, space.id)" @drop="drag($event, space.id)">
         <button class="space-toggle" :aria-expanded="open.has('s'+space.id)" @click="toggle('s'+space.id)">
           <ChevronRight class="caret" :size="14" />
           <component :is="open.has('s'+space.id) ? FolderOpen : Folder" :size="16" />
@@ -67,12 +118,14 @@ function visible(space: number) {
       <template v-if="open.has('s'+space.id)">
         <small v-if="!children.has('s'+space.id)">No pages yet</small>
         <div v-for="{ item, depth, expandable } in visible(space.id)" :key="item.id" class="tree-row"
+          :draggable="!!username" :data-drop="hint?.key === 'p'+item.id ? hint.zone : undefined"
+          @dragstart="start($event, 'page', item.id)" @dragover="drag($event, space.id, item)" @drop="drag($event, space.id, item)"
           :style="{ paddingLeft: Math.min(depth + 1, 6) * 12 + 'px' }" :class="{ current: active === item.id }">
           <button v-if="expandable" :aria-expanded="open.has('p'+item.id)" :aria-label="'Toggle '+item.title" @click="toggle('p'+item.id)">
             <ChevronRight class="caret" :size="14" />
           </button>
           <span v-else class="spacer"></span>
-          <a :href="pageHref(item)" :aria-current="active === item.id ? 'page' : undefined" :title="item.title">
+          <a :draggable="username ? false : undefined" :href="pageHref(item)" :aria-current="active === item.id ? 'page' : undefined" :title="item.title">
             <FileText :size="15" /><span>{{ item.title }}</span>
           </a>
           <button v-if="username" class="row-action" title="Page actions" :aria-label="'Actions for '+item.title" @click="$emit('actions', item)"><Ellipsis :size="16" /></button>
@@ -83,6 +136,10 @@ function visible(space: number) {
 </template>
 
 <style scoped>
+.tree-row[draggable=true] :is(.space-toggle, a) { cursor: grab; }
+[data-drop=above] { box-shadow: 0 -3px var(--accent); }
+[data-drop=below] { box-shadow: 0 3px var(--accent); }
+.tree-row[data-drop=inside] { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--tint); }
 .tree-row { display: flex; align-items: center; border-radius: .5rem; font-size: .89rem; min-height: 2.2rem; }
 .tree-row:hover { background: color-mix(in srgb, var(--tint) 55%, transparent); }
 .tree-row.current { background: var(--tint); color: var(--accent); font-weight: 600; }

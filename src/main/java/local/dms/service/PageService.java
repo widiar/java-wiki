@@ -54,14 +54,26 @@ public class PageService {
 
     @Transactional
     public void move(long id, MovePage target) {
-        long space = PageTree.lockPageSpace(db, id);
+        long source = PageTree.lockPageSpace(db, id, target.space());
+        long space = target.space() == null ? source : target.space();
         PageTree.checkParent(db, space, target.parent());
         if (target.parent() != null && db.isAncestor(id, target.parent())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        if (db.move(id, target.parent()) != 1) {
+        var order = PageTree.insertBefore(db.siblings(space, target.parent()), id, target.before());
+        if (source != space) {
+            // Include deleted descendants so restoring them cannot create a cross-space parent.
+            for (var page : db.branch(source, id)) {
+                String slug = Slugs.forPage(db, space, page.title(), page.id());
+                db.redirect(source, page.slug(), page.id());
+                db.clearRedirect(space, slug);
+                db.transfer(page.id(), space, slug);
+            }
+        }
+        if (db.reparent(id, space, target.parent()) != 1) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        db.orderPages(order);
     }
 
     public List<PageItem> list() {
@@ -113,14 +125,13 @@ public class PageService {
 
     /** The page slug for a title; a changed slug keeps the old one as a redirect. */
     private String rename(long id, String title) {
+        long space = PageTree.lockPageSpace(db, id);
         var current =
                 db.currentSlug(id).stream()
                         .findFirst()
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        long space = ((Number) current.get("space_id")).longValue();
         String old = (String) current.get("slug");
         if (title.equals(current.get("title"))) return old;
-        PageTree.lockSpace(db, space);
         String slug = Slugs.forPage(db, space, title, id);
         if (slug.equals(old)) return slug;
         db.clearRedirect(space, slug);

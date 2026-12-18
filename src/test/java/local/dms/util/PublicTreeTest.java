@@ -10,6 +10,17 @@ import java.util.List;
 
 class PublicTreeTest {
     @Test
+    void promotedPagesKeepTheHiddenParentsPosition() {
+        var rows = PublicTree.project(List.of(
+                new PageTreeRow(1, 7, "Team", null, "Hidden", false, "hidden", "team"),
+                new PageTreeRow(2, 7, "Team", null, "After", true, "after", "team"),
+                new PageTreeRow(3, 7, "Team", 1L, "First", true, "first", "team")));
+        assertEquals("First", rows.get(0).title());
+        assertNull(rows.get(0).parent());
+        assertEquals("After", rows.get(1).title());
+    }
+
+    @Test
     void promotesDescendantsWithoutExposingPrivatePagesOrEmptySpaces() {
         var rows =
                 PublicTree.project(

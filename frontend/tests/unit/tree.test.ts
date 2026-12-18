@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { branch, canonicalHash, destinations, pageFromHash, pageHref } from '../../src/modules/wiki/tree'
+import { branch, canonicalHash, destinations, pageDrop, pageFromHash, pageHref } from '../../src/modules/wiki/tree'
 
 const pages = [
   { id: 1, parent: null, space: 1, title: 'Root' },
@@ -46,4 +46,13 @@ describe('slug URLs', () => {
     expect(history.length).toBe(length)
     history.replaceState(null, '', '/')
   })
+})
+
+it('places pages above, below or inside a target without creating a cycle', () => {
+  const other = { id: 4, space: 2, parent: null, title: 'Docs' }
+  const items = [...pages, other, { ...other, id: 5 }]
+  expect(pageDrop(items, 1, other, 'above')?.before).toBe(4)
+  expect(pageDrop(items, 1, other, 'below')?.before).toBe(5)
+  expect(pageDrop(items, 1, other, 'inside')?.parent).toBe(4)
+  expect(pageDrop(items, 1, pages[2], 'inside')).toBeUndefined()
 })

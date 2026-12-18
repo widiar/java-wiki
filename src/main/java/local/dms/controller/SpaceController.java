@@ -27,6 +27,14 @@ public record SpaceController(SpaceService service) {
         service.restore(id);
     }
 
+    public record Position(Long before) {}
+
+    @PostMapping("/{id}/move")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void move(@PathVariable long id, @RequestBody Position target) {
+        service.move(id, target.before());
+    }
+
     @PutMapping("/{id}")
     public Space rename(@PathVariable long id, @RequestBody CreateSpace input) {
         return service.rename(id, input);

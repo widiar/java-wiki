@@ -23,6 +23,10 @@ class ConflictTest {
                 new JsonMapper()
                         .readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}");
         var input = new SavePage("Draf", content, Instant.EPOCH, "PUBLIC");
+        when(db.queryForList(startsWith("SELECT space_id FROM"), eq(Long.class), eq(1L)))
+                .thenReturn(java.util.List.of(7L));
+        when(db.queryForList(startsWith("SELECT id FROM wiki.dms_space"), eq(Long.class), eq(7L)))
+                .thenReturn(java.util.List.of(7L));
         when(db.queryForList(startsWith("SELECT space_id, title, slug"), eq(1L)))
                 .thenReturn(
                         java.util.List.of(
@@ -43,12 +47,14 @@ class RenameTest {
         var content =
                 new JsonMapper()
                         .readTree("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}");
+        when(db.queryForList(startsWith("SELECT space_id FROM"), eq(Long.class), eq(1L)))
+                .thenReturn(java.util.List.of(7L));
+        when(db.queryForList(startsWith("SELECT id FROM wiki.dms_space"), eq(Long.class), eq(7L)))
+                .thenReturn(java.util.List.of(7L));
         when(db.queryForList(startsWith("SELECT space_id, title, slug"), eq(1L)))
                 .thenReturn(
                         java.util.List.of(
                                 java.util.Map.of("space_id", 7L, "title", "Old", "slug", "old")));
-        when(db.queryForList(startsWith("SELECT id FROM wiki.dms_space"), eq(Long.class), eq(7L)))
-                .thenReturn(java.util.List.of(7L));
         when(db.queryForList(
                         contains("slug LIKE"),
                         eq(String.class),

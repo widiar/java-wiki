@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Users from '../identity/Users.vue'
-import { UsersRound, CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
+import { ArrowUp, ArrowDown, FileText, FilePlus2, FolderInput, UsersRound, CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
 import Select from '../../shared/Select.vue'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
@@ -15,7 +15,7 @@ import Spaces from './Spaces.vue'
 import Trash from './Trash.vue'
 import Page from './Page.vue'
 import Tree from './Tree.vue'
-import { branch, canonicalHash, destinations, pageFromHash, pageHref, type Item } from './tree'
+import { branch, canonicalHash, destinations, pageFromHash, pageHref, siblings, type Item, type PageMove } from './tree'
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
@@ -26,9 +26,7 @@ type Space = { id: number; name: string; slug: string }
 const spaces = ref<Space[]>([])
 const trashRevision = ref(0)
 function renamedSpace(space: Space) {
-  for (const page of pages.value) {
-    if (page.space === space.id) page.spaceSlug = space.slug
-  }
+  pages.value = pages.value.map(page => page.space === space.id ? { ...page, spaceSlug: space.slug } : page)
   activeHash = canonicalHash(pages.value, current.value?.id)
   trashRevision.value++
 }
@@ -38,10 +36,12 @@ function removedSpace(id: number) {
   if (active?.space === id) location.hash = 'trash'
   trashRevision.value++
 }
-function restoredSpace(space: Space) {
-  spaces.value = [...spaces.value, space]
+async function restoredSpace() {
   notice.value = 'Space restored.'
-  load()
+  try {
+    spaces.value = await api<Space[]>('spaces')
+    await load()
+  } catch (e) { error.value = message(e) }
 }
 const options = ref<Item>()
 const target = ref<Item>()
@@ -56,7 +56,7 @@ function newPage(space: number, childOf: number | null = null) {
 }
 function manage(item: Item, action: 'move' | 'delete') {
   options.value = undefined
-  if (dirty.value && item.id === current.value?.id) {
+  if (action === 'delete' && dirty.value && item.id === current.value?.id) {
     leave(() => {
       markDirty(false)
       draftKey.value++
@@ -65,6 +65,7 @@ function manage(item: Item, action: 'move' | 'delete') {
     return
   }
   target.value = item
+  destinationSpace.value = item.space
   destination.value = null
   actionError.value = ''
   moving.value = action === 'move'
@@ -80,6 +81,8 @@ const error = ref('')
 const creating = ref<number>()
 const title = ref('')
 const moving = ref(false)
+const destinationSpace = ref<number>()
+const peers = computed(() => options.value ? siblings(pages.value, options.value) : [])
 const destination = ref<number | null>(null)
 const calendar = ref(false)
 const exporting = ref(false)
@@ -156,17 +159,43 @@ async function remove() {
   } finally { deleting.value = false }
 }
 
-async function move() {
-  const item = target.value
-  if (!item || submitting.value) return
+async function reorderSpace(id: number, before: number | null) {
+  if (submitting.value) return
   submitting.value = true
   try {
-    await api('pages/' + item.id + '/move', 'POST', { parent: destination.value })
-    if (current.value?.id === item.id) await load()
-    else pages.value = await api<Item[]>('pages')
-    moving.value = false
-  } catch (e) { actionError.value = message(e) }
+    await api('spaces/' + id + '/move', 'POST', { before })
+    spaces.value = await api<Space[]>('spaces')
+  } catch (e) { notice.value = message(e) }
   finally { submitting.value = false }
+}
+
+function shiftPage(item: Item, step: number) {
+  const index = peers.value.findIndex(p => p.id === item.id)
+  if (!peers.value[index + step]) return
+  const before = peers.value[step < 0 ? index - 1 : index + 2]?.id ?? null
+  options.value = undefined
+  movePage({ id: item.id, space: item.space, parent: item.parent, before })
+}
+
+async function movePage({ id, ...position }: PageMove) {
+  if (submitting.value) return
+  submitting.value = true
+  actionError.value = ''
+  try {
+    await api('pages/' + id + '/move', 'POST', position)
+    pages.value = await api<Item[]>('pages')
+    activeHash = canonicalHash(pages.value, current.value?.id)
+    moving.value = false
+    trashRevision.value++
+  } catch (e) {
+    if (moving.value) actionError.value = message(e)
+    else notice.value = message(e)
+  } finally { submitting.value = false }
+}
+
+function move() {
+  if (!target.value || destinationSpace.value === undefined) return
+  movePage({ id: target.value.id, space: destinationSpace.value, parent: destination.value, before: null })
 }
 
 async function load() {
@@ -216,11 +245,11 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 <template>
   <Shell @password-changed="$emit('passwordChanged')" :dirty="dirty" :pages="pages" :spaces="spaces" :active="current?.id" :username="username" @logout="logout">
     <template #sidebar>
-      <Spaces v-model="spaces" v-slot="{ manageSpace }" @notice="notice = $event"
+      <Spaces v-model="spaces" @reorder="reorderSpace" v-slot="{ manageSpace }" @notice="notice = $event"
         :draft-space="dirty ? pages.find(p => p.id === current?.id)?.space : undefined"
         @renamed="renamedSpace" @removed="removedSpace">
         <Tree :pages="pages" :spaces="spaces" :active="current?.id" :username="username"
-          @add="newPage" @space-actions="manageSpace" @actions="options = $event" />
+          @reorder="reorderSpace" @move="movePage" @add="newPage" @space-actions="manageSpace" @actions="options = $event" />
       </Spaces>
     </template>
     <template #utilities>
@@ -246,39 +275,45 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <slot />
     <GraphLibrary v-if="graphOpen" @close="graphOpen = false" @saved="graphOpen = false; notice = 'Graph saved.'" />
     <Toast :text="notice" @clear="notice = ''" />
-    <Modal v-if="options" :title="options.title" @cancel="options = undefined">
-      <button @click="newPage(options.space, options.id)">New child page</button>
-      <button @click="manage(options, 'move')">Move</button>
-      <button @click="manage(options, 'delete')">Delete</button>
+    <Modal v-if="options" :icon="FileText" :title="options.title" @cancel="options = undefined">
+      <button @click="newPage(options.space, options.id)"><FilePlus2 :size="16" aria-hidden="true" />New child page</button>
+      <button @click="manage(options, 'move')"><FolderInput :size="16" aria-hidden="true" />Move</button>
+      <button :disabled="peers[0]?.id === options.id" @click="shiftPage(options, -1)"><ArrowUp :size="16" aria-hidden="true" />Move up</button>
+      <button :disabled="peers.at(-1)?.id === options.id" @click="shiftPage(options, 1)"><ArrowDown :size="16" aria-hidden="true" />Move down</button>
+      <button @click="manage(options, 'delete')"><Trash2 :size="16" aria-hidden="true" />Delete</button>
       <div class="dms-actions"><button @click="options = undefined">Cancel</button></div>
     </Modal>
-    <Modal v-if="creating !== undefined" title="New page" :busy="submitting" @cancel="creating = undefined">
+    <Modal v-if="creating !== undefined" :icon="FilePlus2" title="New page" :busy="submitting" @cancel="creating = undefined">
       <form @submit.prevent="create(creating)">
         <input v-model="title" autofocus placeholder="Page title" aria-label="Page title" required maxlength="240" />
         <Select v-model="parent" label="Parent page" :options="[{ value: null, label: 'No parent' }, ...pages.filter(p => p.space === creating).map(p => ({ value: p.id, label: p.title }))]" />
         <p v-if="actionError" role="alert">{{ actionError }}</p>
         <div class="dms-actions">
           <button type="button" :disabled="submitting" @click="creating = undefined">Cancel</button>
-          <button type="submit" :disabled="submitting || !title.trim()">Create page</button>
+          <button type="submit" :disabled="submitting || !title.trim()"><FilePlus2 :size="16" aria-hidden="true" />Create page</button>
         </div>
       </form>
     </Modal>
-    <Modal v-if="removing" title="Move page to Trash?" :busy="deleting" @cancel="removing = false">
+    <Modal v-if="removing" :icon="Trash2" title="Move page to Trash?" :busy="deleting" @cancel="removing = false">
       <p>{{ target?.title }}</p>
       <p v-if="actionError" role="alert">{{ actionError }}</p>
       <div class="dms-actions">
         <button autofocus :disabled="deleting" @click="removing = false">Cancel</button>
-        <button class="primary" :disabled="deleting" @click="remove">Move to Trash</button>
+        <button class="primary" :disabled="deleting" @click="remove"><Trash2 :size="16" aria-hidden="true" />Move to Trash</button>
       </div>
     </Modal>
-    <Modal v-if="moving && target" title="Move page" :busy="submitting" @cancel="moving = false">
-      <form @submit.prevent="move">
-        <p>{{ target.title }}</p>
+    <Modal v-if="moving && target" :icon="FolderInput" title="Move page" :busy="submitting" @cancel="moving = false">
+      <form class="move-page" @submit.prevent="move">
+        <p>Move “{{ target.title }}” and its subpages to the end of the selected destination.</p>
+        <strong>Space</strong>
+        <Select v-model="destinationSpace" label="Space" @update:model-value="destination = null"
+          :options="spaces.map(s => ({ value: s.id, label: s.name }))" />
         <p v-if="actionError" role="alert">{{ actionError }}</p>
-        <Select v-model="destination" label="Destination" :options="[{ value: null, label: 'Space root' }, ...destinations(pages, target.id).map(p => ({ value: p.id, label: p.title }))]" />
+        <strong>Parent page</strong>
+        <Select v-model="destination" label="Destination" :options="[{ value: null, label: 'Space root' }, ...destinations(pages, target.id, destinationSpace).map(p => ({ value: p.id, label: p.title }))]" />
         <div class="dms-actions">
           <button type="button" :disabled="submitting" @click="moving = false">Cancel</button>
-          <button class="primary" type="submit" :disabled="submitting">Move here</button>
+          <button class="primary" type="submit" :disabled="submitting"><FolderInput :size="16" aria-hidden="true" />Move here</button>
         </div>
       </form>
     </Modal>
@@ -301,6 +336,9 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 </template>
 
 <style>
+.workspace form.move-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.move-page p { margin: 0 0 .5rem; }
+.move-page strong { font-size: .85rem; }
 .workspace a { color: var(--accent); overflow-wrap: anywhere; }
 .workspace header nav { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .utilities { margin-top: auto; padding-block: .5rem; border-top: 1px solid var(--line); }

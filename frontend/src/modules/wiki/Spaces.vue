@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, Plus, Trash2 } from '@lucide/vue'
+import { ArrowUp, ArrowDown, Folder, Pencil, Plus, Trash2 } from '@lucide/vue'
 import Modal from '../../shared/Modal.vue'
 import { onMounted, ref } from 'vue'
 import { api, message, RequestError } from './api'
@@ -7,7 +7,7 @@ import { api, message, RequestError } from './api'
 type Space = { id: number; name: string; slug: string }
 const spaces = defineModel<Space[]>({ required: true })
 defineProps<{ draftSpace?: number }>()
-const emit = defineEmits<{ notice: [text: string]; renamed: [space: Space]; removed: [id: number] }>()
+const emit = defineEmits<{ reorder: [id: number, before: number | null]; notice: [text: string]; renamed: [space: Space]; removed: [id: number] }>()
 const dialog = ref<'actions' | 'create' | 'rename' | 'delete'>()
 const selected = ref<Pick<Space, 'id' | 'name'>>()
 const name = ref('')
@@ -24,6 +24,13 @@ function manageSpace(space?: Pick<Space, 'id' | 'name'>) {
   name.value = space?.name ?? ''
   error.value = ''
   dialog.value = space ? 'actions' : 'create'
+}
+
+function shift(id: number, step: number) {
+  const index = spaces.value.findIndex(space => space.id === id)
+  if (!spaces.value[index + step]) return
+  emit('reorder', id, spaces.value[step < 0 ? index - 1 : index + 2]?.id ?? null)
+  close()
 }
 
 function close() {
@@ -71,8 +78,10 @@ async function remove() {
   <section class="spaces">
     <h2>Spaces<button title="New space" aria-label="New space" @click="manageSpace()"><Plus :size="17" /></button></h2>
     <slot :manage-space="manageSpace" />
-    <Modal v-if="dialog === 'actions' && selected" :title="selected.name" @cancel="close">
+    <Modal v-if="dialog === 'actions' && selected" :icon="Folder" :title="selected.name" @cancel="close">
       <button @click="dialog = 'rename'"><Pencil :size="16" />Rename space</button>
+      <button :disabled="spaces[0]?.id === selected.id" @click="shift(selected.id, -1)"><ArrowUp :size="16" />Move up</button>
+      <button :disabled="spaces.at(-1)?.id === selected.id" @click="shift(selected.id, 1)"><ArrowDown :size="16" />Move down</button>
       <button @click="dialog = 'delete'"><Trash2 :size="16" />Delete space</button>
       <div class="dms-actions"><button @click="close">Cancel</button></div>
     </Modal>
