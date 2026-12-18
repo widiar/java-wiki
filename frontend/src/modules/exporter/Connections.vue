@@ -41,20 +41,29 @@ onMounted(() => run())
 </script>
 <template>
   <p v-if="error" role="alert">{{ error }}</p>
-  <form v-if="draft" @submit.prevent="save">
-    <p>Admins and KLA users can download every row and field of the tables below. Use a read-only PostgreSQL account and views for sensitive data.</p>
+  <form v-if="draft" class="connection-form" @submit.prevent="save">
     <fieldset :disabled="busy">
-      <label>Public connection name<input required v-model.trim="draft.settings.name"/></label>
-      <label>Host<input required v-model.trim="draft.settings.host" placeholder="db.example.org"/></label>
-      <label>Port<input required type="number" min="1" max="65535" v-model.number="draft.settings.port"/></label>
+      <legend>{{ draft.id ? 'Edit connection' : 'New connection' }}</legend>
+      <label class="wide">Public connection name<input required v-model.trim="draft.settings.name" placeholder="Reporting database"/></label>
+      <div class="wide server">
+        <label>Host<input required v-model.trim="draft.settings.host" placeholder="db.example.org"/></label>
+        <label>Port<input required type="number" min="1" max="65535" v-model.number="draft.settings.port"/></label>
+      </div>
       <label>Database<input required v-model.trim="draft.settings.database"/></label>
       <label>Schema<input required v-model.trim="draft.settings.schema"/></label>
       <label>Username<input required autocomplete="off" v-model.trim="draft.settings.username"/></label>
       <label>Password<input required type="password" autocomplete="new-password" v-model="password" placeholder="Required on every save"/></label>
-      <label><input type="checkbox" v-model="draft.settings.tls"/> Verify TLS certificate and host</label>
-      <label class="tables">Allowed tables or views, one exact name per line<textarea required rows="4" v-model="tables"></textarea></label>
+      <label class="wide tls"><input type="checkbox" v-model="draft.settings.tls"/> Verify TLS certificate and host</label>
+      <p v-if="!draft.settings.tls" class="wide" role="alert">TLS is disabled. Data and credentials may travel unencrypted.</p>
     </fieldset>
-    <p v-if="!draft.settings.tls">TLS is disabled. Data and credentials may travel unencrypted.</p>
+    <fieldset :disabled="busy">
+      <legend>Export access</legend>
+      <p class="wide" id="export-access">Admins and KLA users can download every row and field from the tables listed here. Use a read-only PostgreSQL account and views for sensitive data.</p>
+      <label class="wide">Allowed tables or views
+        <textarea required rows="4" v-model="tables" aria-describedby="export-access table-hint"></textarea>
+        <small id="table-hint">Enter one exact name per line.</small>
+      </label>
+    </fieldset>
     <div class="dms-actions">
       <button type="button" :disabled="busy" @click="draft=undefined; password=''; error=''">Cancel</button>
       <button class="primary" :disabled="busy || !tables.trim()">Save and publish</button>
@@ -81,9 +90,34 @@ onMounted(() => run())
   </template>
 </template>
 <style scoped>
-fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.5rem 1rem; border:0; padding:0; min-width:0; align-items:center; }
-.tables { grid-column:1/-1; }
-textarea { display:block; width:100%; box-sizing:border-box; margin-top:.4rem; }
+.connection-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 48rem;
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3cqi, 1.75rem);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+}
+fieldset, .server { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; min-width: 0; }
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { padding: 0 0 .85rem; font-size: 1.08rem; font-weight: 650; }
+.wide { grid-column: 1 / -1; }
+.server { grid-template-columns: minmax(0, 1fr) 8rem; }
+label { display: grid; min-width: 0; gap: .4rem; font-weight: 500; }
+.connection-form input:not([type=checkbox]), textarea {
+  width: 100%; box-sizing: border-box; margin: 0; padding: .65rem .75rem; font-weight: 400;
+}
+textarea { resize: vertical; min-height: 5rem; }
+.tls { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.tls input { margin: 0; accent-color: var(--accent); }
+p, small { margin: 0; line-height: 1.5; color: var(--muted); font-weight: 400; }
+.dms-actions { flex-wrap: wrap; margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+@container (max-width: 36rem) {
+  fieldset, .server { grid-template-columns: minmax(0, 1fr); }
+}
 .source { padding:.8rem 0; border-bottom:1px solid var(--line); }
 .source span { flex:1; color:var(--muted); }
 </style>
