@@ -104,12 +104,14 @@ public class PageRepository {
                 """
                 SELECT p.id FROM wiki.dms_page p JOIN wiki.dms_space s ON s.id = p.space_id
                 LEFT JOIN wiki.dms_page_slug_history h ON h.space_id = s.id AND h.slug = ? AND h.page_id = p.id
-                WHERE s.slug = ? AND (p.slug = ? OR h.page_id IS NOT NULL) AND p.deleted_at IS NULL
+                WHERE (s.slug = ? OR s.id = (SELECT space_id FROM wiki.dms_space_slug_history WHERE slug = ?))
+                  AND (p.slug = ? OR h.page_id IS NOT NULL) AND p.deleted_at IS NULL
                   AND (NOT ? OR p.visibility = 'PUBLIC')
                 ORDER BY (p.slug = ?) DESC LIMIT 1
                 """,
                 Long.class,
                 slug,
+                space,
                 space,
                 slug,
                 publicOnly,
@@ -180,7 +182,7 @@ public class PageRepository {
 
     public List<Long> lockSpace(long space) {
         return db.queryForList(
-                "SELECT id FROM wiki.dms_space WHERE id = ? FOR UPDATE", Long.class, space);
+                "SELECT id FROM wiki.dms_space WHERE id = ? AND deleted_at IS NULL FOR UPDATE", Long.class, space);
     }
 
     public List<Long> pageSpace(long id) {
@@ -236,18 +238,56 @@ public class PageRepository {
                 self);
     }
 
-    public List<String> spaceSlugs(String base) {
+    public List<String> spaceSlugs(String base, Long self) {
         return db.queryForList(
-                "SELECT slug FROM wiki.dms_space WHERE slug = ? OR slug LIKE ?",
+                """
+                SELECT slug FROM (
+                    SELECT id AS space_id, slug FROM wiki.dms_space
+                    UNION ALL SELECT space_id, slug FROM wiki.dms_space_slug_history
+                ) reserved WHERE (slug = ? OR slug LIKE ?) AND space_id IS DISTINCT FROM ?
+                """,
                 String.class,
                 base,
-                base + "-%");
+                base + "-%",
+                self);
     }
 
-    public List<Space> spaces() {
+    public List<Space> spaces(boolean trashed) {
         return db.query(
-                "SELECT id, name, slug FROM wiki.dms_space ORDER BY name",
-                (row, n) -> new Space(row.getLong(1), row.getString(2), row.getString(3)));
+                "SELECT id, name, slug FROM wiki.dms_space WHERE (deleted_at IS NOT NULL) = ? ORDER BY name",
+                (row, n) -> new Space(row.getLong(1), row.getString(2), row.getString(3)),
+                trashed);
+    }
+
+    public void renameSpace(long id, String name, String slug) {
+        db.update(
+                """
+                INSERT INTO wiki.dms_space_slug_history(slug, space_id)
+                SELECT slug, id FROM wiki.dms_space WHERE id = ? AND slug <> ?
+                ON CONFLICT (slug) DO NOTHING
+                """, id, slug);
+        db.update("UPDATE wiki.dms_space SET name = ?, slug = ? WHERE id = ?", name, slug, id);
+    }
+
+    public void trashSpace(long id) {
+        db.update("UPDATE wiki.dms_space SET deleted_at = now() WHERE id = ?", id);
+        db.update(
+                """
+                UPDATE wiki.dms_page SET deleted_at = now(), trashed_with_space = true, modified = clock_timestamp()
+                WHERE space_id = ? AND deleted_at IS NULL
+                """, id);
+    }
+
+    public boolean restoreSpace(long id) {
+        if (db.update("UPDATE wiki.dms_space SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL", id) == 0)
+            return false;
+        db.update(
+                """
+                UPDATE wiki.dms_page SET deleted_at = NULL, trashed_with_space = false,
+                    modified = clock_timestamp()
+                WHERE space_id = ? AND trashed_with_space
+                """, id);
+        return true;
     }
 
     public long createSpace(String name, String slug) {
@@ -262,7 +302,7 @@ public class PageRepository {
         return db.query(
                 """
                 SELECT p.id, p.title, s.name FROM wiki.dms_page p JOIN wiki.dms_space s ON s.id=p.space_id
-                WHERE p.deleted_at IS NOT NULL ORDER BY p.deleted_at DESC
+                WHERE p.deleted_at IS NOT NULL AND s.deleted_at IS NULL ORDER BY p.deleted_at DESC
                 """,
                 (row, n) -> new TrashedPage(row.getLong(1), row.getString(2), row.getString(3)));
     }

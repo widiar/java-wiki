@@ -4,7 +4,7 @@ import { ChevronRight, Folder, FolderOpen, Ellipsis, Plus, FileText } from '@luc
 import { branch, pageHref, type Item } from './tree'
 
 const props = defineProps<{ pages: Item[]; spaces: { id: number; name: string }[]; active?: number; username?: string }>()
-defineEmits<{ add: [space: number]; actions: [page: Item] }>()
+defineEmits<{ add: [space: number]; actions: [page: Item]; spaceActions: [space: { id: number; name: string }] }>()
 const key = 'dms-tree:' + (props.username ? 'member:' + props.username : 'guest')
 function saved(): Set<string> {
   try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]')) }
@@ -61,6 +61,8 @@ function visible(space: number) {
           <span :title="space.name">{{ space.name }}</span>
         </button>
         <button v-if="username" class="row-action" title="New page" :aria-label="'New page in '+space.name" @click="$emit('add', space.id)"><Plus :size="16" /></button>
+        <button v-if="username" class="row-action" title="Space actions" :aria-label="'Space actions for '+space.name"
+          @click="$emit('spaceActions', space)"><Ellipsis :size="16" /></button>
       </div>
       <template v-if="open.has('s'+space.id)">
         <small v-if="!children.has('s'+space.id)">No pages yet</small>

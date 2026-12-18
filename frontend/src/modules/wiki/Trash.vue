@@ -4,6 +4,8 @@ import { RotateCcw, Trash2 } from '@lucide/vue'
 import Modal from '../../shared/Modal.vue'
 import { api, message } from './api'
 
+type Space = { id: number; name: string; slug: string }
+const spaces = ref<Space[]>([])
 type Removed = { id: number; title: string; space: string }
 const removed = ref<Removed[]>([])
 const confirming = ref<number>()
@@ -12,12 +14,28 @@ const error = ref('')
 const busy = ref(false)
 
 async function load() {
-  try { removed.value = await api<Removed[]>('trash') }
+  try {
+    const [pages, trashed] = await Promise.all([api<Removed[]>('trash'), api<Space[]>('spaces/trash')])
+    removed.value = pages
+    spaces.value = trashed
+  }
   catch (e) { error.value = message(e) }
 }
 onMounted(load)
 
-const emit = defineEmits<{ restored: [id: number]; purged: [] }>()
+const emit = defineEmits<{ restored: [id: number]; purged: []; spaceRestored: [space: Space] }>()
+
+async function restoreSpace(space: Space) {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await api('spaces/' + space.id + '/restore', 'POST')
+    emit('spaceRestored', space)
+    await load()
+  } catch (e) { error.value = message(e) }
+  finally { busy.value = false }
+}
 
 async function restore(id: number) {
   if (busy.value) return
@@ -45,9 +63,18 @@ async function purge(item: Removed) {
 
 <template>
   <h1>Trash</h1>
-  <p>Pages are restored as Private. Choose Public and save to share again.</p>
+  <p>Individual pages are restored as Private.</p>
   <p v-if="error" role="alert">{{ error }}</p>
-  <p v-else-if="!removed.length">Trash is empty.</p>
+  <p v-else-if="!removed.length && !spaces.length">Trash is empty.</p>
+  <section v-for="space in spaces" :key="'space-' + space.id" class="trash-row">
+    <div class="trash-info">
+      <h2>{{ space.name }}</h2>
+      <small>Restore original visibility. Visitors can read Public pages again. Private pages stay private.</small>
+    </div>
+    <button :disabled="busy" :aria-label="'Restore space ' + space.name" title="Restore space" @click="restoreSpace(space)">
+      <RotateCcw :size="17" aria-hidden="true" />Restore space
+    </button>
+  </section>
   <section v-for="item in removed" :key="item.id" class="trash-row">
     <div class="trash-info">
       <h2>{{ item.title }}</h2>

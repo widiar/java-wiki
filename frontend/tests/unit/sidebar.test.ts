@@ -3,9 +3,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import Tree from '../../src/modules/wiki/Tree.vue'
 import Wiki from '../../src/modules/wiki/Wiki.vue'
 import Shell from '../../src/modules/platform/Shell.vue'
-import { api } from '../../src/modules/wiki/api'
+import { api, RequestError } from '../../src/modules/wiki/api'
 
-vi.mock('../../src/modules/wiki/api', () => ({ api: vi.fn(), message: String }))
+vi.mock('../../src/modules/wiki/api', async importOriginal => ({
+  ...await importOriginal<typeof import('../../src/modules/wiki/api')>(), api: vi.fn(),
+}))
 const spaces = [{ id: 1, name: 'Product' }, { id: 2, name: 'Engineering' }]
 const pages = [
   { id: 1, space: 1, title: 'Overview', parent: null },
@@ -85,5 +87,70 @@ it('deletes the requested sidebar page while keeping another open', async () => 
   expect(api).toHaveBeenCalledWith('pages/1', 'DELETE')
   expect(location.hash).toBe('')
   expect(view.find('[aria-label="Actions for Overview"]').exists()).toBe(false)
+  view.unmount()
+})
+
+it('renames a space from its own actions and updates the sidebar', async () => {
+  history.replaceState(null, '', '#/engineering/setup')
+  vi.mocked(api).mockImplementation(async (path, method) => {
+    if (path === 'spaces') return spaces
+    if (path === 'pages') return pages
+    if (path === 'pages/3') return { id: 3, title: 'Setup' }
+    if (path === 'spaces/2' && method === 'PUT') return { id: 2, name: 'Roadmap', slug: 'roadmap' }
+  })
+  const view = mount(Wiki, { props: { username: 'Ana' }, global: { stubs: { Page: true } } })
+  await flushPromises()
+  await view.get('[aria-label="Space actions for Engineering"]').trigger('click')
+  await view.findAll('dialog button').find(b => b.text() === 'Rename space')!.trigger('click')
+  const input = view.get<HTMLInputElement>('dialog input')
+  expect(input.element.value).toBe('Engineering')
+  await input.setValue(' Roadmap ')
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('spaces/2', 'PUT', { name: 'Roadmap' })
+  expect(view.findAll('.space-toggle')[1].text()).toBe('Roadmap')
+  expect(location.hash).toBe('#/roadmap/setup')
+  expect(view.find('dialog').exists()).toBe(false)
+  view.unmount()
+})
+
+it('confirms deletion and keeps the space in the sidebar when the server rejects it', async () => {
+  vi.mocked(api).mockImplementation(async path => {
+    if (path === 'spaces') return spaces
+    if (path === 'pages') return []
+  })
+  const view = mount(Wiki, { props: { username: 'Ana' }, global: { stubs: { Page: true } } })
+  await flushPromises()
+  await view.get('[aria-label="Space actions for Product"]').trigger('click')
+  await view.findAll('dialog button').find(b => b.text() === 'Delete space')!.trigger('click')
+  expect(view.get('dialog').text()).toContain('Product')
+  expect(api).not.toHaveBeenCalledWith('spaces/1', 'DELETE')
+  vi.mocked(api).mockRejectedValueOnce(new RequestError(409))
+  await view.get('dialog .primary').trigger('click')
+  await flushPromises()
+  expect(view.get('dialog [role=alert]').text()).toContain('Data changed')
+  expect(view.findAll('.space-toggle')).toHaveLength(2)
+  await view.get('dialog .primary').trigger('click')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('spaces/1', 'DELETE')
+  expect(view.findAll('.space-toggle')).toHaveLength(1)
+  expect(view.get('.space-toggle').text()).toBe('Engineering')
+  view.unmount()
+})
+
+it('protects an unsaved draft when moving its space to Trash', async () => {
+  history.replaceState(null, '', '#page-1')
+  vi.mocked(api).mockImplementation(async path => {
+    if (path === 'spaces') return spaces
+    if (path === 'pages') return pages
+    if (path === 'pages/1') return { id: 1, title: 'Overview', modified: 'now' }
+  })
+  const view = mount(Wiki, { props: { username: 'Ana' }, global: { stubs: { Page: true } } })
+  await flushPromises()
+  view.getComponent({ name: 'Page' }).vm.$emit('dirty', true)
+  await view.get('[aria-label="Space actions for Product"]').trigger('click')
+  await view.findAll('dialog button').find(b => b.text() === 'Delete space')!.trigger('click')
+  expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
+  expect(view.get('dialog [role=alert]').text()).toContain('Save or discard')
   view.unmount()
 })

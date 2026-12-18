@@ -22,7 +22,27 @@ defineProps<{ username: string }>()
 const emit = defineEmits<{ passwordChanged: []; logout: []; dirty: [value: boolean] }>()
 const parent = ref<number | null>(null)
 type Document = { id: number; title: string; content: string; author: string; modified: string; visibility?: 'PRIVATE' | 'PUBLIC' }
-const spaces = ref<{id: number; name: string}[]>([])
+type Space = { id: number; name: string; slug: string }
+const spaces = ref<Space[]>([])
+const trashRevision = ref(0)
+function renamedSpace(space: Space) {
+  for (const page of pages.value) {
+    if (page.space === space.id) page.spaceSlug = space.slug
+  }
+  activeHash = canonicalHash(pages.value, current.value?.id)
+  trashRevision.value++
+}
+function removedSpace(id: number) {
+  const active = pages.value.find(p => p.id === current.value?.id)
+  pages.value = pages.value.filter(p => p.space !== id)
+  if (active?.space === id) location.hash = 'trash'
+  trashRevision.value++
+}
+function restoredSpace(space: Space) {
+  spaces.value = [...spaces.value, space]
+  notice.value = 'Space restored.'
+  load()
+}
 const options = ref<Item>()
 const target = ref<Item>()
 const actionError = ref('')
@@ -196,9 +216,11 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 <template>
   <Shell @password-changed="$emit('passwordChanged')" :dirty="dirty" :pages="pages" :spaces="spaces" :active="current?.id" :username="username" @logout="logout">
     <template #sidebar>
-      <Spaces v-model="spaces">
+      <Spaces v-model="spaces" v-slot="{ manageSpace }" @notice="notice = $event"
+        :draft-space="dirty ? pages.find(p => p.id === current?.id)?.space : undefined"
+        @renamed="renamedSpace" @removed="removedSpace">
         <Tree :pages="pages" :spaces="spaces" :active="current?.id" :username="username"
-          @add="newPage" @actions="options = $event" />
+          @add="newPage" @space-actions="manageSpace" @actions="options = $event" />
       </Spaces>
     </template>
     <template #utilities>
@@ -265,7 +287,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <Users v-if="managingUsers" :username="username"/>
     <Exporter v-else-if="exporting" member />
     <Calendar v-else-if="calendar" :key="username" :username="username" editable />
-    <Trash v-else-if="trash" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
+    <Trash v-else-if="trash" :key="trashRevision" @space-restored="restoredSpace" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">
       <Page :key="current.id + current.modified + draftKey" @dirty="markDirty" :page="current" @saved="saved"
         @move="manageCurrent('move')" @delete="manageCurrent('delete')" />

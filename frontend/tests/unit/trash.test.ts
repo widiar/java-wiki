@@ -6,7 +6,7 @@ import { api } from '../../src/modules/wiki/api'
 vi.mock('../../src/modules/wiki/api', () => ({ api: vi.fn(), message: String }))
 
 it('memulihkan halaman yang dipilih tanpa menghapus permanen', async () => {
-  vi.mocked(api).mockResolvedValueOnce([{ id: 3, title: 'Uji', space: 'Tim' }])
+  vi.mocked(api).mockResolvedValueOnce([{ id: 3, title: 'Uji', space: 'Tim' }]).mockResolvedValueOnce([])
   const view = mount(Trash)
   await flushPromises()
   expect(view.text()).toContain('restored as Private')
@@ -21,7 +21,7 @@ it('memulihkan halaman yang dipilih tanpa menghapus permanen', async () => {
 
 it('requires an exact title and allows cancellation before purge', async () => {
   vi.clearAllMocks()
-  vi.mocked(api).mockResolvedValueOnce([{ id: 3, title: 'Test', space: 'Demo' }])
+  vi.mocked(api).mockResolvedValueOnce([{ id: 3, title: 'Test', space: 'Demo' }]).mockResolvedValueOnce([])
   const view = mount(Trash)
   await flushPromises()
   await view.get('[aria-label="Delete permanently"]').trigger('click')
@@ -31,5 +31,20 @@ it('requires an exact title and allows cancellation before purge', async () => {
   expect(view.get('button[type=submit]').attributes('disabled')).toBeUndefined()
   await view.get('dialog').trigger('cancel')
   expect(view.find('dialog').exists()).toBe(false)
-  expect(api).toHaveBeenCalledTimes(1)
+  expect(api).toHaveBeenCalledTimes(2)
+})
+
+it('restores the entire space and reloads separately trashed pages', async () => {
+  const space = { id: 5, name: 'Docs', slug: 'docs' }
+  vi.mocked(api).mockResolvedValueOnce([]).mockResolvedValueOnce([space])
+    .mockResolvedValueOnce(undefined).mockResolvedValueOnce([{ id: 2, title: 'Older', space: 'Docs' }]).mockResolvedValueOnce([])
+  const view = mount(Trash)
+  await flushPromises()
+  expect(view.text()).toContain('Visitors can read Public pages again')
+  await view.get('[aria-label="Restore space Docs"]').trigger('click')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('spaces/5/restore', 'POST')
+  expect(view.emitted('spaceRestored')).toEqual([[space]])
+  expect(view.text()).toContain('Older')
+  view.unmount()
 })

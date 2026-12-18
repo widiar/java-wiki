@@ -32,8 +32,8 @@ final class Slugs {
         return unique(base, db.pageSlugs(space, base, self));
     }
 
-    public static String forSpace(PageRepository db, String name) {
+    public static String forSpace(PageRepository db, String name, Long self) {
         String base = base(name, "space");
-        return unique(base, db.spaceSlugs(base));
+        return unique(base, db.spaceSlugs(base, self));
     }
 }
