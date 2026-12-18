@@ -118,8 +118,12 @@ public class PageRepository {
 
     public List<PageDetails> find(long id) {
         return db.query(
-                "SELECT id, title, content, COALESCE(author, ''), modified, visibility FROM"
-                    + " wiki.dms_page WHERE id = ? AND deleted_at IS NULL",
+                """
+                SELECT p.id, p.title, p.content, COALESCE(a.display_name, ''), p.modified, p.visibility
+                FROM wiki.dms_page p
+                LEFT JOIN wiki.dms_account a ON a.username = p.author
+                WHERE p.id = ? AND p.deleted_at IS NULL
+                """,
                 (r, n) ->
                         new PageDetails(
                                 r.getLong(1),

@@ -104,3 +104,12 @@ it('offers Move and Delete as floating actions outside edit mode', async () => {
   expect(view.get('[aria-label="Page actions"]').text()).toBe('Save')
   view.unmount()
 })
+
+it('shows the last editor display name and hides the label for pages without an editor', async () => {
+  const view = mount(Page, { props: { page: { ...page, author: 'Rina Putri' } } })
+  await flushPromises()
+  expect(view.get('.page-actions small').text()).toBe('Last edited by Rina Putri')
+  await view.setProps({ page: { ...page, author: '' } })
+  expect(view.find('.page-actions small').exists()).toBe(false)
+  view.unmount()
+})

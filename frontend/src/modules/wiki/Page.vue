@@ -247,7 +247,7 @@ async function save() {
   <article>
     <div class="page-actions">
       <span v-if="dirty" role="status">{{ busy ? "Saving…" : "Unsaved changes" }}</span>
-      <small v-if="page.author">By {{ page.author }}</small>
+      <small v-if="page.author">Last edited by {{ page.author }}</small>
       <span class="visibility-state" :class="{ public: isPublic }">
         <component :is="isPublic ? Globe : Lock" :size="14" aria-hidden="true" />{{ isPublic ? 'Public' : 'Private' }}{{ editing && isPublic !== (page.visibility === 'PUBLIC') ? ' (unsaved)' : '' }}
       </span>
