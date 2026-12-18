@@ -41,6 +41,17 @@ class InfrastructureTest {
     }
 
     @Test
+    void acceptsCardsWithoutDatabaseAndOmitsLegacyDatabaseFromPublicData() {
+        var json = new JsonMapper();
+        var doc = json.readTree(DOC.replace("\"database\":\"\",", ""));
+        DocumentValidator.validate(doc);
+        Infrastructure.transform(doc, 7, KEY, true);
+        Infrastructure.transform(doc, 7, KEY, false);
+        assertFalse(doc.toString().contains("database"));
+        assertFalse(ReaderDocument.project(DOC).contains("database"));
+    }
+
+    @Test
     void rejectsMissingKeysUnassignedServersAndMissingFields() {
         var json = new JsonMapper();
         assertThrows(ResponseStatusException.class, () -> Infrastructure.transform(json.readTree(DOC), 7, "", true));

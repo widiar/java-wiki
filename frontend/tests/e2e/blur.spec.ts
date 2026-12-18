@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 for (const admin of [false, true]) {
   test('blur stays visible in both themes for ' + (admin ? 'admins' : 'guests'), async ({ page }) => {
     const text = admin ? 'Example secret' : '••••••••'
-    const paragraph = { type: 'paragraph', content: [{ type: 'text', text, marks: [{ type: 'blur' }] }] }
+    const paragraph = { type: 'paragraph', content: [{ type: 'text', text, marks: [{ type: 'blur' }, { type: 'textStyle', attrs: { color: '#ffffff' } }] }] }
     const content = JSON.stringify({ type: 'doc', content: [
       paragraph, { type: 'callout', attrs: { color: '#194376' }, content: [paragraph] },
     ] })
@@ -26,7 +26,10 @@ for (const admin of [false, true]) {
         await mark.click()
         if (admin) {
           await expect(mark).toHaveCSS('text-shadow', 'none')
-          await expect(mark).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)')
+          const ink = theme === 'light' ? 'rgb(28, 48, 74)' : 'rgb(230, 239, 252)'
+          await expect(mark).toHaveCSS('color', ink)
+          await expect(mark.locator('span')).toHaveCSS('color', ink)
+          await expect(mark).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(18, 27, 41)')
           await mark.press('Enter')
           await expect(page.getByText('Unsaved changes')).toHaveCount(0)
         } else {

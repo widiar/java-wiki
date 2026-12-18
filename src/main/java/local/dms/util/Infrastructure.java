@@ -22,7 +22,7 @@ import java.util.List;
 public final class Infrastructure {
     private static final JsonMapper JSON = new JsonMapper();
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final List<String> SERVER_FIELDS = List.of("env", "host", "ip", "port", "database", "notes");
+    private static final List<String> SERVER_FIELDS = List.of("env", "host", "ip", "port", "notes");
     private Infrastructure() {}
 
     private static void text(JsonNode value) {
@@ -85,6 +85,11 @@ public final class Infrastructure {
         if ("infrastructure".equals(doc.path("type").asString(""))) {
             var attrs = doc.path("attrs");
             var output = project(attrs);
+            // Keep legacy database names on admin round trips, outside the public projection.
+            for (int i = 0; i < attrs.path("servers").size(); i++) {
+                var legacy = attrs.path("servers").get(i).path("database");
+                if (legacy.isString()) ((ObjectNode) output.path("servers").get(i)).set("database", legacy);
+            }
             for (int i = 0; i < attrs.path("accounts").size(); i++) {
                 var source = attrs.path("accounts").get(i);
                 var target = (ObjectNode) output.path("accounts").get(i);

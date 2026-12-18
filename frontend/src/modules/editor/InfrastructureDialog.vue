@@ -56,61 +56,62 @@ function save() {
 <template>
   <Modal class="infra-dialog" :title="initial ? 'Edit infrastructure' : 'New infrastructure'" :icon="Server" @cancel="emit('cancel')">
     <form autocomplete="off" @submit.prevent="save" @keydown.stop>
-      <label>Title<input v-model="draft.title" autofocus required placeholder="Server Batch" /></label>
-      <div class="infra-tabs">
-        <button type="button" :aria-pressed="!accounts" @click="accounts = false; show = ''"><Server :size="16" />Servers ({{ draft.servers.length }})</button>
-        <button type="button" :aria-pressed="accounts" @click="accounts = true"><KeyRound :size="16" />Credentials ({{ draft.accounts.length }})</button>
-      </div>
-      <template v-if="!accounts">
-        <small>Server details and notes are visible to everyone who can read the page. Enter secrets only in Credentials.</small>
-        <fieldset v-for="(s,i) in draft.servers" :key="s.id">
-          <div class="infra-buttons">
-            <b>Server {{ i + 1 }}</b>
-            <button type="button" aria-label="Move server up" :disabled="!i" @click="move(i,-1)"><ArrowUp :size="15" /></button>
-            <button type="button" aria-label="Move server down" :disabled="i === draft.servers.length - 1" @click="move(i,1)"><ArrowDown :size="15" /></button>
-            <button type="button" aria-label="Remove server" :disabled="draft.servers.length === 1" @click="remove(s.id)"><Trash2 :size="15" /></button>
-          </div>
-          <div class="infra-columns">
-            <label>Environment<input v-model.trim="s.env" required placeholder="DEV, UAT, PROD" /></label>
-            <label>Hostname<input v-model.trim="s.host" required placeholder="batch-dev-01" /></label>
-            <label>IP address<input v-model.trim="s.ip" placeholder="192.0.2.10" /></label>
-            <label>Port<input v-model.trim="s.port" inputmode="numeric" placeholder="22" /></label>
-          </div>
-          <label>Database (optional)<input v-model.trim="s.database" /></label>
-          <label>Notes<input v-model="s.notes" /></label>
-        </fieldset>
-        <button type="button" @click="draft.servers.push(server(String(nextId++)))"><Plus :size="16" />Add server</button>
-      </template>
-      <template v-else>
-        <small>Only admins can view usernames and passwords. Labels are visible to page readers.</small>
-        <fieldset v-for="(a,i) in draft.accounts" :key="i">
-          <div class="infra-buttons">
-            <b>Account {{ i+1 }}</b>
-            <button type="button" aria-label="Remove account" @click="draft.accounts.splice(i,1); show = ''"><Trash2 :size="16" /></button>
-          </div>
-          <label>Account label<input v-model="a.label" required placeholder="Application, Support, Read Only" /></label>
-          <b>Assign to</b>
-          <label v-for="(s,j) in draft.servers" :key="s.id" class="check">
-            <input v-model="a.ids" type="checkbox" :value="s.id" @change="show = ''" />{{ s.host ? name(s.id) : 'Server ' + (j+1) }}
-          </label>
-          <div class="infra-columns">
-            <label class="check"><input v-model="a.usernameShared" type="checkbox" @change="show = ''" />Share username</label>
-            <label class="check"><input v-model="a.passwordShared" type="checkbox" @change="show = ''" />Share password</label>
-          </div>
-          <template v-for="field in fields" :key="field">
-            <label v-for="id in keys(a, field)" :key="id" class="secret-input">
-              {{ name(id) }} · {{ field }}
-              <input v-model="a[field][id]" :type="show === i+field+id ? 'text' : 'password'" autocomplete="new-password" required spellcheck="false" />
-              <button type="button" @click="show = show === i+field+id ? '' : i+field+id" :aria-label="'Toggle '+field">
-                <component :is="show === i+field+id ? EyeOff : Eye" :size="16" />
-              </button>
+      <div class="infra-body">
+        <label>Title<input v-model="draft.title" autofocus required placeholder="Server Batch" /></label>
+        <div class="infra-tabs">
+          <button type="button" :aria-pressed="!accounts" @click="accounts = false; show = ''"><Server :size="16" />Servers ({{ draft.servers.length }})</button>
+          <button type="button" :aria-pressed="accounts" @click="accounts = true"><KeyRound :size="16" />Credentials ({{ draft.accounts.length }})</button>
+        </div>
+        <template v-if="!accounts">
+          <small>Server details and notes are visible to everyone who can read the page. Enter secrets only in Credentials.</small>
+          <fieldset v-for="(s,i) in draft.servers" :key="s.id">
+            <div class="infra-buttons">
+              <b>Server {{ i + 1 }}</b>
+              <button type="button" aria-label="Move server up" :disabled="!i" @click="move(i,-1)"><ArrowUp :size="15" /></button>
+              <button type="button" aria-label="Move server down" :disabled="i === draft.servers.length - 1" @click="move(i,1)"><ArrowDown :size="15" /></button>
+              <button type="button" aria-label="Remove server" :disabled="draft.servers.length === 1" @click="remove(s.id)"><Trash2 :size="15" /></button>
+            </div>
+            <div class="infra-columns">
+              <label>Environment<input v-model.trim="s.env" required placeholder="DEV, UAT, PROD" /></label>
+              <label>Hostname<input v-model.trim="s.host" required placeholder="batch-dev-01" /></label>
+              <label>IP address<input v-model.trim="s.ip" placeholder="192.0.2.10" /></label>
+              <label>Port<input v-model.trim="s.port" inputmode="numeric" placeholder="22" /></label>
+            </div>
+            <label>Notes<textarea v-model="s.notes" rows="2" placeholder="Optional card footer" /></label>
+          </fieldset>
+          <button type="button" @click="draft.servers.push(server(String(nextId++)))"><Plus :size="16" />Add server</button>
+        </template>
+        <template v-else>
+          <small>Only admins can view usernames and passwords. Labels are visible to page readers.</small>
+          <fieldset v-for="(a,i) in draft.accounts" :key="i">
+            <div class="infra-buttons">
+              <b>Account {{ i+1 }}</b>
+              <button type="button" aria-label="Remove account" @click="draft.accounts.splice(i,1); show = ''"><Trash2 :size="16" /></button>
+            </div>
+            <label>Account label<input v-model="a.label" required placeholder="Application, Support, Read Only" /></label>
+            <b>Assign to</b>
+            <label v-for="(s,j) in draft.servers" :key="s.id" class="check">
+              <input v-model="a.ids" type="checkbox" :value="s.id" @change="show = ''" />{{ s.host ? name(s.id) : 'Server ' + (j+1) }}
             </label>
-          </template>
-        </fieldset>
-        <button type="button" @click="addAccount"><Plus :size="16" />Add account</button>
-      </template>
-      <small v-if="invalidServer">Enter a title, environment and hostname. Ports must be between 1 and 65535.</small>
-      <small v-else-if="invalidAccount">Check Credentials. Each account needs a label, server, username and password.</small>
+            <div class="infra-columns">
+              <label class="check"><input v-model="a.usernameShared" type="checkbox" @change="show = ''" />Share username</label>
+              <label class="check"><input v-model="a.passwordShared" type="checkbox" @change="show = ''" />Share password</label>
+            </div>
+            <template v-for="field in fields" :key="field">
+              <label v-for="id in keys(a, field)" :key="id" class="secret-input">
+                {{ name(id) }} · {{ field }}
+                <input v-model="a[field][id]" :type="show === i+field+id ? 'text' : 'password'" autocomplete="new-password" required spellcheck="false" />
+                <button type="button" @click="show = show === i+field+id ? '' : i+field+id" :aria-label="'Toggle '+field">
+                  <component :is="show === i+field+id ? EyeOff : Eye" :size="16" />
+                </button>
+              </label>
+            </template>
+          </fieldset>
+          <button type="button" @click="addAccount"><Plus :size="16" />Add account</button>
+        </template>
+        <small v-if="invalidServer">Enter a title, environment and hostname. Ports must be between 1 and 65535.</small>
+        <small v-else-if="invalidAccount">Check Credentials. Each account needs a label, server, username and password.</small>
+      </div>
       <div class="dms-actions">
         <button type="button" @click="emit('cancel')">Cancel</button>
         <button type="submit" class="primary" :disabled="invalidServer || invalidAccount">{{ initial ? 'Apply' : 'Insert' }}</button>
@@ -119,8 +120,13 @@ function save() {
   </Modal>
 </template>
 <style>
-.dms-modal.infra-dialog { width:min(37rem,94vw); max-height:90dvh; overflow:auto; }
-.workspace .infra-dialog form { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; }
+.dms-modal.infra-dialog { width:min(37rem,94vw); max-height:90dvh; overflow:hidden; padding:0; }
+.dms-modal.infra-dialog[open] { display:flex; flex-direction:column; }
+.dms-modal.infra-dialog > h2 { flex:none; margin:0; padding:1rem 1.25rem; border-bottom:1px solid var(--line); }
+.workspace .infra-dialog form { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; min-height:0; }
+.infra-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:1rem 1.25rem; display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; }
+.infra-dialog textarea { display:block; margin-top:.5rem; width:100%; resize:vertical; }
+
 .infra-dialog fieldset { border:1px solid var(--line); background:var(--panel); padding:1rem; margin:0; border-radius:.8rem; min-width:0; }
 .infra-dialog label,.infra-dialog b { display:block; font-size:.85rem; overflow-wrap:anywhere; }
 .infra-tabs,.infra-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
@@ -132,6 +138,6 @@ function save() {
 .secret-input { position:relative; }
 .secret-input button { position:absolute; right:.2rem; bottom:.65rem; }
 .infra-dialog .secret-input input:not([type=checkbox]) { padding-right:3rem; }
-.infra-dialog .dms-actions { position:sticky; bottom:0; background:var(--paper); padding:.7rem 0; margin:0; border-top:1px solid var(--line); }
+.infra-dialog .dms-actions { flex:none; background:var(--paper); padding:.9rem 1.25rem; margin:0; border-top:1px solid var(--line); }
 @media (max-width:480px) { .infra-columns { grid-template-columns:minmax(0,1fr); } }
 </style>

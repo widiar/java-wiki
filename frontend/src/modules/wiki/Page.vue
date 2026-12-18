@@ -376,6 +376,17 @@ async function save() {
 .tiptap [data-callout], .tiptap blockquote { background: var(--tint); border-left: 4px solid var(--accent); padding: .4rem 1rem; margin: 1rem 0; }
 .tiptap [data-blur] { border-radius: .2em; cursor: pointer; }
 .tiptap[contenteditable=false] [data-blur] { padding: .1em .35em; box-decoration-break: clone; }
+/* Use a matched foreground and surface even when pasted text has an inline color. */
+.tiptap[contenteditable=false] [data-blur][data-visible] {
+  color: var(--ink);
+  background: var(--paper);
+  text-shadow: none;
+}
+.tiptap[contenteditable=false] [data-blur][data-visible] * {
+  color: inherit !important;
+  background: transparent !important;
+  text-shadow: none;
+}
 /* Blur the glyphs only, keeping the clickable area visible even for guest placeholders. */
 .tiptap[contenteditable=false] [data-blur]:not([data-visible]) {
   background: var(--tint);
