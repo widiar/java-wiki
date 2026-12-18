@@ -190,7 +190,11 @@ const editor = useEditor({
   },
   content: JSON.parse(props.page.content),
   editable: false,
-  onUpdate: () => { dirty.value = true; updateSlash() },
+  onUpdate: () => {
+    if (!editing.value) return
+    dirty.value = true
+    updateSlash()
+  },
   onSelectionUpdate: updateSlash,
   onBlur: () => { slash.value = undefined },
   enableContentCheck: true,
@@ -361,8 +365,22 @@ async function save() {
 .tiptap[contenteditable=true] { padding: 1rem; border: 1px solid var(--line); border-radius: .6rem; }
 .tiptap [data-callout], .tiptap blockquote { background: var(--tint); border-left: 4px solid var(--accent); padding: .4rem 1rem; margin: 1rem 0; }
 .tiptap [data-blur] { border-radius: .2em; cursor: pointer; }
-.tiptap[contenteditable=false] [data-blur]:not([data-visible]) { filter: blur(4px); user-select: none; }
-.tiptap[contenteditable=false] [data-blur]:not([data-visible]) * { pointer-events: none; }
+.tiptap[contenteditable=false] [data-blur] { padding: .1em .35em; box-decoration-break: clone; }
+/* Blur the glyphs only, keeping the clickable area visible even for guest placeholders. */
+.tiptap[contenteditable=false] [data-blur]:not([data-visible]) {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  user-select: none;
+  color: transparent;
+  text-shadow: 0 0 .5em var(--ink), 0 0 .5em var(--ink), 0 0 .5em var(--ink);
+}
+.tiptap[contenteditable=false] [data-blur]:not([data-visible]) * {
+  /* Formatted text can have an inline color or highlight. */
+  color: transparent !important;
+  background: transparent !important;
+  text-shadow: inherit;
+  pointer-events: none;
+}
 .tiptap[contenteditable=true] [data-blur] { cursor: text; background: #8883; border-bottom: 1px dashed currentColor; }
 .tiptap ul[data-type=taskList] { list-style: none; padding-left: .5rem; }
 .tiptap ul[data-type=taskList] > li { display: flex; gap: .5rem; }
