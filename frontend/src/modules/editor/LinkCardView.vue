@@ -67,4 +67,11 @@ function edit() {
   .card-row { align-items: stretch; flex-direction: column; gap: .6rem; }
   .links { justify-content: flex-start; max-width: none; margin-left: 1.7rem; }
 }
+[data-callout] .link-card .links a {
+  color: var(--callout-bg, var(--tint)); background: var(--callout-ink, var(--ink)); border-color: var(--callout-ink, var(--ink));
+}
+[data-callout] .link-card .links a:hover { text-decoration: underline; }
+[data-callout][data-color] .link-card .summary,
+[data-callout][data-color] .link-card .description,
+[data-callout][data-color] .link-card .summary:hover strong { color: var(--callout-ink); }
 </style>

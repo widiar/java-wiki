@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activateBlur } from '../editor/blur'
 import LinkCardDialog from '../editor/LinkCardDialog.vue'
 import { insertCard, type CardData } from '../editor/linkCard'
 import ExcelDialog from "../editor/ExcelDialog.vue"
@@ -224,6 +225,10 @@ function cancelConversion() {
 }
 
 function edit() {
+  for (const mark of editor.value?.view.dom.querySelectorAll('[data-blur][data-visible]') ?? []) {
+    mark.removeAttribute('data-visible')
+    mark.setAttribute('aria-label', 'Reveal hidden text')
+  }
   editing.value = true
   editor.value?.setEditable(true, false)
 }
@@ -267,7 +272,7 @@ async function save() {
 </script>
 
 <template>
-  <article>
+  <article @click.capture="activateBlur($event)" @keydown.capture="activateBlur($event)">
     <div class="page-actions">
       <span v-if="dirty" role="status">{{ busy ? "Saving…" : "Unsaved changes" }}</span>
       <small v-if="page.author">Last edited by {{ page.author }}</small>
@@ -355,6 +360,10 @@ async function save() {
 .tiptap { line-height: 1.75; min-height: 12rem; }
 .tiptap[contenteditable=true] { padding: 1rem; border: 1px solid var(--line); border-radius: .6rem; }
 .tiptap [data-callout], .tiptap blockquote { background: var(--tint); border-left: 4px solid var(--accent); padding: .4rem 1rem; margin: 1rem 0; }
+.tiptap [data-blur] { border-radius: .2em; cursor: pointer; }
+.tiptap[contenteditable=false] [data-blur]:not([data-visible]) { filter: blur(4px); user-select: none; }
+.tiptap[contenteditable=false] [data-blur]:not([data-visible]) * { pointer-events: none; }
+.tiptap[contenteditable=true] [data-blur] { cursor: text; background: #8883; border-bottom: 1px dashed currentColor; }
 .tiptap ul[data-type=taskList] { list-style: none; padding-left: .5rem; }
 .tiptap ul[data-type=taskList] > li { display: flex; gap: .5rem; }
 .tiptap li p { margin: 0; }

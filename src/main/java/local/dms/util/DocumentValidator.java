@@ -29,6 +29,7 @@ public final class DocumentValidator {
                     "taskList",
                     "taskItem",
                     "callout",
+                    "collapsible",
                     "table",
                     "tableRow",
                     "tableCell",
@@ -42,7 +43,8 @@ public final class DocumentValidator {
                     "code",
                     "link",
                     "textStyle",
-                    "highlight");
+                    "highlight",
+                    "blur");
 
     private DocumentValidator() {}
 
@@ -115,6 +117,14 @@ public final class DocumentValidator {
             var height = node.path("attrs").get("rowHeight");
             require(height == null || height.isNull() || (height.isInt() && height.asInt() > 0));
         }
+        if ("collapsible".equals(type)) {
+            require(node.path("attrs").path("title").isString());
+            require(node.path("content").isArray() && !node.path("content").isEmpty());
+        }
+        if ("callout".equals(type)) {
+            var color = node.path("attrs").get("color");
+            require(color == null || color.isNull() || color.asString("").matches("#[a-fA-F0-9]{6}"));
+        }
         if ("table".equals(type)) {
             for (String name : Set.of("headerColor", "bodyColor", "borderColor")) {
                 var color = node.path("attrs").get(name);
@@ -137,6 +147,7 @@ public final class DocumentValidator {
         for (var mark : node.path("marks")) {
             String name = mark.path("type").asString("");
             require(MARKS.contains(name));
+            if ("blur".equals(name)) require("text".equals(type) || "hardBreak".equals(type));
             if ("link".equals(name)) require(webLink(mark.path("attrs").path("href").asString("")));
         }
         require(!node.has("content") || node.path("content").isArray());

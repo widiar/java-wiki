@@ -100,3 +100,21 @@ it('applies independent table colors, persists them and resets only the selected
   view.unmount()
   editor.destroy()
 })
+
+it('colors callouts, chooses contrasting ink and preserves blur when wrapping a section', async () => {
+  const { editor, view, button } = setup()
+  await button('Blur text').trigger('click')
+  editor.commands.setTextSelection(2)
+  await button('Callout').trigger('click')
+  for (const [color, ink] of [['#001122', '#fff'], ['#fffafa', '#000']]) {
+    await button('Callout color').setValue(color)
+    const callout = editor.view.dom.querySelector<HTMLElement>('[data-callout]')!
+    expect(callout.style.getPropertyValue('--callout-ink')).toBe(ink)
+    expect(editor.getJSON().content?.[0]?.attrs?.color).toBe(color)
+  }
+  await button('Collapsible section').trigger('click')
+  expect(editor.getHTML()).toContain('data-collapsible')
+  expect(editor.getHTML()).toContain('data-blur')
+  view.unmount()
+  editor.destroy()
+})

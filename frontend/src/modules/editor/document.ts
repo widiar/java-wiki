@@ -1,11 +1,14 @@
 import { GraphBlock, type GraphActions } from '../cinematic-flow/GraphBlock'
 import { LinkCard, type CardActions } from './linkCard'
-import { extensions } from './blocks'
+import { blockExtensions } from './blocks'
 import type { draftFiles } from './images'
 import { TeamsLink } from '../teams-link/teams'
 
 export function documentExtensions(images: ReturnType<typeof draftFiles>, publicOnly = false, actions?: GraphActions, cards?: CardActions) {
-  return [...extensions, images.extension, images.diagram, TeamsLink, LinkCard.configure({ actions: cards }), GraphBlock.configure({ publicOnly, actions })]
+  return [
+    ...blockExtensions(actions?.enabled), images.extension, images.diagram, TeamsLink,
+    LinkCard.configure({ actions: cards }), GraphBlock.configure({ publicOnly, actions }),
+  ]
 }
 
 import { Workflow, Network, FileSymlink, PanelsTopLeft } from '@lucide/vue'

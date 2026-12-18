@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { activateBlur } from '../editor/blur'
+import Modal from '../../shared/Modal.vue'
 import { computed, ref, onMounted, onUnmounted, shallowRef } from 'vue'
 import { EditorContent, Editor } from '@tiptap/vue-3'
 import { branch, canonicalHash, pageFromHash, pageHref, type Item } from './tree'
@@ -20,12 +22,17 @@ const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, 
 const current = ref<Page>()
 const editor = shallowRef<Editor>()
 const error = ref('')
+const restricted = ref(false)
+function reveal(event: MouseEvent | KeyboardEvent) {
+  activateBlur(event, () => { restricted.value = true })
+}
 const calendar = ref(false)
 const exporting = ref(false)
 const busy = ref(true)
 let request = 0
 
 async function load() {
+  restricted.value = false
   calendar.value = location.hash === "#calendar"
   exporting.value = props.account?.role === 'KLA' && location.hash === "#database-exporter"
   const token = ++request
@@ -98,12 +105,19 @@ onUnmounted(() => {
     <Calendar v-else-if="calendar" :username="account?.username" />
     <p v-else-if="busy" role="status">Loading…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
-    <article v-else-if="current">
+    <article v-else-if="current" @click.capture="reveal" @keydown.capture="reveal">
       <h1>{{ current.title }}</h1>
       <EditorContent :editor="editor" />
     </article>
     <p v-else-if="!pages.length">No public pages yet.</p>
     <p v-else-if="account">Browse public pages from the sidebar.</p>
     <p v-else>Browse public pages or sign in to access your workspace.</p>
+    <Modal v-if="restricted" title="Admin access required" @cancel="restricted = false">
+      <p>Only administrators can view this text.</p>
+      <div class="dms-actions">
+        <button type="button" @click="restricted = false">Close</button>
+        <button v-if="!account" type="button" class="primary" @click="$emit('login')">Sign in</button>
+      </div>
+    </Modal>
   </Shell>
 </template>

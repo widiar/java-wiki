@@ -2,7 +2,7 @@
 import TableColorsDialog from './TableColorsDialog.vue'
 import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount, useId } from 'vue'
-import { AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
+import { EyeOff, AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
 import { Palette, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
@@ -23,6 +23,7 @@ props.editor.on('transaction', updateState)
 onBeforeUnmount(() => props.editor.off('transaction', updateState))
 const alignments = [['left', AlignLeft], ['center', AlignCenter], ['right', AlignRight], ['justify', AlignJustify]] as const
 const marks = [
+  ['blur', 'Blur text', EyeOff],
   ['bold', 'Bold', Bold], ['italic', 'Italic', Italic], ['underline', 'Underline', Underline],
   ['strike', 'Strikethrough', Strikethrough], ['highlight', 'Highlight', Highlighter],
 ] as const
@@ -99,6 +100,12 @@ function apply() {
     </div>
     <ToolbarButton v-for="block in blocks.filter(b => b.type !== 'table')" :key="block.type" :icon="block.icon" :label="block.label"
       :active="editor.isActive(block.type)" @click="block.insert(editor); editor.commands.focus()" />
+    <template v-if="editor.isActive('callout')">
+      <input aria-label="Callout color" title="Callout color" type="color"
+        :value="editor.getAttributes('callout').color ?? '#ffffff'"
+        @change="editor.chain().focus().updateAttributes('callout', { color: ($event.target as HTMLInputElement).value }).run()" />
+      <button type="button" @click="editor.chain().focus().resetAttributes('callout', 'color').run()">Reset color</button>
+    </template>
     <slot name="actions" />
   </div>
 </template>

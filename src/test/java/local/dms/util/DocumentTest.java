@@ -8,6 +8,24 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 class DocumentTest {
+    @Test
+    void projectsSectionsAndCalloutsWithoutBlurredTextOrLinkMetadata() {
+        String block = """
+                {"type":"collapsible","attrs":{"title":"Section"},"content":[
+                  {"type":"callout","attrs":{"color":"#123abc"},"content":[
+                    {"type":"paragraph","content":[{"type":"text","text":"visible"},
+                      {"type":"text","text":"secret","marks":[
+                        {"type":"link","attrs":{"href":"https://secret.example"}},
+                        {"type":"blur"}]}]}]}]}
+                """;
+        check(block);
+        var reader = ReaderDocument.project(block);
+        assertFalse(reader.contains("secret"));
+        for (String value : new String[] {"visible", "blur", "#123abc", "Section"})
+            assertTrue(reader.contains(value));
+        assertThrows(ResponseStatusException.class, () -> check(block.replace("#123abc", "invalid")));
+    }
+
     void check(String block) {
         DocumentValidator.validate(
                 new JsonMapper().readTree("{\"type\":\"doc\",\"content\":[" + block + "]}"));

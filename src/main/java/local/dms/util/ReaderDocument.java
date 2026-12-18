@@ -16,12 +16,24 @@ public final class ReaderDocument {
     private static ObjectNode projectNode(JsonNode node) {
         String type = node.path("type").asString("");
         var result = JSON.createObjectNode().put("type", type);
-        if ("text".equals(type)) result.put("text", node.path("text").asString(""));
+        if ("text".equals(type)) {
+            for (var mark : node.path("marks")) {
+                if ("blur".equals(mark.path("type").asString(""))) {
+                    // Drop the original text and all metadata, including auto-linked URLs.
+                    result.put("text", "••••••••");
+                    result.putArray("marks").addObject().put("type", "blur");
+                    return result;
+                }
+            }
+            result.put("text", node.path("text").asString(""));
+        }
         Set<String> allowed =
                 switch (type) {
                     case "graph", "diagram", "image" -> Set.of("id");
                     case "linkCard" -> Set.of("title", "description");
                     case "teamsLink" -> Set.of("url", "label");
+                    case "callout" -> Set.of("color");
+                    case "collapsible" -> Set.of("title");
                     case "heading" -> Set.of("level", "textAlign");
                     case "paragraph" -> Set.of("textAlign");
                     case "table" -> Set.of("headerColor", "bodyColor", "borderColor");

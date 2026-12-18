@@ -77,3 +77,20 @@ it('renders the shared Home content read-only at the site root', async () => {
   expect(view.find('[data-edit], [contenteditable=true]').exists()).toBe(false)
   view.unmount()
 })
+
+it('shows the admin restriction and opens sign-in when a guest clicks blurred text', async () => {
+  history.replaceState(null, '', '/')
+  vi.mocked(api).mockImplementation(async url => url === 'public/pages/0' ? {
+    id: 0, title: 'Portal', content: JSON.stringify({ type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: '••••••••', marks: [{ type: 'blur' }] }] },
+    ] }),
+  } : [])
+  const view = mount(App)
+  await flushPromises()
+  await view.get('[data-blur]').trigger('click')
+  expect(view.get('dialog').text()).toContain('Only administrators')
+  expect(view.find('[data-visible]').exists()).toBe(false)
+  await view.get('dialog button.primary').trigger('click')
+  expect(view.find('input[name=username]').exists()).toBe(true)
+  view.unmount()
+})
