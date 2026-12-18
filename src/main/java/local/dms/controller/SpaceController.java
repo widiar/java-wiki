@@ -33,9 +33,14 @@ public record SpaceController(SpaceService service) {
     }
 
     @DeleteMapping("/{id}")
+    public SpaceService.Deletion delete(@PathVariable long id) {
+        return service.delete(id);
+    }
+
+    @DeleteMapping("/trash/{id}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable long id) {
-        service.delete(id);
+    public void purge(@PathVariable long id, @RequestBody CreateSpace confirmation) {
+        service.purge(id, confirmation.name());
     }
 
     @PostMapping

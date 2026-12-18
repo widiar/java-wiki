@@ -56,10 +56,10 @@ async function remove() {
   busy.value = true
   error.value = ''
   try {
-    await api('spaces/' + target.id, 'DELETE')
+    const result = await api<{ permanent: boolean }>('spaces/' + target.id, 'DELETE')
     spaces.value = spaces.value.filter(s => s.id !== target.id)
     emit('removed', target.id)
-    emit('notice', 'Space moved to Trash.')
+    emit('notice', result.permanent ? 'Space permanently deleted.' : 'Space moved to Trash.')
     close()
   } catch (e) {
     error.value = message(e)
@@ -87,13 +87,14 @@ async function remove() {
         </div>
       </form>
     </Modal>
-    <Modal v-else-if="dialog === 'delete' && selected" title="Move space to Trash?" :busy="busy" @cancel="close">
-      <p>Move “{{ selected.name }}” and all its pages to Trash? You can restore them together.</p>
+    <Modal v-else-if="dialog === 'delete' && selected" title="Delete space?" :busy="busy" @cancel="close">
+      <p>If “{{ selected.name }}” has any pages, including pages in Trash, the space will move to Trash.</p>
+      <p><strong>Empty spaces are permanently deleted.</strong> This cannot be undone.</p>
       <p v-if="selected.id === draftSpace" role="alert">Save or discard your changes to this page first.</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="dms-actions">
         <button :disabled="busy" @click="close">Cancel</button>
-        <button class="primary" :disabled="busy || selected.id === draftSpace" @click="remove">Move to Trash</button>
+        <button class="primary" :disabled="busy || selected.id === draftSpace" @click="remove">Delete space</button>
       </div>
     </Modal>
     <p v-else-if="error" role="alert">{{ error }}</p>

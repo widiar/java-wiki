@@ -287,7 +287,8 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <Users v-if="managingUsers" :username="username"/>
     <Exporter v-else-if="exporting" member />
     <Calendar v-else-if="calendar" :key="username" :username="username" editable />
-    <Trash v-else-if="trash" :key="trashRevision" @space-restored="restoredSpace" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
+    <Trash v-else-if="trash" :key="trashRevision" @space-restored="restoredSpace"
+      @space-purged="notice = 'Space permanently deleted.'" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">
       <Page :key="current.id + current.modified + draftKey" @dirty="markDirty" :page="current" @saved="saved"
         @move="manageCurrent('move')" @delete="manageCurrent('delete')" />

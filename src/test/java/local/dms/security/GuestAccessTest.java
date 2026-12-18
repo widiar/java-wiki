@@ -36,6 +36,7 @@ class GuestAccessTest extends SessionTestSupport {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/public/calendar").session(kla)).andExpect(status().isNotFound());
         mvc.perform(get("/api/public/resolve")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/spaces/trash/1").session(kla).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/api/spaces/trash").session(kla)).andExpect(status().isForbidden());
         mvc.perform(post("/api/spaces/1/restore").session(kla).with(csrf()))
                 .andExpect(status().isForbidden());

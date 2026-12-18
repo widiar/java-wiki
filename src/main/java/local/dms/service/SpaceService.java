@@ -48,10 +48,26 @@ public class SpaceService {
         }
     }
 
+    public record Deletion(boolean permanent) {}
+
     @Transactional
-    public void delete(long id) {
+    public Deletion delete(long id) {
         PageTree.lockSpace(db, id);
-        db.trashSpace(id);
+        if (db.spaceHasPages(id)) {
+            db.trashSpace(id);
+            return new Deletion(false);
+        }
+        db.deleteEmptySpace(id);
+        return new Deletion(true);
+    }
+
+    @Transactional
+    public void purge(long id, String name) {
+        if (!db.lockTrashedSpace(id, name)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        db.purgeSpacePages(id);
+        db.deleteEmptySpace(id);
     }
 
     @Transactional

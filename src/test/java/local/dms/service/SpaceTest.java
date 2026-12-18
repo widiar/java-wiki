@@ -16,14 +16,46 @@ import java.util.List;
 
 class SpaceTest {
     @Test
+    void deletesAnEmptySpaceDirectlyWithoutDeletingAnyPages() {
+        var db = mock(PageRepository.class);
+        when(db.lockSpace(2)).thenReturn(List.of(2L));
+        assertTrue(new SpaceService(db).delete(2).permanent());
+        var order = inOrder(db);
+        order.verify(db).lockSpace(2);
+        order.verify(db).spaceHasPages(2);
+        order.verify(db).deleteEmptySpace(2);
+        verify(db, never()).purgeSpacePages(anyLong());
+        verify(db, never()).trashSpace(anyLong());
+    }
+
+    @Test
+    void onlyPurgesAfterLockingTheNamedSpaceInTrash() {
+        var db = mock(PageRepository.class);
+        var service = new SpaceService(db);
+        when(db.lockTrashedSpace(2, "Docs")).thenReturn(true);
+        assertThrows(ResponseStatusException.class, () -> service.purge(2, "docs"));
+        assertThrows(ResponseStatusException.class, () -> service.purge(1, "Docs"));
+        verify(db, never()).purgeSpacePages(anyLong());
+        verify(db, never()).deleteEmptySpace(anyLong());
+        service.purge(2, "Docs");
+        var order = inOrder(db);
+        order.verify(db).lockTrashedSpace(2, "Docs");
+        order.verify(db).purgeSpacePages(2);
+        order.verify(db).deleteEmptySpace(2);
+    }
+
+    @Test
     void movesTheWholeSpaceUnderLockAndRestoresIt() {
         var db = mock(PageRepository.class);
         var service = new SpaceService(db);
         when(db.lockSpace(1)).thenReturn(List.of(1L));
+        when(db.spaceHasPages(1)).thenReturn(true);
         when(db.restoreSpace(1)).thenReturn(true);
-        service.delete(1);
+        assertFalse(service.delete(1).permanent());
+        verify(db, never()).deleteEmptySpace(1);
         var order = inOrder(db);
         order.verify(db).lockSpace(1);
+        order.verify(db).spaceHasPages(1);
         order.verify(db).trashSpace(1);
         service.restore(1);
         verify(db).restoreSpace(1);

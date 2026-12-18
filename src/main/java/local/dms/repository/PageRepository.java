@@ -269,6 +269,28 @@ public class PageRepository {
         db.update("UPDATE wiki.dms_space SET name = ?, slug = ? WHERE id = ?", name, slug, id);
     }
 
+    public boolean spaceHasPages(long id) {
+        // Include pages deleted individually before the space was moved to Trash.
+        return Boolean.TRUE.equals(db.queryForObject(
+                "SELECT EXISTS (SELECT FROM wiki.dms_page WHERE space_id = ?)", Boolean.class, id));
+    }
+
+    public boolean lockTrashedSpace(long id, String name) {
+        return !db.queryForList(
+                "SELECT id FROM wiki.dms_space WHERE id = ? AND name = ? AND deleted_at IS NOT NULL FOR UPDATE",
+                Long.class, id, name).isEmpty();
+    }
+
+    public void purgeSpacePages(long id) {
+        // Page history and asset references cascade. The existing trigger releases unused images.
+        db.update("DELETE FROM wiki.dms_page WHERE space_id = ?", id);
+    }
+
+    public void deleteEmptySpace(long id) {
+        db.update("DELETE FROM wiki.dms_space_slug_history WHERE space_id = ?", id);
+        db.update("DELETE FROM wiki.dms_space WHERE id = ?", id);
+    }
+
     public void trashSpace(long id) {
         db.update("UPDATE wiki.dms_space SET deleted_at = now() WHERE id = ?", id);
         db.update(
