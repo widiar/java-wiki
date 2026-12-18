@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import HolidayImport from './HolidayImport.vue'
 import Modal from '../../shared/Modal.vue'
 import type { Settings } from './calendar'
-const props = defineProps<{ initial?: Settings; busy: boolean; error: string }>()
-const emit = defineEmits<{ close: []; save: [settings: Settings] }>()
+const props = defineProps<{ years: number[]; initial?: Settings; busy: boolean; error: string }>()
+const emit = defineEmits<{ imported: [years: number[]]; close: []; save: [settings: Settings] }>()
+const importing = ref(false)
 const start = ref(props.initial?.start ?? '')
 const end = ref(props.initial?.end ?? '')
 const anchors = ref(props.initial?.anchors.slice() ?? ['','','',''])
@@ -11,13 +13,14 @@ const countHolidays = ref(props.initial?.countHolidays ?? false)
 const exclude = ref(props.initial?.exclude.join('\n') ?? '')
 const invalid = computed(() => anchors.value.some(date => date && [0,6].includes(new Date(date+'T12:00:00').getDay())))
 function save() {
-  if (invalid.value) return
+  if (invalid.value || importing.value || props.busy) return
   emit('save',{ start:start.value, end:end.value, anchors:anchors.value, countHolidays:countHolidays.value,
     exclude:exclude.value.split('\n').map(s => s.trim()).filter(Boolean) })
 }
 </script>
 <template>
-  <Modal class="calendar-dialog" title="Calendar settings" :busy="busy" @cancel="emit('close')">
+  <Modal class="calendar-dialog" title="Calendar settings" :busy="busy || importing" @cancel="emit('close')">
+    <HolidayImport :years="years" :busy="busy" @pending="importing = $event" @imported="emit('imported', $event)" />
     <form @submit.prevent="save">
       <p>Set the shared schedule for all four groups. Each rotation repeats every four working days.</p>
       <div class="date-pair">
@@ -35,8 +38,8 @@ function save() {
       </label>
       <p v-if="invalid || error" role="alert">{{ invalid ? 'Choose a weekday for each group.' : error }}</p>
       <div class="dms-actions">
-        <button type="button" :disabled="busy" @click="emit('close')">Cancel</button>
-        <button class="primary" :disabled="busy || invalid">Save settings</button>
+        <button type="button" :disabled="busy || importing" @click="emit('close')">Cancel</button>
+        <button class="primary" :disabled="busy || importing || invalid">Save settings</button>
       </div>
     </form>
   </Modal>

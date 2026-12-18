@@ -73,6 +73,7 @@ class GuestAccessTest extends SessionTestSupport {
                     "/api/trash/1/restore",
                     "/api/graphs",
                     "/api/calendar/groups",
+                    "/api/calendar/holidays",
                     "/api/calendar/config",
                     "/api/calendar/event"
                 }) {

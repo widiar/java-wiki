@@ -1,6 +1,7 @@
 package local.dms.controller;
 
 import local.dms.domain.dto.CalendarInfo;
+import local.dms.domain.dto.HolidayImport;
 import local.dms.domain.dto.CalendarSettings;
 import local.dms.domain.dto.CalendarView;
 import local.dms.domain.dto.WfhGroups;
@@ -22,6 +23,12 @@ public record CalendarController(CalendarService service) {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void configure(@RequestBody CalendarSettings settings) {
         service.configure(settings);
+    }
+
+    @PostMapping("/api/calendar/holidays")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void importHolidays(@RequestBody HolidayImport input) {
+        service.importHolidays(input);
     }
 
     @PostMapping("/api/calendar/groups")

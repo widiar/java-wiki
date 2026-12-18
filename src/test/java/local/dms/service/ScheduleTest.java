@@ -28,20 +28,6 @@ class ScheduleTest {
     }
 
     @Test
-    void googleEndIsExclusiveAndCancellationsAreIgnored() {
-        var page =
-                new tools.jackson.databind.json.JsonMapper()
-                        .readTree(
-                                """
-                                {"items":[{"summary":"Day off","start":{"date":"2026-12-08"},"end":{"date":"2026-12-09"}},
-                                          {"status":"cancelled"}]}
-                                """);
-        var entries = GoogleHolidays.parse(page);
-        assertEquals(1, entries.size());
-        assertEquals(entries.getFirst().start(), entries.getFirst().end());
-    }
-
-    @Test
     void fourGroupConfigurationAndExclusions() {
         var date = LocalDate.of(2026, 12, 7);
         var anchors = List.of(date, date.plusDays(1), date.plusDays(2), date.plusDays(3));

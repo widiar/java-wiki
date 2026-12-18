@@ -19,6 +19,27 @@ public class CalendarRepository {
     private static final String FIELDS =
             "id, start_date, end_date, start_time, end_time, tag, description";
 
+    public List<Integer> holidayYears() {
+        return db.queryForList(
+                "SELECT holiday_year FROM wiki.dms_calendar_holidays ORDER BY holiday_year",
+                Integer.class);
+    }
+
+    public List<String> holidays(int start, int end) {
+        return db.queryForList(
+                "SELECT entries::text FROM wiki.dms_calendar_holidays WHERE holiday_year BETWEEN ? AND ? ORDER BY holiday_year",
+                String.class, start, end);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void replaceHolidays(Map<Integer, String> years) {
+        years.forEach((year, entries) -> db.update(
+                """
+                INSERT INTO wiki.dms_calendar_holidays(holiday_year, entries) VALUES (?, ?::jsonb)
+                ON CONFLICT (holiday_year) DO UPDATE SET entries = EXCLUDED.entries
+                """, year, entries));
+    }
+
     public List<String> settings() {
         return db.queryForList("SELECT settings::text FROM wiki.dms_calendar_config", String.class);
     }

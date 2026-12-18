@@ -19,7 +19,7 @@ it('opens a day, creates an event, and confirms before deleting it', async () =>
   vi.mocked(api).mockImplementation(async (path,method,data) => {
     if (method === 'POST') items.push({ ...data as Entry, id: 4 })
     if (method === 'DELETE') items.pop()
-    if (path === 'calendar/config') return { settings:null, googleEnabled:false }
+    if (path === 'calendar/config') return { settings:null, holidayYears:[] }
     if (path === 'public/calendar') return {entries:[...items]}
     return []
   })
@@ -51,7 +51,7 @@ it('opens the standalone Calendar link above Tools and ignores a date with WFH a
   const { default: Wiki } = await import('../../src/modules/wiki/Wiki.vue')
   history.replaceState(null,'','#calendar')
   vi.mocked(api).mockImplementation(async path => {
-    if (path === 'calendar/config') return { settings:null, googleEnabled:false }
+    if (path === 'calendar/config') return { settings:null, holidayYears:[] }
     if (path === 'public/calendar') return {entries:[{...event,id:null,start:'2000-01-01',end:'2099-01-01',tag:'wfh',description:'WFH 2'}]}
     return []
   })
@@ -67,7 +67,7 @@ it('opens the standalone Calendar link above Tools and ignores a date with WFH a
 })
 
 it('saves all four WFH groups together without inventing dates', async () => {
-  vi.mocked(api).mockImplementation(async path => path === 'calendar/config' ? { settings:null, googleEnabled:false } : {entries:[]})
+  vi.mocked(api).mockImplementation(async path => path === 'calendar/config' ? { settings:null, holidayYears:[] } : {entries:[]})
   const view = mount(Calendar, { props: { editable: true } })
   await flushPromises()
   expect(view.text()).not.toContain('Sync holidays')
@@ -261,5 +261,25 @@ it('previews all visible titles including overflow and separates dates and times
   expect(view.get('.event-when').text()).toContain('2000-01-01 – 2099-01-01')
   expect(view.get('.event-time').text()).toMatch(/\|\s*09:00 – 10:30/)
   expect(view.findAll('.event-time svg')).toHaveLength(1)
+  view.unmount()
+})
+
+it('previews a holiday replacement and imports only after confirmation without losing draft settings', async () => {
+  vi.mocked(api).mockClear().mockImplementation(async path => path === 'calendar/config'
+    ? { settings: null, holidayYears: [2025, 2026] } : { entries: [] })
+  const view = mount(Calendar, { props: { editable: true } })
+  await flushPromises()
+  await view.get('[aria-label="Calendar settings"]').trigger('click')
+  await view.get('input[type=date]').setValue('2026-01-02')
+  const input = view.get('input[type=file]')
+  const data = { version: 1, startYear: 2026, endYear: 2026, holidays: [{ date: '2026-01-01', name: 'Test' }] }
+  Object.defineProperty(input.element, 'files', { value: [new File([JSON.stringify(data)], 'test.json')] })
+  await input.trigger('change')
+  await vi.waitFor(() => expect(view.text()).toContain('Replace holidays for 2026.'))
+  expect(api).not.toHaveBeenCalledWith('calendar/holidays', 'POST', data)
+  await view.get('.holiday-import button.primary').trigger('click')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('calendar/holidays', 'POST', data)
+  expect(view.get<HTMLInputElement>('input[type=date]').element.value).toBe('2026-01-02')
   view.unmount()
 })

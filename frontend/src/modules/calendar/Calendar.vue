@@ -40,7 +40,7 @@ function openDay(date: string) {
   selected.value = date
   if (dayEntries.value.length && !details.value.length) selected.value = ''
 }
-const googleEnabled = ref(false)
+const holidayYears = ref<number[]>([])
 const settings = ref<Settings>()
 const groups = ref<Groups>({a:[],b:[],c:[],d:[]})
 const activeGroup = ref<GroupKey>()
@@ -52,6 +52,10 @@ function saveGroups(value: Groups) {
   }, 'WFH groups saved.')
 }
 const configuring = ref(false)
+function imported(years: number[]) {
+  holidayYears.value = [...new Set([...holidayYears.value, ...years])].sort()
+  run(async () => {}, 'Holidays imported.')
+}
 function configure(value: Settings) {
   run(async () => {
     await api('calendar/config','POST',value)
@@ -76,10 +80,10 @@ function add(day = dateKey(new Date()), end = day) {
 async function load() {
   const [view, config] = await Promise.all([
     api<{ entries: Entry[]; groups: Groups; holidayStatus: string }>('public/calendar'),
-    props.editable ? api<{settings: Settings | null; googleEnabled: boolean}>('calendar/config') : null,
+    props.editable ? api<{settings: Settings | null; holidayYears: number[]}>('calendar/config') : null,
   ])
   settings.value = config?.settings ?? undefined
-  googleEnabled.value = config?.googleEnabled ?? false
+  holidayYears.value = config?.holidayYears ?? []
   groups.value = view.groups ?? {a:[],b:[],c:[],d:[]}
   entries.value = view.entries
   holidayStatus.value = view.holidayStatus
@@ -130,12 +134,10 @@ onMounted(() => run(async () => {}))
       </button>
       <button v-if="hidden.length" type="button" @click="setHidden([])">Show all</button>
     </div>
-    <SettingsForm v-if="configuring" :initial="settings" :busy="busy" :error="error" @close="configuring=false; error=''" @save="configure"/>
+    <SettingsForm v-if="configuring" :years="holidayYears" @imported="imported" :initial="settings" :busy="busy" :error="error" @close="configuring=false; error=''" @save="configure"/>
     <p v-if="busy" role="status">Updating calendar…</p>
     <p v-if="error && !editing && !deleting && !configuring && !managing" role="alert">{{ error }}</p>
-    <p v-if="editable && !googleEnabled && !busy && !error" role="status">Set GOOGLE_API_KEY on the server to load Indonesian holidays and WFH dates.</p>
-    <p v-else-if="holidayStatus === 'unavailable'" role="status">Holidays and WFH dates are unavailable. Try again later.</p>
-    <p v-else-if="holidayStatus === 'stale'" role="status">Google Calendar could not refresh. Holidays and WFH dates use the last available data.</p>
+    <p v-if="holidayStatus === 'unavailable'" role="status">Holidays and WFH dates are unavailable. {{ editable ? 'Import holidays for every year in the schedule using Calendar settings.' : 'Holiday data is incomplete.' }}</p>
     <GroupForm v-if="managing" :initial="groups" :busy="busy" :error="error" @close="managing=false; error=''" @save="saveGroups"/>
     <Modal v-if="activeGroup" class="calendar-dialog" :title="'WFH · Group '+activeGroup.toUpperCase()" @cancel="activeGroup=undefined">
       <ul v-if="groups[activeGroup].length"><li v-for="name in groups[activeGroup]" :key="name">{{ name }}</li></ul>
