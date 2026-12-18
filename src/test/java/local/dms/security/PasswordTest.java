@@ -37,6 +37,30 @@ class PasswordTest extends SessionTestSupport {
     }
 
     @Test
+    void requiresCurrentPasswordForActiveAccountsAndInvalidatesSession() throws Exception {
+        String url = "/api/account/password";
+        mvc.perform(post(url).with(csrf())).andExpect(status().isUnauthorized());
+        for (String name : java.util.List.of("satu", "kla")) {
+            var session = login(name);
+            mvc.perform(post(url).session(session)).andExpect(status().isForbidden());
+            for (String body : java.util.List.of(
+                    "{\"password\":\"new-test\"}",
+                    "{\"currentPassword\":\"test-only\",\"password\":\"test-only\"}")) {
+                mvc.perform(post(url).session(session).with(csrf()).contentType("application/json").content(body))
+                        .andExpect(status().isBadRequest());
+            }
+            mvc.perform(post(url).session(session).with(csrf()).contentType("application/json")
+                            .content("{\"currentPassword\":\"incorrect\",\"password\":\"new-test\"}"))
+                    .andExpect(status().is(422));
+            assertFalse(session.isInvalid());
+            mvc.perform(post(url).session(session).with(csrf()).contentType("application/json")
+                            .content("{\"currentPassword\":\"test-only\",\"password\":\"new-test\"}"))
+                    .andExpect(status().isNoContent());
+            assertTrue(session.isInvalid());
+        }
+    }
+
+    @Test
     void disabledAndRevokedAccountsCannotAccessData() throws Exception {
         mvc.perform(
                         post("/api/login")

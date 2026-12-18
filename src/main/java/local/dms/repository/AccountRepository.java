@@ -36,15 +36,16 @@ public class AccountRepository {
                 name);
     }
 
-    public int changePassword(String hash, long id, long version) {
+    public int changePassword(String hash, long id, long version, boolean pending) {
         return db.update(
                 """
                 UPDATE wiki.dms_account SET password_hash=?, must_change=false, session_version=session_version+1
-                WHERE id=? AND session_version=? AND must_change AND enabled
+                WHERE id=? AND session_version=? AND must_change=? AND enabled
                 """,
                 hash,
                 id,
-                version);
+                version,
+                pending);
     }
 
     public boolean active(long id, long version, String role, boolean pending) {

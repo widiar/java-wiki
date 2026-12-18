@@ -80,7 +80,7 @@ abstract class SessionTestSupport {
                             anyString(),
                             anyBoolean()))
                     .thenReturn(true);
-            when(jdbc.update(contains("SET password_hash"), anyString(), eq(1L), eq(0L)))
+            when(jdbc.update(contains("SET password_hash"), anyString(), eq(1L), eq(0L), anyBoolean()))
                     .thenReturn(1);
             return jdbc;
         }

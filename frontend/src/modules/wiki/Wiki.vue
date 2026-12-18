@@ -19,7 +19,7 @@ import { branch, canonicalHash, destinations, pageFromHash, pageHref, type Item 
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
-const emit = defineEmits<{ logout: []; dirty: [value: boolean] }>()
+const emit = defineEmits<{ passwordChanged: []; logout: []; dirty: [value: boolean] }>()
 const parent = ref<number | null>(null)
 type Document = { id: number; title: string; content: string; author: string; modified: string; visibility?: 'PRIVATE' | 'PUBLIC' }
 const spaces = ref<{id: number; name: string}[]>([])
@@ -194,7 +194,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 </script>
 
 <template>
-  <Shell :pages="pages" :spaces="spaces" :active="current?.id" :username="username" @logout="logout">
+  <Shell @password-changed="$emit('passwordChanged')" :dirty="dirty" :pages="pages" :spaces="spaces" :active="current?.id" :username="username" @logout="logout">
     <template #sidebar>
       <Spaces v-model="spaces">
         <Tree :pages="pages" :spaces="spaces" :active="current?.id" :username="username"

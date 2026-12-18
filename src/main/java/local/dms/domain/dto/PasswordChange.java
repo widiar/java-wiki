@@ -1,5 +1,3 @@
 package local.dms.domain.dto;
 
-
-
-public record PasswordChange(String password) {}
+public record PasswordChange(String currentPassword, String password) {}

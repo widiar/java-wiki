@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { ArrowLeft } from '@lucide/vue'
 import { submit } from './session'
 
+defineProps<{ passwordChanged?: boolean }>()
 const emit = defineEmits<{ authenticated: []; back: [] }>()
 const dark = localStorage.getItem('dms-theme') === 'dark'
 const username = ref('')
@@ -44,7 +45,8 @@ async function login() {
         DMS
       </div>
       <h1>Sign in to DMS</h1>
-      <p>Use your internal account to access team documentation.</p>
+      <p v-if="passwordChanged" role="status">Password changed. Sign in with your new password.</p>
+      <p v-else>Use your internal account to access team documentation.</p>
       <label>Username
         <input v-model="username" autocomplete="username" name="username" required maxlength="80" />
       </label>

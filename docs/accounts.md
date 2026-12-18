@@ -31,3 +31,7 @@ Flyway V20 menghapus role Guest dari pilihan akun dan mewajibkan role eksplisit 
 4. **Reset password to username** mengembalikan password ke username dan mewajibkan penggantian lagi. DMS menyimpan hash dan tidak menampilkan password lama. Matikan toggle **Active account** untuk menonaktifkan akun tanpa menghapusnya.
 
 Setelah akun diedit atau password diganti, sesi lama ditolak pada permintaan berikutnya. Admin aktif terakhir tidak dapat dinonaktifkan, diubah ke role lain, atau direset sebelum ada Admin aktif lain yang sudah menyelesaikan penggantian password.
+
+## Mengganti password sendiri
+
+Admin dan KLA yang sudah login dapat memilih **Change password** di sidebar. Simpan dulu draf wiki yang masih terbuka. Masukkan password saat ini, lalu isi dan konfirmasi password baru yang berbeda dari username dan password lama. Klik **Save password** dan masuk kembali dengan password baru. Perangkat lain juga perlu login ulang. Akun yang diwajibkan mengganti password saat login pertama tetap memakai formulir awal.

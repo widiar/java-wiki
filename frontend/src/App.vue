@@ -6,6 +6,12 @@ import Login from './modules/identity/Login.vue'
 import FirstPassword from './modules/identity/FirstPassword.vue'
 import { currentUser, submit, type Account } from './modules/identity/session'
 
+const passwordChanged = ref(false)
+function afterPasswordChange() {
+  expire()
+  passwordChanged.value = true
+  signingIn.value = true
+}
 const signingIn = ref(false)
 const user = ref<Account | null>()
 const dirty = ref(false)
@@ -14,6 +20,7 @@ const failed = ref(false)
 let generation = 0
 function expire() {
   generation++
+  passwordChanged.value = false
   dirty.value = false
   failed.value = false
   signingIn.value = false
@@ -69,10 +76,10 @@ onUnmounted(() => {
   <main v-if="failed && !user" role="alert">Server unavailable. <button @click="refresh">Try again</button></main>
   <main v-else-if="user === undefined" role="status">Checking session…</main>
   <GuestReader v-else-if="user === null && !signingIn" @login="signingIn = true" />
-  <Login v-else-if="user === null" @authenticated="refresh" @back="signingIn = false" />
-  <FirstPassword v-else-if="user.mustChange" :username="user.username" @changed="expire(); signingIn=true" @logout="logout" />
-  <GuestReader v-else-if="user.role !== 'ADMIN'" :key="user.username+user.role" :account="user" @logout="logout" />
-  <Wiki v-else :key="user.username" :username="user.username" @dirty="dirty = $event" @logout="logout">
+  <Login v-else-if="user === null" :password-changed="passwordChanged" @authenticated="passwordChanged=false; refresh()" @back="passwordChanged=false; signingIn = false" />
+  <FirstPassword v-else-if="user.mustChange" :username="user.username" @changed="afterPasswordChange" @logout="logout" />
+  <GuestReader v-else-if="user.role !== 'ADMIN'" :key="user.username+user.role" :account="user" @password-changed="afterPasswordChange" @logout="logout" />
+  <Wiki v-else :key="user.username" :username="user.username" @password-changed="afterPasswordChange" @dirty="dirty = $event" @logout="logout">
     <p v-if="failed" role="alert">Cannot refresh session. <button @click="refresh">Retry</button></p>
   </Wiki>
   <p v-if="logoutError" role="alert">Sign out failed. Try again.</p>

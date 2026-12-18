@@ -13,7 +13,7 @@ import { api, message } from './api'
 
 import type { Account } from '../identity/session'
 const props = defineProps<{account?:Account}>()
-defineEmits<{ login: []; logout: [] }>()
+defineEmits<{ login: []; passwordChanged: []; logout: [] }>()
 type Page = { id: number; title: string; content: string }
 const pages = ref<(Item & { spaceName: string })[]>([])
 const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, p.spaceName])), ([id, name]) => ({ id, name })))
@@ -70,7 +70,7 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <Shell :username="account?.username" @logout="$emit('logout')" :pages="pages" :spaces="spaces" :active="current?.id" @login="$emit('login')">
+  <Shell @password-changed="$emit('passwordChanged')" :username="account?.username" @logout="$emit('logout')" :pages="pages" :spaces="spaces" :active="current?.id" @login="$emit('login')">
     <template #sidebar>
       <div class="spaces">
         <h2>Spaces</h2>

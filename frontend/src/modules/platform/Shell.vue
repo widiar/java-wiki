@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { House, Search } from '@lucide/vue'
+import PasswordForm from '../identity/PasswordForm.vue'
+import Modal from '../../shared/Modal.vue'
+import { House, Search, KeyRound } from '@lucide/vue'
 import PageSearch from './PageSearch.vue'
 import type { Item } from '../wiki/tree'
 import { ref, onMounted, onUnmounted } from 'vue'
 import './theme.css'
 
-defineProps<{ username?: string; pages?: Item[]; spaces?: {id:number;name:string}[]; active?: number }>()
-defineEmits<{ logout: []; login: [] }>()
+defineProps<{ username?: string; dirty?: boolean; pages?: Item[]; spaces?: {id:number;name:string}[]; active?: number }>()
+defineEmits<{ logout: []; login: []; passwordChanged: [] }>()
+const changingPassword = ref(false)
+const savingPassword = ref(false)
 const searching = ref(false)
 function shortcut(event: KeyboardEvent) {
   if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' || event.defaultPrevented ||
@@ -55,6 +59,9 @@ function toggleTheme() {
         <slot name="sidebar" />
       </nav>
       <slot name="utilities" />
+      <button v-if="username" class="change-password" @click="changingPassword = true">
+        <KeyRound :size="16" aria-hidden="true" />Change password
+      </button>
       <footer v-if="username">
         <span class="avatar">{{ username.charAt(0).toUpperCase() }}</span>
         <span>{{ username }}</span>
@@ -62,6 +69,15 @@ function toggleTheme() {
       </footer>
       <footer v-else><button class="primary" @click="$emit('login')">Sign in</button></footer>
     </aside>
+    <Modal v-if="username && changingPassword" class="password-dialog" title="Change password"
+      :busy="savingPassword" @cancel="changingPassword = false">
+      <template v-if="dirty">
+        <p>Save or discard your wiki changes before changing your password. You will need to sign in again.</p>
+        <div class="dms-actions"><button autofocus @click="changingPassword = false">Back to editor</button></div>
+      </template>
+      <PasswordForm v-else v-model:busy="savingPassword" :username="username"
+        @changed="$emit('passwordChanged')" @cancel="changingPassword = false" />
+    </Modal>
     <div class="pane">
       <header>
         <button aria-controls="sidebar" aria-label="Navigation panel" :aria-expanded="expanded" @click="expanded = !expanded">
@@ -81,3 +97,8 @@ function toggleTheme() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.workspace .password-dialog { max-height: 90dvh; overflow: auto; }
+.change-password { margin-top: .5rem; }
+</style>

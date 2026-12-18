@@ -13,13 +13,26 @@ public record SessionService(AccountRepository db, PasswordEncoder encoder) {
 
     public void change(AccountPrincipal user, PasswordChange input) {
         String password = input.password();
-        if (!user.mustChange
-                || password == null
+        if (password == null
                 || password.isBlank()
                 || password.strip().equalsIgnoreCase(user.getUsername())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        if (db.changePassword(encoder.encode(password), user.id, user.version) != 1) {
+        if (!user.mustChange) {
+            String current = input.currentPassword();
+            if (current == null || current.isBlank() || current.equals(password)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }
+            var account = db.credentials(user.getUsername());
+            if (((Number) account.get("id")).longValue() != user.id
+                    || ((Number) account.get("session_version")).longValue() != user.version) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+            if (!encoder.matches(current, (String) account.get("password_hash"))) {
+                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
+            }
+        }
+        if (db.changePassword(encoder.encode(password), user.id, user.version, user.mustChange) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
     }

@@ -6,7 +6,7 @@ import { currentUser } from '../../src/modules/identity/session'
 import { api } from '../../src/modules/wiki/api'
 
 vi.mock('../../src/modules/identity/session', () => ({ currentUser:vi.fn() }))
-vi.mock('../../src/modules/wiki/api', () => ({ api:vi.fn(), message:String }))
+vi.mock('../../src/modules/wiki/api', () => ({ api:vi.fn(), message:String, RequestError: Error }))
 const admin = {username:'owner',name:'Owner',role:'ADMIN',mustChange:false} as const
 
 it.each(['ADMIN','KLA',null] as const)('limits sidebar and tool routes for %s',async role => {
@@ -20,6 +20,7 @@ it.each(['ADMIN','KLA',null] as const)('limits sidebar and tool routes for %s',a
   expect(view.find('a[href="#users"]').exists()).toBe(role==='ADMIN')
   expect(view.find('a[href="#database-exporter"]').exists()).toBe(canExport)
   expect(view.find('.export-page').exists()).toBe(canExport)
+  expect(view.find('.change-password').exists()).toBe(role !== null)
   expect(view.text().includes('Connections')).toBe(role==='ADMIN')
   expect(vi.mocked(api).mock.calls.some(([path])=>path==='public/export/sources')).toBe(canExport)
   view.unmount()
@@ -62,5 +63,44 @@ it('creates an account without posting or displaying a password hash',async () =
   await view.get('form').trigger('submit')
   await flushPromises()
   expect(api).toHaveBeenCalledWith('users','POST',{name:'Test reader',username:'reader',role:'KLA',enabled:false,reset:false,version:0})
+  view.unmount()
+})
+
+it.each(['ADMIN','KLA'] as const)('allows %s to change only their own password and sign in again', async role => {
+  history.replaceState(null, '', '#database-exporter')
+  vi.mocked(currentUser).mockResolvedValue({ ...admin, role })
+  vi.mocked(api).mockClear().mockResolvedValue([])
+  const view = mount(App)
+  await flushPromises()
+  await view.get('.change-password').trigger('click')
+  const [current, password, confirm] = view.findAll('.password-form input')
+  await current.setValue('existing-test')
+  await password.setValue('existing-test')
+  await confirm.setValue('existing-test')
+  expect(view.get('.password-form .primary').attributes('disabled')).toBeDefined()
+  await password.setValue('new-test')
+  expect(view.get('.password-form [role=alert]').text()).toContain('do not match')
+  await confirm.setValue('new-test')
+  vi.mocked(api).mockRejectedValueOnce(Object.assign(new Error(), { status: 422 }))
+  await view.get('.password-form').trigger('submit')
+  await flushPromises()
+  expect(view.get('.password-form [role=alert]').text()).toContain('Current password is incorrect')
+  await current.setValue('correct-test')
+  await view.get('.password-form').trigger('submit')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('account/password', 'POST', { currentPassword: 'correct-test', password: 'new-test' })
+  expect(view.get('.login [role=status]').text()).toContain('Password changed')
+  expect(view.find('#sidebar').exists()).toBe(false)
+  view.unmount()
+  history.replaceState(null, '', '/')
+})
+
+it('keeps an unsaved wiki draft open instead of ending its session', async () => {
+  const { default: Shell } = await import('../../src/modules/platform/Shell.vue')
+  const view = mount(Shell, { props: { username: 'owner', dirty: true } })
+  await view.get('.change-password').trigger('click')
+  expect(view.find('.password-form').exists()).toBe(false)
+  await view.get('.password-dialog button').trigger('click')
+  expect(view.find('dialog').exists()).toBe(false)
   view.unmount()
 })
