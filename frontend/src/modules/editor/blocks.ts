@@ -10,7 +10,8 @@ import Highlight from '@tiptap/extension-highlight'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { PanelTopClose, Table2, List, ListOrdered, ListChecks, Quote, Minus, MessageSquare, SquareCode } from '@lucide/vue'
 
-import { VueNodeViewRenderer } from '@tiptap/vue-3'
+import BlurView from './BlurView.vue'
+import { VueMarkViewRenderer, VueNodeViewRenderer } from '@tiptap/vue-3'
 import CollapsibleView from './CollapsibleView.vue'
 
 const Collapsible = Node.create<{ editing?: () => boolean }>({
@@ -25,6 +26,10 @@ const Blur = Mark.create({
   name: 'blur', inclusive: false, priority: 1100,
   parseHTML: () => [{ tag: 'span[data-blur]' }],
   renderHTML: () => ['span', { 'data-blur': '', role: 'button', tabindex: '0', 'aria-label': 'Reveal hidden text' }, 0],
+})
+
+const AdminBlur = Blur.extend({
+  addMarkView: () => VueMarkViewRenderer(BlurView),
 })
 
 const Callout = Node.create({
@@ -62,11 +67,11 @@ const Alignment = Extension.create({
   },
 })
 
-export function blockExtensions(editing?: () => boolean) {
+export function blockExtensions(editing?: () => boolean, publicOnly = true) {
   return [
     Alignment,
     StarterKit.configure({ codeBlock: false, link: { openOnClick: 'whenNotEditable', defaultProtocol: 'https' } }),
-    TextStyle, Color, Highlight, TaskItem, TaskList, Callout, Blur, Collapsible.configure({ editing }),
+    TextStyle, Color, Highlight, TaskItem, TaskList, Callout, publicOnly ? Blur : AdminBlur, Collapsible.configure({ editing }),
     TableKit, TableColors, RowHeight, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
   ]
 }

@@ -15,7 +15,20 @@ for (const admin of [false, true]) {
       return route.fulfill({ json: path.endsWith('/pages/0')
         ? { id: 0, title: 'Home', author: '', modified: 'now', visibility: 'PUBLIC', content } : [] })
     })
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: {
+        writeText: async (value: string) => { document.body.dataset.copied = value },
+      } })
+    })
     await page.goto('/')
+    const copies = page.getByRole('button', { name: 'Copy hidden text' })
+    await expect(page.locator('[data-blur]')).toHaveCount(2)
+    await expect(copies).toHaveCount(admin ? 2 : 0)
+    if (admin) {
+      await copies.first().click()
+      await expect(page.locator('body')).toHaveAttribute('data-copied', text)
+      await expect(page.locator('[data-visible]')).toHaveCount(0)
+    }
     for (const theme of ['light', 'dark']) {
       if (theme === 'dark') await page.getByRole('button', { name: 'Use dark theme' }).click()
       const marks = page.locator('[data-blur]')

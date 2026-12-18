@@ -7,7 +7,7 @@ import { TeamsLink } from '../teams-link/teams'
 
 export function documentExtensions(images: ReturnType<typeof draftFiles>, publicOnly = false, actions?: GraphActions, cards?: CardActions) {
   return [
-    ...blockExtensions(actions?.enabled), images.extension, images.diagram, TeamsLink,
+    ...blockExtensions(actions?.enabled, publicOnly), images.extension, images.diagram, TeamsLink,
     Infrastructure.configure({ publicOnly, editing: actions?.enabled }),
     LinkCard.configure({ actions: cards }), GraphBlock.configure({ publicOnly, actions }),
   ]

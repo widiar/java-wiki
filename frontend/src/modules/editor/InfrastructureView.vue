@@ -54,20 +54,22 @@ function ssh(server: ServerData, account: Credential) {
       </template>
     </div>
     <div v-if="expanded" class="servers">
-      <div v-for="({ account, servers }, i) in sharedAccounts" :key="'shared-'+i" class="shared box">
-        <div class="account-heading">
-          <b><KeyRound :size="16" />{{ account.label }}</b>
-          <small>Shared credentials</small>
-        </div>
-        <small>{{ servers.map(s => s.env + ' · ' + s.host).join(' / ') }}</small>
-        <div class="fields">
-          <Field v-for="key in fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
-            :restricted="options.publicOnly" :value="value(account,key,'all')" />
-        </div>
-        <div class="commands">
-          <template v-for="server in servers" :key="server.id">
-            <Field v-if="ssh(server, account)" command :label="'Copy SSH · ' + server.env + ' · ' + server.host" :value="ssh(server, account)" />
-          </template>
+      <div v-if="sharedAccounts.length" class="shared-grid">
+        <div v-for="({ account, servers }, i) in sharedAccounts" :key="'shared-'+i" class="shared box">
+          <div class="account-heading">
+            <b><KeyRound :size="16" />{{ account.label }}</b>
+            <small>Shared credentials</small>
+          </div>
+          <small>{{ servers.map(s => s.env + ' · ' + s.host).join(' / ') }}</small>
+          <div class="fields">
+            <Field v-for="key in fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
+              :restricted="options.publicOnly" :value="value(account,key,'all')" />
+          </div>
+          <div class="commands">
+            <template v-for="server in servers" :key="server.id">
+              <Field v-if="ssh(server, account)" command :label="'Copy SSH · ' + server.env + ' · ' + server.host" :value="ssh(server, account)" />
+            </template>
+          </div>
         </div>
       </div>
       <div v-for="{ server, accounts } in cards" :key="server.id" class="box">
@@ -99,7 +101,7 @@ function ssh(server: ServerData, account: Credential) {
             <Field v-if="ssh(server, account)" command label="Copy SSH" :value="ssh(server, account)" />
           </div>
         </template>
-        <div class="server-status" :class="{ active: server.active }">{{ server.active ? 'Active' : 'Passive' }}</div>
+        <div v-if="server.active" class="server-status">Active</div>
       </div>
     </div>
     <InfrastructureDialog v-if="dialog && editing" :initial="data" @cancel="dialog = false" @save="updateAttributes($event); dialog = false" />
@@ -116,7 +118,8 @@ function ssh(server: ServerData, account: Credential) {
 .infra small,.section-toggle > svg { color:var(--muted); font-size:.75rem; }
 .servers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; padding:0 1rem 1rem; }
 .box { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:.65rem; min-width:0; container-type:inline-size; }
-.shared { grid-column:1/-1; padding:1rem; background:color-mix(in srgb,var(--paper) 93%,#16a387); border-color:color-mix(in srgb,var(--line) 65%,#16a387); }
+.shared-grid { grid-column:1/-1; display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(13rem,calc((100% - 1.5rem)/3))),1fr)); }
+.shared { padding:1rem; background:color-mix(in srgb,var(--paper) 93%,#16a387); border-color:color-mix(in srgb,var(--line) 65%,#16a387); }
 .shared .fields { margin-top:.6rem; padding-top:.5rem; border-top:1px solid var(--line); }
 .commands,.account-heading b { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
 .commands { column-gap:1rem; }
@@ -137,7 +140,8 @@ function ssh(server: ServerData, account: Credential) {
 .note svg { flex:none; margin-top:.1rem; }
 .server-status { display:flex; align-items:center; gap:.45rem; margin-top:auto; padding:.55rem .75rem; border-top:1px solid var(--line); border-radius:0 0 .65rem .65rem; color:var(--muted); font-size:.77rem; font-weight:600; }
 .server-status::before { content:''; width:.48rem; height:.48rem; border-radius:50%; background:currentColor; }
-.server-status.active { background:color-mix(in srgb,var(--paper) 84%,#22c55e); color:color-mix(in srgb,var(--ink) 50%,#069648); border-color:color-mix(in srgb,var(--line) 60%,#22c55e); }
+.account:last-child { border-radius:0 0 .65rem .65rem; }
+.server-status { background:color-mix(in srgb,var(--paper) 84%,#22c55e); color:color-mix(in srgb,var(--ink) 50%,#069648); border-color:color-mix(in srgb,var(--line) 60%,#22c55e); }
 @container (max-width: 620px) { .servers { grid-template-columns:minmax(0,1fr); } }
 @container (max-width: 340px) { .fields { grid-template-columns:minmax(0,1fr); } }
 </style>

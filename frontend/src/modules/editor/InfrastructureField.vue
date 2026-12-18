@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useCopy } from './useCopy'
 import { Terminal, Copy, Check, LockKeyhole } from '@lucide/vue'
 
 const props = defineProps<{ label: string; value?: string; heading?: boolean; command?: boolean; secret?: boolean; restricted?: boolean }>()
 const visible = ref(false)
-const status = ref('')
+const { copy: copyText, status } = useCopy()
 let hiding: number | undefined
-let feedback: number | undefined
 function hide() {
   clearTimeout(hiding)
   visible.value = false
@@ -21,31 +21,9 @@ onMounted(() => document.addEventListener('visibilitychange', hide))
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', hide)
   hide()
-  clearTimeout(feedback)
 })
-async function copy() {
-  if (props.restricted || !props.value) return
-  try {
-    if (navigator.clipboard) await navigator.clipboard.writeText(props.value)
-    else {
-      // Clipboard API is unavailable on some intranet hosts.
-      const input = document.createElement('textarea')
-      input.style.cssText = 'position:fixed;opacity:0;pointer-events:none'
-      input.value = props.value
-      const previous = document.activeElement
-      document.body.append(input)
-      try {
-        input.select()
-        if (!document.execCommand('copy')) throw new Error()
-      } finally {
-        input.remove()
-        if (previous instanceof HTMLElement) previous.focus()
-      }
-    }
-    status.value = 'Copied'
-  } catch { status.value = 'Copy unavailable' }
-  clearTimeout(feedback)
-  feedback = window.setTimeout(() => { status.value = '' }, 2000)
+function copy() {
+  if (!props.restricted && props.value) return copyText(props.value)
 }
 </script>
 <template>
