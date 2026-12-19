@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import Users from '../identity/Users.vue'
-import { ArrowUp, ArrowDown, FileText, FilePlus2, FolderInput, UsersRound, CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2 } from '@lucide/vue'
+import { ArrowUp, ArrowDown, FileText, FilePlus2, FolderInput, UsersRound, CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2, SquareTerminal } from '@lucide/vue'
 import Select from '../../shared/Select.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
 import Exporter from '../exporter/Exporter.vue'
+import WebSsh from '../webssh/WebSsh.vue'
 import Calendar from "../calendar/Calendar.vue"
 import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
 const graphOpen = ref(false)
@@ -86,6 +87,7 @@ const peers = computed(() => options.value ? siblings(pages.value, options.value
 const destination = ref<number | null>(null)
 const calendar = ref(false)
 const exporting = ref(false)
+const sshOpen = ref(false)
 const managingUsers = ref(false)
 const trash = ref(false)
 const draftKey = ref(0)
@@ -205,6 +207,7 @@ async function load() {
   calendar.value = location.hash === "#calendar"
   managingUsers.value = location.hash === "#users"
   exporting.value = location.hash === "#database-exporter"
+  sshOpen.value = location.hash === '#ssh'
   trash.value = location.hash === '#trash'
   moving.value = false
   const serial = ++request
@@ -255,10 +258,11 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <template #utilities>
       <nav class="utilities" aria-label="Workspace actions">
         <a href="#calendar" :aria-current="calendar ? 'page' : undefined"><CalendarDays :size="16" aria-hidden="true" />Calendar</a>
-        <details :open="exporting">
+        <details :open="exporting || sshOpen">
           <summary><Wrench :size="16" aria-hidden="true" />Tools<ChevronRight :size="14" aria-hidden="true" /></summary>
           <button @click="graphOpen = true"><Workflow :size="15" aria-hidden="true" />Cinematic Flow</button>
           <a href="#database-exporter" :aria-current="exporting ? 'page' : undefined"><Database :size="15" aria-hidden="true"/>Database Exporter</a>
+          <a href="#ssh" :aria-current="sshOpen ? 'page' : undefined"><SquareTerminal :size="15" aria-hidden="true"/>WebSSH</a>
         </details>
         <a href="#users" :aria-current="managingUsers ? 'page' : undefined"><UsersRound :size="16" aria-hidden="true"/>Users</a>
         <a href="#trash" :aria-current="trash ? 'page' : undefined"><Trash2 :size="16" aria-hidden="true" />Trash</a>
@@ -268,6 +272,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       <template v-if="calendar"> / Calendar</template>
       <template v-if="managingUsers"> / Users</template>
       <template v-if="exporting"> / Database Exporter</template>
+      <template v-if="sshOpen"> / WebSSH</template>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
         / <a :href="pageHref(p)">{{ p.title }}</a>
       </template>
@@ -321,6 +326,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <p v-if="error" role="alert">{{ error }}</p>
     <Users v-if="managingUsers" :username="username"/>
     <Exporter v-else-if="exporting" member />
+    <WebSsh v-else-if="sshOpen" />
     <Calendar v-else-if="calendar" :key="username" :username="username" editable />
     <Trash v-else-if="trash" :key="trashRevision" @space-restored="restoredSpace"
       @space-purged="notice = 'Space permanently deleted.'" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />

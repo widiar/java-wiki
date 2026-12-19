@@ -52,6 +52,22 @@ class ImageTest {
     }
 
     @Test
+    void validatesLargeImagesWithoutDecodingThemAtFullSize() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(6000, 6000, BufferedImage.TYPE_INT_RGB), "png", bytes);
+        byte[] png = bytes.toByteArray();
+        var store = new ImageService(new ImageRepository(db));
+        var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long before = threads.getCurrentThreadAllocatedBytes();
+        assertEquals("image/png", store.save(png).type());
+        long allocated = threads.getCurrentThreadAllocatedBytes() - before;
+        // A full 36 MP decode allocates about 108 MB; subsampled validation stays far below.
+        assertTrue(allocated < 40_000_000, "allocated " + allocated);
+        byte[] truncated = Arrays.copyOf(png, png.length / 2);
+        assertEquals(415, assertThrows(ResponseStatusException.class, () -> store.save(truncated)).getStatusCode().value());
+    }
+
+    @Test
     void rejectsFakeImages() {
         var store = new ImageService(new ImageRepository(db));
         assertEquals(

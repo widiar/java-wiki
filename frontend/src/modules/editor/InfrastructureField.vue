@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useCopy } from './useCopy'
-import { Terminal, Copy, Check, LockKeyhole } from '@lucide/vue'
+import { Copy, Check, LockKeyhole } from '@lucide/vue'
 
-const props = defineProps<{ label: string; value?: string; heading?: boolean; command?: boolean; secret?: boolean; restricted?: boolean }>()
+const props = defineProps<{ label: string; value?: string; heading?: boolean; secret?: boolean; restricted?: boolean }>()
 const visible = ref(false)
 const { copy: copyText, status } = useCopy()
 let hiding: number | undefined
@@ -28,12 +28,9 @@ function copy() {
 </script>
 <template>
   <div class="infra-field" :class="{ secret, heading }">
-    <button v-if="command" type="button" class="command" @click="copy">
-      <component :is="status === 'Copied' ? Check : Terminal" :size="15" />{{ status || label }}
-    </button>
-    <span v-else-if="!heading">{{ label }}</span>
+    <span v-if="!heading">{{ label }}</span>
     <button v-if="restricted" type="button" data-blur :aria-label="'Admin access required for ' + label"><LockKeyhole :size="14" />••••••••••</button>
-    <template v-else-if="!command">
+    <template v-else>
       <button v-if="secret" type="button" class="reveal" :aria-label="(visible ? 'Hide ' : 'Reveal ') + label" :aria-pressed="visible" @click="toggle">
         <code :class="{ masked: !visible }">{{ visible ? value : '••••••••••' }}</code>
       </button>
@@ -57,6 +54,5 @@ function copy() {
 .infra-field code { min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; }
 .masked { padding:0 .25rem; color:transparent; text-shadow:0 0 5px var(--ink),0 0 6px var(--ink); background:var(--tint); border-radius:.35rem; user-select:none; }
 .workspace .infra-field button { padding:.35rem; color:var(--muted); }
-.workspace .infra-field .command { color:var(--accent); padding:.35rem 0; font-size:.76rem; font-weight:600; }
 .infra-field small { position:absolute; z-index:1; bottom:90%; right:0; color:var(--paper); background:var(--ink); padding:.15rem .45rem; border-radius:.3rem; }
 </style>

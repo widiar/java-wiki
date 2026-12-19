@@ -1,0 +1,60 @@
+import { RequestError, message } from '../wiki/api'
+
+export type SshSession = { id: string; name: string; host: string; port: number; username: string; savedPassword: boolean }
+export type SftpEntry = { name: string; path: string; dir: boolean; size: number; modified: number }
+/** First WebSocket message: a saved session, or ad-hoc credentials from an Infrastructure card. */
+export type OpenTarget = { session: string; password?: string } | { host: string; port: number; username: string; password: string; label: string }
+
+export const UPLOAD_LIMIT = 100 * 1024 * 1024
+
+// Handoff from Infrastructure "Open SSH": kept in memory only, never in the URL.
+let pending: OpenTarget | undefined
+export function openSsh(target: OpenTarget) {
+  pending = target
+  location.hash = 'ssh'
+}
+export function takePending() {
+  const target = pending
+  pending = undefined
+  return target
+}
+
+export function sftpMessage(error: unknown) {
+  if (!(error instanceof RequestError)) return message(error)
+  return ({ 404: 'File or folder not found.', 409: 'A file or folder with that name already exists.',
+    410: 'Connection closed. Reconnect the session.', 413: 'File is larger than 100 MB.',
+    422: 'Permission denied on the server.', 502: 'Server rejected the file operation.' } as Record<number, string>)[error.status]
+    ?? error.message
+}
+
+export function size(bytes: number) {
+  if (bytes < 1024) return bytes + ' B'
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let value = bytes / 1024, unit = 0
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++ }
+  return value.toFixed(value < 10 ? 1 : 0) + ' ' + units[unit]
+}
+
+export function join(dir: string, name: string) {
+  return (dir.endsWith('/') ? dir : dir + '/') + name
+}
+
+export function parent(path: string) {
+  const cut = path.replace(/\/+$/, '').lastIndexOf('/')
+  return cut <= 0 ? '/' : path.slice(0, cut)
+}
+
+export function connectionPath(id: string, action: string, path?: string) {
+  return 'ssh/connections/' + encodeURIComponent(id) + '/' + action + (path === undefined ? '' : '?path=' + encodeURIComponent(path))
+}
+
+/** Free name for a pasted copy: "app.jar" -> "app copy.jar", then "app copy 2.jar". */
+export function copyName(name: string, taken: string[]) {
+  if (!taken.includes(name)) return name
+  const dot = name.lastIndexOf('.')
+  const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
+  for (let n = 1; ; n++) {
+    const candidate = stem + ' copy' + (n > 1 ? ' ' + n : '') + ext
+    if (!taken.includes(candidate)) return candidate
+  }
+}

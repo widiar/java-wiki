@@ -14,7 +14,7 @@ export async function request(path: string, method = 'GET', data?: unknown): Pro
     const { header, token } = await response.json()
     headers.set(header, token)
   }
-  const body = data instanceof FormData ? data : JSON.stringify(data)
+  const body = data instanceof FormData || data instanceof Blob ? data : JSON.stringify(data)
   if (typeof body === 'string') headers.set('Content-Type', 'application/json')
   const result = await fetch('/api/' + path, { method, body, headers })
   if (result.status === 401) window.dispatchEvent(new Event('session-expired'))

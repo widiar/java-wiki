@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
-import { Pencil, Trash2, KeyRound, ChevronDown, Link2, Info } from '@lucide/vue'
+import { Pencil, Trash2, KeyRound, ChevronDown, Link2, Info, Terminal } from '@lucide/vue'
+import { openSsh } from '../webssh/ssh'
 import { infrastructureIcons, fields, type Credential, type InfrastructureData, type ServerData } from './infrastructure'
 import InfrastructureDialog from './InfrastructureDialog.vue'
 import Field from './InfrastructureField.vue'
@@ -32,10 +33,11 @@ function value(account: Credential, key: typeof fields[number], id: string) {
 }
 function ssh(server: ServerData, account: Credential) {
   if (data.value.showSsh === false) return
-  const user = value(account, 'username', server.id)
+  const username = value(account, 'username', server.id)
+  const password = value(account, 'password', server.id)
   const host = server.ip || server.host
-  if (server.port === '22' && user && /^[\w.][\w.-]*$/.test(user) && /^[\w][\w.:-]*$/.test(host)) {
-    return 'ssh ' + user + '@' + host
+  if (server.port === '22' && username && password && /^[\w][\w.:-]*$/.test(host)) {
+    return { host, port: 22, username, password, label: server.host }
   }
 }
 </script>
@@ -67,7 +69,9 @@ function ssh(server: ServerData, account: Credential) {
           </div>
           <div class="commands">
             <template v-for="server in servers" :key="server.id">
-              <Field v-if="ssh(server, account)" command :label="'Copy SSH · ' + server.env + ' · ' + server.host" :value="ssh(server, account)" />
+              <button v-if="ssh(server, account)" type="button" class="open-ssh" @click="openSsh(ssh(server, account)!)">
+                <Terminal :size="15" />Open SSH · {{ server.env }} · {{ server.host }}
+              </button>
             </template>
           </div>
         </div>
@@ -98,7 +102,9 @@ function ssh(server: ServerData, account: Credential) {
               <Field v-for="key in fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
                 :restricted="options.publicOnly" :value="value(account, key, server.id)" />
             </div>
-            <Field v-if="ssh(server, account)" command label="Copy SSH" :value="ssh(server, account)" />
+            <button v-if="ssh(server, account)" type="button" class="open-ssh" @click="openSsh(ssh(server, account)!)">
+              <Terminal :size="15" />Open SSH
+            </button>
           </div>
         </template>
         <div v-if="server.active" class="server-status">Active</div>
@@ -123,6 +129,7 @@ function ssh(server: ServerData, account: Credential) {
 .shared .fields { margin-top:.6rem; padding-top:.5rem; border-top:1px solid var(--line); }
 .commands,.account-heading b { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; }
 .commands { column-gap:1rem; }
+.workspace .open-ssh { display:flex; gap:.2rem; align-items:center; color:var(--accent); padding:.35rem 0; font-size:.76rem; font-weight:600; }
 .spec,.account { padding:.75rem; }
 .head { min-height:2rem; margin-bottom:.4rem; padding-bottom:.45rem; border-bottom:1px solid var(--line); }
 [data-env] { padding:.18rem .5rem; font-size:.7rem; letter-spacing:.03em; font-weight:700; background:var(--tint); color:var(--accent); border-radius:.4rem; }

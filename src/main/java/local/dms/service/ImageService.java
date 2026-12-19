@@ -44,9 +44,16 @@ public class ImageService {
                 try {
                     String format = reader.getFormatName().toLowerCase(Locale.ROOT);
                     reader.setInput(input);
-                    if (Set.of("png", "jpeg", "webp").contains(format)
-                            && (long) reader.getWidth(0) * reader.getHeight(0) <= 40_000_000
-                            && reader.read(0) != null) {
+                    if (!Set.of("png", "jpeg", "webp").contains(format))
+                        throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+                    long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                    if (pixels > 40_000_000) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+                    // Decode the whole stream to catch corrupt data, but keep at most ~1 MP in memory:
+                    // a full 40 MP decode needs ~160 MB of heap per upload.
+                    var param = reader.getDefaultReadParam();
+                    int step = (int) Math.ceil(Math.sqrt(pixels / 1_000_000.0));
+                    if (step > 1) param.setSourceSubsampling(step, step, 0, 0);
+                    if (reader.read(0, param) != null) {
                         return "image/" + format;
                     }
                 } finally {

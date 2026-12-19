@@ -19,3 +19,8 @@ spring:
     clean-disabled: true
 
 server.address: 0.0.0.0
+
+dms:
+  ssh:
+    # Total open WebSSH connections per app instance (all admins together), not per user.
+    max-connections: 20
