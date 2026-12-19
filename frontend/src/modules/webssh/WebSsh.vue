@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { House, Plus, X, Pencil, Trash2, SquareTerminal, KeyRound } from '@lucide/vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import { House, Plus, X, Pencil, Trash2, SquareTerminal, KeyRound, FilePen } from '@lucide/vue'
+import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
 import Modal from '../../shared/Modal.vue'
 import { api, message } from '../wiki/api'
 import Terminal, { type Ready } from './Terminal.vue'
 import Files from './Files.vue'
 import SessionForm from './SessionForm.vue'
-import { takePending, type OpenTarget, type SshSession } from './ssh'
+import { connectionPath, takePending, type OpenTarget, type SftpEntry, type SshSession } from './ssh'
+// CodeMirror loads only when a file is opened.
+const Editor = defineAsyncComponent(() => import('./Editor.vue'))
 
 type Tab = { key: number; title: string; host: string; port: number; target: OpenTarget; info?: Ready; state: 'connecting' | 'connected' | 'closed'; attempt: number; ask?: SshSession }
 const sessions = ref<SshSession[]>([])
@@ -20,6 +23,46 @@ const typed = ref('')
 const error = ref('')
 let serial = 0
 const current = computed(() => tabs.value.find(t => t.key === active.value))
+// Editor tabs sit next to terminal tabs; owner is the terminal tab whose connection opened the file.
+type EditorTab = { key: number; owner: number; connection: string; path: string; name: string; dirty: boolean; saving: boolean }
+const editors = ref<EditorTab[]>([])
+const closing = ref<EditorTab>()
+const currentEditor = computed(() => editors.value.find(e => e.key === active.value))
+// The sidebar follows the terminal of the active editor tab.
+const side = computed(() => currentEditor.value ? tabs.value.find(t => t.key === currentEditor.value?.owner) : current.value)
+const unsaved = computed(() => editors.value.some(e => e.dirty || e.saving))
+const emit = defineEmits<{ dirty: [value: boolean] }>()
+watch(unsaved, value => emit('dirty', value))
+function guard(event: BeforeUnloadEvent) {
+  if (unsaved.value) event.preventDefault()
+}
+window.addEventListener('beforeunload', guard)
+onUnmounted(() => window.removeEventListener('beforeunload', guard))
+
+function edit(owner: Tab, entry: SftpEntry) {
+  const connection = owner.info!.id
+  const open = editors.value.find(e => e.connection === connection && e.path === entry.path)
+  if (open) { active.value = open.key; return }
+  const tab = { key: ++serial, owner: owner.key, connection, path: entry.path, name: entry.name, dirty: false, saving: false }
+  editors.value.push(tab)
+  active.value = tab.key
+}
+function closeEditor(tab: EditorTab, confirmed = false) {
+  if ((tab.dirty || tab.saving) && !confirmed) { closing.value = tab; return }
+  closing.value = undefined
+  const index = editors.value.findIndex(e => e.key === tab.key)
+  editors.value.splice(index, 1)
+  if (active.value === tab.key) active.value = editors.value[Math.max(0, index - 1)]?.key ?? tab.owner
+}
+function patchEditor(tab: EditorTab, patch: Partial<EditorTab>) {
+  Object.assign(editors.value.find(e => e.key === tab.key) ?? {}, patch)
+}
+function downloadFile(tab: EditorTab) {
+  const link = document.createElement('a')
+  link.href = '/api/' + connectionPath(tab.connection, 'download', tab.path)
+  link.download = tab.name
+  link.click()
+}
 
 async function load() {
   try { sessions.value = await api<SshSession[]>('ssh/sessions') }
@@ -76,9 +119,9 @@ onMounted(() => {
   <div class="webssh">
     <aside class="ssh-side">
       <template v-for="tab in tabs" :key="tab.key">
-        <Files v-if="tab.info" v-show="tab.key === active" :connection="tab.info.id" :label="tab.title" :home="tab.info.home" />
+        <Files v-if="tab.info" v-show="tab.key === side?.key" :connection="tab.info.id" :label="tab.title" :home="tab.info.home" @edit="edit(tab, $event)" />
       </template>
-      <section v-if="!current?.info" aria-label="Sessions">
+      <section v-if="!side?.info" aria-label="Sessions">
         <div class="side-head">
           <small>SESSIONS</small>
           <button aria-label="New session" title="New session" @click="editing = null"><Plus :size="16" /></button>
@@ -106,10 +149,19 @@ onMounted(() => {
           </button>
           <button :aria-label="'Close ' + tab.title" @click="close(tab)"><X :size="14" /></button>
         </div>
+        <div v-for="tab in editors" :key="tab.key" class="tab" :class="{ current: tab.key === active }">
+          <button :aria-current="tab.key === active ? 'page' : undefined" :title="tab.path" @click="active = tab.key">
+            <FilePen :size="14" aria-hidden="true" />{{ tab.name }}<span v-if="tab.dirty" class="unsaved" aria-label="Unsaved changes">•</span>
+          </button>
+          <button :aria-label="'Close ' + tab.name" @click="closeEditor(tab)"><X :size="14" /></button>
+        </div>
       </nav>
       <div class="body">
         <Terminal v-for="tab in tabs" v-show="tab.key === active" :key="tab.key + '-' + tab.attempt" :target="tab.target" :host="tab.host" :port="tab.port"
           :active="tab.key === active" :ask="!!tab.ask" @ask="ask(tab.ask!, tab)" @ready="update(tab, { info: $event, state: 'connected' })" @closed="update(tab, { info: undefined, state: 'closed' })" />
+        <Editor v-for="tab in editors" v-show="tab.key === active" :key="tab.key" :connection="tab.connection" :path="tab.path"
+          :name="tab.name" :active="tab.key === active" @dirty="patchEditor(tab, { dirty: $event })"
+          @saving="patchEditor(tab, { saving: $event })" @download="downloadFile(tab); closeEditor(tab, true)" />
         <div v-if="active === undefined" class="welcome">
           <SquareTerminal :size="40" aria-hidden="true" />
           <h1>WebSSH</h1>
@@ -118,7 +170,11 @@ onMounted(() => {
         </div>
       </div>
       <div class="status">
-        <template v-if="current">
+        <template v-if="currentEditor">
+          <span :class="{ closed: currentEditor.dirty }">{{ currentEditor.saving ? 'Saving…' : currentEditor.dirty ? 'Unsaved changes' : 'No changes' }}</span>
+          <span>{{ side?.title ?? 'Disconnected' }} · {{ currentEditor.path }}</span>
+        </template>
+        <template v-else-if="current">
           <span :class="current.state">{{ current.state === 'connected' ? 'Connected' : current.state === 'connecting' ? 'Connecting…' : 'Disconnected' }}</span>
           <span>{{ current.title }} · {{ current.host }}:{{ current.port }}</span>
           <span>SSH · UTF-8</span>
@@ -137,6 +193,7 @@ onMounted(() => {
         </div>
       </form>
     </Modal>
+    <UnsavedChangesModal v-if="closing" @stay="closing = undefined" @discard="closeEditor(closing, true)" />
     <Modal v-if="removing" :icon="Trash2" title="Delete session?" @cancel="removing = undefined">
       <p>{{ removing.name }} ({{ removing.username }}@{{ removing.host }}). Open tabs stay connected.</p>
       <div class="dms-actions">
@@ -182,4 +239,5 @@ onMounted(() => {
 .status .connected { color: #2f9e75; }
 .status .closed { color: #c43c3c; }
 .status .count { margin-left: auto; }
+.unsaved { color: #e0b341; font-weight: 700; }
 </style>

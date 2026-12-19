@@ -185,7 +185,7 @@ class SshServiceTest {
         String id = connection.id();
         assertEquals("/", ssh.home("wi", id));
         ssh.mkdir("wi", id, "/app");
-        ssh.upload("wi", id, "/app/.env", new ByteArrayInputStream("A=1".getBytes(StandardCharsets.UTF_8)));
+        ssh.upload("wi", id, "/app/.env", 3, new ByteArrayInputStream("A=1".getBytes(StandardCharsets.UTF_8)));
         var listing = ssh.list("wi", id, "/app");
         assertEquals(List.of(".env"), listing.stream().map(e -> e.name()).toList());
         assertEquals(3, listing.get(0).size());
@@ -200,7 +200,7 @@ class SshServiceTest {
         assertEquals(410, gone.getStatusCode().value());
         assertEquals(404, assertThrows(ResponseStatusException.class, () -> ssh.list("wi", id, "/missing")).getStatusCode().value());
         ssh.mkdir("wi", id, "/shared/conf");
-        ssh.upload("wi", id, "/shared/conf/a", new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)));
+        ssh.upload("wi", id, "/shared/conf/a", -1, new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)));
         Files.createSymbolicLink(root.resolve("shared/conf/loop"), root.resolve("shared"));
         ssh.copy("wi", id, "/shared", "/backup");
         assertEquals("A=1", Files.readString(root.resolve("backup/.env")));
@@ -212,7 +212,8 @@ class SshServiceTest {
         assertFalse(Files.exists(root.resolve("backup")));
         assertTrue(Files.exists(root.resolve("shared")), "deleting a copied link must not follow it");
         assertThrows(ResponseStatusException.class, () -> ssh.delete("wi", id, "/"));
-        // A failed upload removes the partial file instead of leaving it truncated.
+        // An editor save aborted by the browser never touches the existing file.
+        Files.writeString(root.resolve("keep.conf"), "original");
         var broken = new java.io.InputStream() {
             int sent;
             @Override public int read() throws java.io.IOException {
@@ -220,8 +221,12 @@ class SshServiceTest {
                 throw new java.io.IOException("client aborted");
             }
         };
-        assertThrows(ResponseStatusException.class, () -> ssh.upload("wi", id, "/partial", broken));
-        assertFalse(Files.exists(root.resolve("partial")));
+        assertThrows(ResponseStatusException.class, () -> ssh.upload("wi", id, "/keep.conf", 100, broken));
+        assertEquals(400, assertThrows(ResponseStatusException.class, () -> ssh.upload("wi", id, "/keep.conf", 100,
+                new ByteArrayInputStream("short".getBytes(StandardCharsets.UTF_8)))).getStatusCode().value());
+        assertEquals("original", Files.readString(root.resolve("keep.conf")));
+        ssh.upload("wi", id, "/keep.conf", 7, new ByteArrayInputStream("updated".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("updated", Files.readString(root.resolve("keep.conf")));
         // The connection cap (2 here) refuses a third open connection.
         var second = ssh.connect("wi", adhoc("secret"));
         assertEquals(429, assertThrows(ResponseStatusException.class, () -> ssh.connect("wi", adhoc("secret"))).getStatusCode().value());

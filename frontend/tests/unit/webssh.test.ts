@@ -34,3 +34,29 @@ describe('copyName', () => {
     expect(copyName('releases', ['releases'])).toBe('releases copy')
   })
 })
+
+describe('editor file format', () => {
+  const bytes = (s: string) => new TextEncoder().encode(s)
+  it('rejects binary and invalid UTF-8', async () => {
+    const { decodeText } = await import('../../src/modules/webssh/editor')
+    expect(decodeText(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00]))).toBeUndefined()
+    expect(decodeText(new Uint8Array([0x61, 0xff, 0x62]))).toBeUndefined()
+  })
+  it('round-trips BOM, CRLF and the final newline byte for byte', async () => {
+    const { decodeText, encodeText } = await import('../../src/modules/webssh/editor')
+    const { EditorState } = await import('@codemirror/state')
+    for (const source of ['\uFEFFA=1\r\nB=2\r\n', 'a\nb', 'a\nb\n', '']) {
+      const file = decodeText(bytes(source))!
+      const state = EditorState.create({ doc: file.text, extensions: file.crlf ? [EditorState.lineSeparator.of('\r\n')] : [] })
+      const out = new Uint8Array(await encodeText(state.sliceDoc(), file.bom).arrayBuffer())
+      expect([...out]).toEqual([...bytes(source)])
+    }
+  })
+  it('picks a highlighter by file name', async () => {
+    const { syntax } = await import('../../src/modules/webssh/editor')
+    expect((await syntax('deploy.sh'))?.name).toBe('shell')
+    expect((await syntax('application.yaml'))?.name).toBe('yaml')
+    expect(await syntax('.env.production')).toBeDefined()
+    expect(await syntax('app.jar')).toBeUndefined()
+  })
+})

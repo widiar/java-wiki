@@ -31,6 +31,8 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
     private static final String SHELL = "ssh.shell";
     private static final String SENDER = "ssh.sender";
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SshTerminalHandler.class);
+
     private final SshService ssh;
     private final JsonMapper json;
 
@@ -99,6 +101,8 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
             return;
         } catch (IOException | RuntimeException e) {
             String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            // No credentials in the log: owner and reason only, so operators can see why connects fail.
+            LOG.warn("SSH connect failed for {}: {}", owner, reason);
             send(session, Map.of("type", "error", "message", "Connection failed: " + reason));
             session.close(CloseStatus.NORMAL);
             return;

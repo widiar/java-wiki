@@ -77,7 +77,7 @@ public record SshController(SshService service) {
             throws IOException {
         if (req.getContentLengthLong() > SshService.UPLOAD_LIMIT)
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
-        service.upload(user.getName(), id, path, req.getInputStream());
+        service.upload(user.getName(), id, path, req.getContentLengthLong(), req.getInputStream());
     }
 
     @PostMapping("/connections/{id}/mkdir")

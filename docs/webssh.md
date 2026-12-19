@@ -15,6 +15,8 @@ Menu **Tools → WebSSH** (`#ssh`) hanya untuk role ADMIN. Server DMS yang membu
 - Saat tab session aktif dan tersambung, sidebar kiri berubah menjadi file explorer SFTP milik koneksi itu. Explorer mulai di home directory user dan tidak mengikuti `cd` di terminal.
 - Explorer: upload, download, folder baru dan refresh. Seret file dari komputer ke daftar atau ke folder untuk upload (maks. 100 MB per file). Seret file atau folder ke folder lain, atau ke `../`, untuk memindahkannya. Di Chrome/Edge, seret file ke desktop untuk download.
 - **Copy**, **Cut**, **Paste** dan **Delete** untuk file atau folder terpilih (juga Ctrl+C, Ctrl+X, Ctrl+V dan Del saat fokus di daftar file). Paste menaruh item di folder yang sedang tampil. Copy ke folder yang sudah punya nama sama memberi nama `nama copy.ext`. Copy berjalan lewat server DMS karena SFTP tidak punya perintah copy; folder besar butuh waktu. Symlink disalin sebagai symlink. Delete folder menghapus seluruh isinya dan tidak bisa dibatalkan.
+- Double-click file sampai 2 MB membuka editor teks sebagai tab di samping tab terminal. File lebih besar di-download. File biner atau bukan UTF-8 tidak dibuka di editor dan bisa di-download. Simpan dengan **Save** atau Ctrl+S; isi file ditimpa langsung tanpa cek perubahan di server. BOM, CRLF/LF dan newline terakhir dipertahankan. Tanda • di tab berarti ada perubahan belum disimpan; menutup tab, pindah menu atau menutup browser meminta konfirmasi. File milik root tidak bisa disimpan (tanpa sudo).
+- Save dan upload sampai 2 MB diterima utuh oleh server sebelum file ditulis, jadi browser yang ditutup di tengah save tidak merusak file lama. Upload lebih besar ditulis sambil diterima; jika terputus, file di server bisa terpotong.
 - Upload ke folder yang sedang tampil meminta konfirmasi sebelum menimpa file dengan nama sama.
 - Semua koneksi diputus saat admin keluar dari menu WebSSH, menutup tab browser, atau logout.
 
@@ -32,4 +34,3 @@ Kartu Infrastructure dengan port 22 menampilkan **Open SSH** untuk admin. Tombol
 - Browser mengirim ping tiap 30 detik. Socket yang diam 2 menit (tab mati atau jaringan putus) ditutup beserta koneksi SSH-nya.
 - Server target yang tidak menjawab 4 keepalive SSH berturut-turut (sekitar 2 menit) diputus.
 - Output terminal yang belum terkirim ke browser dibatasi 1 MB per tab; jika browser macet, tab itu diputus agar heap tidak membengkak.
-- Upload yang gagal atau melebihi 100 MB menghapus file setengah jadi.

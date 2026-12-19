@@ -3,9 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { Upload, Download, FolderPlus, RefreshCw, Folder, File, CornerLeftUp, Copy, Scissors, ClipboardPaste, Trash2 } from '@lucide/vue'
 import Modal from '../../shared/Modal.vue'
 import { api, request } from '../wiki/api'
+import { EDIT_LIMIT } from './editor'
 import { UPLOAD_LIMIT, connectionPath, copyName, join, parent, sftpMessage, size, type SftpEntry } from './ssh'
 
 const props = defineProps<{ connection: string; label: string; home: string }>()
+const emit = defineEmits<{ edit: [entry: SftpEntry] }>()
 const cwd = ref(props.home)
 const entries = ref<SftpEntry[]>([])
 const selected = ref<string>()
@@ -18,6 +20,7 @@ const folderName = ref('')
 const overwrite = ref<{ dir: string; files: File[]; names: string[] }>()
 const dropTarget = ref<string>()
 const MOVE = 'application/x-dms-sftp-path'
+class Partial extends Error {}
 const chosen = computed(() => entries.value.find(e => e.path === selected.value))
 const clipboard = ref<{ entry: SftpEntry; cut: boolean }>()
 const removing = ref<SftpEntry>()
@@ -40,7 +43,7 @@ async function run(label: string, action: () => Promise<unknown>) {
   try {
     await action()
     await load()
-  } catch (e) { error.value = sftpMessage(e) }
+  } catch (e) { error.value = e instanceof Partial ? e.message : sftpMessage(e) }
   finally { busy.value = false; status.value = '' }
 }
 
@@ -55,7 +58,13 @@ function upload(dir: string, files: File[], confirmed = false) {
   run('Uploading…', async () => {
     for (const [i, file] of files.entries()) {
       status.value = 'Uploading ' + (i + 1) + '/' + files.length + ': ' + file.name
-      await request(connectionPath(props.connection, 'file', join(dir, file.name)), 'PUT', file)
+      try {
+        await request(connectionPath(props.connection, 'file', join(dir, file.name)), 'PUT', file)
+      } catch (e) {
+        // Only bodies up to EDIT_LIMIT are received whole before writing; larger ones may be cut off.
+        if (file.size > EDIT_LIMIT) throw new Partial(sftpMessage(e) + ' ' + file.name + ' on the server may be incomplete; upload it again.')
+        throw e
+      }
     }
   })
 }
@@ -120,6 +129,7 @@ function shortcut(event: KeyboardEvent) {
 
 function open(entry: SftpEntry) {
   if (entry.dir) load(entry.path)
+  else if (entry.size <= EDIT_LIMIT) emit('edit', entry)
   else download(entry)
 }
 
@@ -180,7 +190,7 @@ function drop(event: DragEvent, dir: string) {
         </button>
       </li>
       <li v-for="entry in entries" :key="entry.path">
-        <button class="row" :class="{ dir: entry.dir, dropping: dropTarget === entry.path, cut: clipboard?.cut && clipboard.entry.path === entry.path }" draggable="true"
+        <button class="row" :title="entry.name" :class="{ dir: entry.dir, dropping: dropTarget === entry.path, cut: clipboard?.cut && clipboard.entry.path === entry.path }" draggable="true"
           :aria-pressed="selected === entry.path" @click="selected = entry.path" @dblclick="open(entry)"
           @keydown.enter.prevent="open(entry)" @dragstart="dragStart($event, entry)"
           @dragover.stop="dragOver($event, entry.dir ? entry.path : cwd)"

@@ -326,7 +326,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <p v-if="error" role="alert">{{ error }}</p>
     <Users v-if="managingUsers" :username="username"/>
     <Exporter v-else-if="exporting" member />
-    <WebSsh v-else-if="sshOpen" />
+    <WebSsh v-else-if="sshOpen" @dirty="markDirty" />
     <Calendar v-else-if="calendar" :key="username" :username="username" editable />
     <Trash v-else-if="trash" :key="trashRevision" @space-restored="restoredSpace"
       @space-purged="notice = 'Space permanently deleted.'" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />

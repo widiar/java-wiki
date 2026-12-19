@@ -45,6 +45,7 @@ import javax.crypto.spec.SecretKeySpec;
 @Service
 public class SshService {
     public static final long UPLOAD_LIMIT = 100L * 1024 * 1024;
+    public static final int BUFFERED_LIMIT = 2 * 1024 * 1024;
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
     private static final AttributeRepository.AttributeKey<Target> TARGET =
             new AttributeRepository.AttributeKey<>();
@@ -94,6 +95,9 @@ public class SshService {
         CoreModuleProperties.HEARTBEAT_INTERVAL.set(client, Duration.ofSeconds(30));
         CoreModuleProperties.HEARTBEAT_NO_REPLY_MAX.set(client, 4);
         CoreModuleProperties.IDLE_TIMEOUT.set(client, Duration.ZERO);
+        // Only what the admin typed is used: no ~/.ssh/config, no ~/.ssh/id_* keys of the server process.
+        client.setHostConfigEntryResolver(org.apache.sshd.client.config.hosts.HostConfigEntryResolver.EMPTY);
+        client.setKeyIdentityProvider(org.apache.sshd.common.keyprovider.KeyIdentityProvider.EMPTY_KEYS_PROVIDER);
         client.setServerKeyVerifier(
                 (session, address, serverKey) -> {
                     var context = session.getConnectionContext();
@@ -311,10 +315,25 @@ public class SshService {
         }
     }
 
-    public void upload(String owner, String id, String file, InputStream in) {
-        try (var sftp = sftp(owner, id)) {
-            var out = sftp.write(path(file));
-            try (out) {
+    /** length: the request's Content-Length, or -1 when unknown. */
+    public void upload(String owner, String id, String file, long length, InputStream in) {
+        path(file);
+        try {
+            // Small bodies (editor saves) arrive completely before the file is truncated, so a browser
+            // closed mid-request leaves the original file intact.
+            byte[] body = null;
+            if (length >= 0 && length <= BUFFERED_LIMIT) {
+                body = in.readNBytes((int) length);
+                if (body.length != length) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }
+            try (var sftp = sftp(owner, id);
+                    var out = sftp.write(file)) {
+                if (body != null) {
+                    out.write(body);
+                    return;
+                }
+                // shortcut: larger uploads stream and can leave a truncated file when aborted;
+                // temp file + rename would fix it but loses owner and mode, so it was declined.
                 byte[] buffer = new byte[64 * 1024];
                 long total = 0;
                 for (int n; (n = in.read(buffer)) > 0; ) {
@@ -322,14 +341,6 @@ public class SshService {
                     if (total > UPLOAD_LIMIT) throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
                     out.write(buffer, 0, n);
                 }
-            } catch (IOException | RuntimeException e) {
-                // Do not leave a truncated file behind after an aborted or oversized upload.
-                try {
-                    sftp.remove(file);
-                } catch (IOException ignored) {
-                    // Best effort: the original failure is what the user needs to see.
-                }
-                throw e;
             }
         } catch (IOException e) {
             throw failure(e);
