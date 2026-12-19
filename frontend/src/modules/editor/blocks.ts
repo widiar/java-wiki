@@ -67,6 +67,11 @@ const Alignment = Extension.create({
   },
 })
 
+/**
+ * TipTap extensions shared by every editor and reader.
+ * `editing` tells node views whether the page is in edit mode. With `publicOnly` (guest
+ * reader) blurred text uses the plain mark; admins get BlurView, which can reveal it.
+ */
 export function blockExtensions(editing?: () => boolean, publicOnly = true) {
   return [
     Alignment,

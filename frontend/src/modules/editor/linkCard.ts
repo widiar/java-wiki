@@ -9,6 +9,7 @@ export type CardActions = {
   edit: (data: CardData, pos: number) => void
 }
 
+/** Inserts a link card; when the cursor is inside a card, the new one goes right after it (no nesting). */
 export function insertCard(editor: Editor, attrs: CardData) {
   const card = { type: 'linkCard', attrs, content: [{ type: 'paragraph' }] }
   const { $from } = editor.state.selection
@@ -20,6 +21,10 @@ export function insertCard(editor: Editor, attrs: CardData) {
   return editor.chain().focus().insertContent(card).run()
 }
 
+/**
+ * Strict http(s) URL check, kept in step with the server's DocumentValidator.webLink: a host, no
+ * credentials, no raw spaces or unsafe characters, no bad % escapes, no "_" in the host name.
+ */
 export function validCardUrl(value: string) {
   try {
     const url = new URL(value)
@@ -29,6 +34,7 @@ export function validCardUrl(value: string) {
   } catch { return false }
 }
 
+/** Reads a pasted card from its `data-link-card` JSON; false rejects invalid input. */
 function parseCard(element: HTMLElement) {
   try {
     const { title, description, links } = JSON.parse(element.dataset.linkCard ?? '')

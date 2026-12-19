@@ -18,6 +18,7 @@ const dirty = ref(false)
 const failed = ref(false)
 
 let generation = 0
+/** Drops the signed-in state (logout, 401, password change). Bumping `generation` discards in-flight session checks. */
 function expire() {
   generation++
   passwordChanged.value = false
@@ -26,6 +27,7 @@ function expire() {
   signingIn.value = false
   user.value = null
 }
+/** Re-reads the session; only the newest call may apply its result. */
 async function refresh() {
   const token = ++generation
   failed.value = false
@@ -52,6 +54,7 @@ async function logout() {
   }
 }
 
+/** Re-checks the session when a signed-in tab becomes visible again or a request got 403. */
 function checkTab() {
   if (user.value && document.visibilityState === 'visible') refresh()
 }

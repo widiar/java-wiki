@@ -20,6 +20,7 @@ const folderName = ref('')
 const overwrite = ref<{ dir: string; files: File[]; names: string[] }>()
 const dropTarget = ref<string>()
 const MOVE = 'application/x-dms-sftp-path'
+/** Error whose message is already final (shown as-is instead of mapped through sftpMessage). */
 class Partial extends Error {}
 const chosen = computed(() => entries.value.find(e => e.path === selected.value))
 const clipboard = ref<{ entry: SftpEntry; cut: boolean }>()
@@ -35,6 +36,7 @@ async function load(dir = cwd.value) {
 }
 watch(() => props.connection, () => load(props.home), { immediate: true })
 
+/** Runs one file operation at a time with a status label, then refreshes the listing. */
 async function run(label: string, action: () => Promise<unknown>) {
   if (busy.value) return
   busy.value = true
@@ -47,6 +49,10 @@ async function run(label: string, action: () => Promise<unknown>) {
   finally { busy.value = false; status.value = '' }
 }
 
+/**
+ * Uploads files one by one into `dir`, asking first if any would overwrite a listed file.
+ * A failed large upload warns that the remote file may be truncated.
+ */
 function upload(dir: string, files: File[], confirmed = false) {
   if (!files.length) return
   const large = files.find(f => f.size > UPLOAD_LIMIT)
@@ -94,6 +100,10 @@ function createFolder() {
 function clip(cut: boolean) {
   if (chosen.value) clipboard.value = { entry: chosen.value, cut }
 }
+/**
+ * Pastes the clipboard entry into the current folder. Cut = move (no-op in the same folder);
+ * copy gets a free name such as "app copy.jar". A folder cannot go into itself.
+ */
 function paste() {
   const clip = clipboard.value
   if (!clip || busy.value) return
@@ -127,6 +137,7 @@ function shortcut(event: KeyboardEvent) {
   event.preventDefault()
 }
 
+/** Opens a folder, edits a small file, or downloads a file too large for the editor. */
 function open(entry: SftpEntry) {
   if (entry.dir) load(entry.path)
   else if (entry.size <= EDIT_LIMIT) emit('edit', entry)
@@ -146,6 +157,7 @@ function dragOver(event: DragEvent, dir: string) {
   event.preventDefault()
   dropTarget.value = dir
 }
+/** Drop on a folder: an entry dragged from the list is moved there; files from the desktop are uploaded. */
 function drop(event: DragEvent, dir: string) {
   dropTarget.value = undefined
   const data = event.dataTransfer

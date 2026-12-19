@@ -5,11 +5,22 @@ import { geometry, port, style } from './geometry'
 
 export type Conversion = { graph: Graph; warnings: string[] }
 
+/** Plain-text label of a cell (draw.io labels may hold HTML), max 240 chars. */
 function label(cell: Element) {
   return (cell.getAttribute('value') ?? cell.parentElement?.getAttribute('label') ?? '')
     .replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim().slice(0, 240)
 }
 
+/**
+ * Converts a draw.io mxGraphModel into a cinematic-flow graph, with warnings for anything that
+ * needs a manual check.
+ *
+ * Pass 1 indexes cells, finds containers (group/swimlane) and records which cells have
+ * incoming/outgoing edges. Pass 2 maps vertices to nodes: rhombus = conditional,
+ * cylinder = database, ellipse = input or output (by edge direction), the rest = process.
+ * Labels attached to edges are collected instead. Pass 3 maps edges; an edge leaving a
+ * decision gets its branch from its label (yes/no...) or, failing that, from its port.
+ */
 export function mapCells(model: Element): Conversion {
   const graph: Graph = { nodes: [], edges: [], groups: [] }
   const warnings: string[] = []

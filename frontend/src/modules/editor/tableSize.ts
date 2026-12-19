@@ -16,6 +16,11 @@ export const RowHeight = Extension.create({
   },
 })
 
+/**
+ * Finds the table divider under the mouse (within 4 px of a cell border).
+ * Returns the column index (from the <colgroup>) or the row index whose bottom edge is hit;
+ * undefined when the pointer is not on a divider. The table's outer left/top borders are ignored.
+ */
 export function edge(event: MouseEvent) {
   const cell = event.target instanceof Element ? event.target.closest('td,th') : null
   if (!(cell instanceof HTMLTableCellElement)) return
@@ -35,6 +40,7 @@ export function edge(event: MouseEvent) {
   }
 }
 
+/** Applies a drag result from `edge`: sets the row height, or rewrites the column widths. */
 export function resize(editor: Editor, hit: NonNullable<ReturnType<typeof edge>>, size: number) {
   const { table, row, index, cols } = hit
   if (!editor.isEditable || !editor.view.dom.contains(table)) return

@@ -31,6 +31,10 @@ const exporting = ref(false)
 const busy = ref(true)
 let request = 0
 
+/**
+ * Loads the public tree and the page named by the hash into a read-only editor.
+ * `request` drops results of an older load that finished after a newer one started.
+ */
 async function load() {
   restricted.value = false
   calendar.value = location.hash === "#calendar"

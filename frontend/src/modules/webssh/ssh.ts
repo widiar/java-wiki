@@ -19,6 +19,7 @@ export function takePending() {
   return target
 }
 
+/** User-facing message for a failed SFTP request (status codes from SshService.failure). */
 export function sftpMessage(error: unknown) {
   if (!(error instanceof RequestError)) return message(error)
   return ({ 404: 'File or folder not found.', 409: 'A file or folder with that name already exists.',

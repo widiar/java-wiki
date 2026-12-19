@@ -6,6 +6,11 @@ export class RequestError extends Error {
   }
 }
 
+/**
+ * Calls `/api/<path>`. Non-GET requests first fetch a CSRF token and send it as a header.
+ * Plain objects go as JSON; FormData/Blob as-is. A 401 fires `session-expired` and a 403 fires
+ * `session-check` on window, so the shell can react; any non-2xx throws RequestError.
+ */
 export async function request(path: string, method = 'GET', data?: unknown): Promise<Response> {
   const headers = new Headers()
   if (method !== 'GET') {

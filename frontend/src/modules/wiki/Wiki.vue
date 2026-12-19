@@ -55,6 +55,7 @@ function newPage(space: number, childOf: number | null = null) {
   actionError.value = ''
   creating.value = space
 }
+/** Opens the move or delete dialog; deleting the open page with unsaved changes asks first. */
 function manage(item: Item, action: 'move' | 'delete') {
   options.value = undefined
   if (action === 'delete' && dirty.value && item.id === current.value?.id) {
@@ -101,6 +102,7 @@ function markDirty(value: boolean) {
 }
 
 const pending = ref<() => void>()
+/** Runs `action` now, or after the user confirms leaving unsaved changes. */
 function leave(action: () => void) {
   if (dirty.value) pending.value = action
   else action()
@@ -113,6 +115,10 @@ function discard() {
 function logout() {
   leave(() => emit('logout'))
 }
+/**
+ * hashchange handler. With unsaved changes the old hash is put back until the user confirms;
+ * then the new hash is applied and the view reloads.
+ */
 function navigate() {
   const target = location.hash
   if (target === activeHash) return
@@ -126,6 +132,7 @@ function navigate() {
   })
 }
 
+/** After a save: update the sidebar, and reload it on a rename so slugs and the URL follow. */
 async function saved(page: Document) {
   markDirty(false)
   const renamed = current.value?.title !== page.title
@@ -171,6 +178,7 @@ async function reorderSpace(id: number, before: number | null) {
   finally { submitting.value = false }
 }
 
+/** Moves a page one place up (step -1) or down (+1) among its siblings. */
 function shiftPage(item: Item, step: number) {
   const index = peers.value.findIndex(p => p.id === item.id)
   if (!peers.value[index + step]) return
@@ -200,6 +208,10 @@ function move() {
   movePage({ id: target.value.id, space: destinationSpace.value, parent: destination.value, before: null })
 }
 
+/**
+ * Shows the view named by the hash (calendar, users, exporter, ssh, trash) or loads the page it
+ * points to. `serial` drops responses from an older load that finished late.
+ */
 async function load() {
   removing.value = false
   options.value = undefined

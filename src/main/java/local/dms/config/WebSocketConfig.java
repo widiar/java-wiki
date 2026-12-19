@@ -1,7 +1,7 @@
 package local.dms.config;
 
-import local.dms.controller.SshTerminalHandler;
-import local.dms.service.SshService;
+import local.dms.controller.ssh.SshTerminalHandler;
+import local.dms.service.ssh.SshService;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +13,7 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 
 import tools.jackson.databind.json.JsonMapper;
 
+/** Registers the SSH terminal WebSocket endpoint and sizes the servlet WebSocket container. */
 @Configuration
 @EnableWebSocket
 @ConditionalOnWebApplication

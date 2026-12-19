@@ -2,6 +2,11 @@ export const FILE_LIMIT = 5 * 1024 * 1024
 export const EXPANDED_LIMIT = 20 * 1024 * 1024
 export type Diagram = { name: string; model?: Element; compressed?: string }
 
+/**
+ * Parses untrusted draw.io XML safely: no DOCTYPE/entities, and at most 20,000 elements and
+ * 64 levels deep. The limits are checked with a regex scan before parsing, then again on the
+ * real DOM.
+ */
 export function parseXml(source: string): Element {
   if (!source.trim() || /<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source)) throw new Error('Unsupported XML.')
   // Bound the work before constructing a DOM. Literal < is invalid in XML attributes.
@@ -27,6 +32,10 @@ export function parseXml(source: string): Element {
   return doc.documentElement
 }
 
+/**
+ * Splits a draw.io file (max 5 MiB) into pages. A page holds either a plain model or a
+ * compressed string that decodePage expands later. A bare mxGraphModel counts as one page.
+ */
 export function readDiagram(xml: string): Diagram[] {
   if (new TextEncoder().encode(xml).length > FILE_LIMIT) throw new Error('Diagram exceeds 5 MiB.')
   const root = parseXml(xml)

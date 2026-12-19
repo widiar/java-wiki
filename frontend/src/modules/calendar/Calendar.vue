@@ -18,6 +18,7 @@ const selected = ref('')
 const entries = ref<Entry[]>([])
 type Tag = Entry['tag']
 const storageKey = 'dms-calendar-hidden:' + (props.username ? 'member:' + props.username : 'guest')
+/** Tags hidden by this viewer, remembered per user (or guest) in localStorage. */
 function readHidden(): Tag[] {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
@@ -36,6 +37,7 @@ function toggleTag(tag: Tag) {
 const visible = computed(() => entries.value.filter(e => !hidden.value.includes(e.tag)))
 const dayEntries = computed(() => visible.value.filter(e => e.start <= selected.value && e.end >= selected.value))
 const details = computed(() => dayEntries.value.filter(e => e.tag !== 'wfh'))
+/** Opens the day panel; a day with only WFH entries has nothing to list, so it stays closed. */
 function openDay(date: string) {
   selected.value = date
   if (dayEntries.value.length && !details.value.length) selected.value = ''
@@ -88,6 +90,7 @@ async function load() {
   entries.value = view.entries
   holidayStatus.value = view.holidayStatus
 }
+/** Runs one change at a time, shows `success` and reloads the calendar. */
 async function run(action: () => Promise<unknown>, success = '') {
   if (busy.value) return
   busy.value = true

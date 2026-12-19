@@ -15,6 +15,7 @@ export function sheetIssue(data: SheetData) {
   return ''
 }
 
+/** Inserts spreadsheet rows as a table; multi-line cells become several paragraphs. */
 export function insertSheet(editor: Editor, data: SheetData) {
   if (!editor.isEditable || sheetIssue(data)) return false
   const table: JSONContent = {
@@ -35,6 +36,10 @@ export function insertSheet(editor: Editor, data: SheetData) {
   return editor.commands.insertContentAt(pos, table)
 }
 
+/**
+ * One sheet per table in the page. A merged cell's text goes to its top-left slot only; the
+ * other slots it covers stay empty.
+ */
 export function pageSheets(doc: Node) {
   const sheets: { sheet: string; data: string[][] }[] = []
   doc.descendants(node => {

@@ -7,9 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import local.dms.config.SecurityConfig;
-import local.dms.controller.SessionController;
-import local.dms.repository.AccountRepository;
-import local.dms.service.SessionService;
+import local.dms.controller.identity.SessionController;
+import local.dms.repository.identity.AccountRepository;
+import local.dms.service.identity.SessionService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

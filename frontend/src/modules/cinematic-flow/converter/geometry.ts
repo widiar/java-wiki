@@ -1,5 +1,6 @@
 import type { GraphNode, Port } from '../graphModel'
 
+/** Parses a draw.io style string (`a=1;b=2;rounded`) into a map; bare tokens get value '1'. */
 export function style(cell: Element) {
   return new Map((cell.getAttribute('style') || '').split(';').filter(Boolean).map(token => {
     const [key, value = '1'] = token.split('=')
@@ -7,6 +8,11 @@ export function style(cell: Element) {
   }))
 }
 
+/**
+ * Side of a node where an edge leaves (`exit`) or arrives (`entry`). Uses the explicit
+ * exitX/exitY/entryX/entryY style when it points at a side, otherwise picks the side facing the
+ * other node.
+ */
 export function port(cell: Element, end: 'entry' | 'exit', from: GraphNode, to: GraphNode): Port {
   const attrs = style(cell)
   const x = attrs.get(end + 'X')
@@ -21,6 +27,10 @@ export function port(cell: Element, end: 'entry' | 'exit', from: GraphNode, to: 
   return (dx >= 0) === (end === 'exit') ? 'right' : 'left'
 }
 
+/**
+ * Absolute bounds of a cell. draw.io stores child positions relative to their parent, so the
+ * offsets of all `parents` (outermost first) are added up. Missing sizes default to 168x86.
+ */
 export function geometry(cell: Element, parents: Element[]) {
   let x = 0, y = 0, width = 0, height = 0
   for (const item of [...parents].reverse().concat(cell)) {

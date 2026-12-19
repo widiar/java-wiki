@@ -1,5 +1,6 @@
 import { Node } from '@tiptap/core'
 
+/** Returns `raw` only for an https Teams or SharePoint URL (same rule as the server), else null. */
 export function teamsUrl(raw: string) {
   try {
     const url = new URL(raw)

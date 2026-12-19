@@ -39,6 +39,7 @@ function guard(event: BeforeUnloadEvent) {
 window.addEventListener('beforeunload', guard)
 onUnmounted(() => window.removeEventListener('beforeunload', guard))
 
+/** Opens a file in an editor tab, or focuses the tab that already has it open. */
 function edit(owner: Tab, entry: SftpEntry) {
   const connection = owner.info!.id
   const open = editors.value.find(e => e.connection === connection && e.path === entry.path)
@@ -47,6 +48,7 @@ function edit(owner: Tab, entry: SftpEntry) {
   editors.value.push(tab)
   active.value = tab.key
 }
+/** Closes an editor tab (asks first if unsaved) and activates its left neighbour or its terminal. */
 function closeEditor(tab: EditorTab, confirmed = false) {
   if ((tab.dirty || tab.saving) && !confirmed) { closing.value = tab; return }
   closing.value = undefined
@@ -81,6 +83,7 @@ function ask(session: SshSession, tab?: Tab) {
   typed.value = ''
   asking.value = { session, tab }
 }
+/** Uses the typed password for a new tab, or to reconnect the tab that asked for it. */
 function submitPassword() {
   const request = asking.value
   if (!request || !typed.value) return

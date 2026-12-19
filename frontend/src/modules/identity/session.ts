@@ -6,6 +6,7 @@ export async function currentUser(): Promise<Account | null> {
   return response.json()
 }
 
+/** POST with a fresh CSRF token, for the form-encoded login/logout endpoints. */
 export async function submit(path: string, body?: URLSearchParams) {
   const token = await fetch('/api/csrf', { cache: 'no-store' })
   if (!token.ok) throw new Error('Session unavailable')

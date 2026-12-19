@@ -11,6 +11,7 @@ const draft = ref<InfrastructureData>(props.initial ? JSON.parse(JSON.stringify(
 const accounts = ref(false)
 const show = ref('')
 function hide() { show.value = '' }
+// A revealed secret hides again after 15 s or when the tab goes to the background.
 watch(show, (field, _, cleanup) => {
   if (!field) return
   const timer = window.setTimeout(hide, 15000)
@@ -23,6 +24,7 @@ function move(index: number, step: number) {
   const servers = draft.value.servers
   servers.splice(index + step, 0, servers.splice(index, 1)[0])
 }
+/** Removes a server and unassigns it from every account. */
 function remove(id: string) {
   draft.value.servers = draft.value.servers.filter(s => s.id !== id)
   for (const account of draft.value.accounts) account.ids = account.ids.filter(value => value !== id)
@@ -30,6 +32,7 @@ function remove(id: string) {
 function addAccount() {
   draft.value.accounts.push({ label: '', ids: draft.value.servers.map(s => s.id), usernameShared: false, passwordShared: false, username: {}, password: {} })
 }
+/** Value slots of an account field: ['all'] when shared, else one per assigned server id. */
 function keys(a: Credential, field: typeof fields[number]) {
   return a[field === 'username' ? 'usernameShared' : 'passwordShared'] ? ['all'] : a.ids
 }
@@ -42,6 +45,7 @@ const invalidServer = computed(() => !draft.value.title.trim() || draft.value.se
   !s.host.trim() || !s.env.trim() || (s.port && (!/^\d{1,5}$/.test(s.port) || +s.port < 1 || +s.port > 65535))))
 const invalidAccount = computed(() => draft.value.accounts.some(a => !a.label.trim() || !a.ids.length ||
   fields.some(field => keys(a, field).some(id => !a[field][id]?.trim()))))
+/** Emits a copy with only the slots in use, so stale per-server or shared values are dropped. */
 function save() {
   if (invalidServer.value || invalidAccount.value) return
   const data: InfrastructureData = JSON.parse(JSON.stringify(draft.value))

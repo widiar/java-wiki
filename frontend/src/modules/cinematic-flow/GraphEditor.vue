@@ -72,6 +72,10 @@ function setCondition(value?: boolean) {
   if (node?.type === 'conditional') node.condition = value
   menu.value = undefined
 }
+/**
+ * Delete/Backspace removes the selected edge or node, but not while typing in a field or while
+ * a dialog is open.
+ */
 function deleteSelection(event: KeyboardEvent) {
   if (event.repeat || event.defaultPrevented || busy.value || labels.value || confirming.value || leaving.value ||
     !(event.target instanceof HTMLElement) || event.target.isContentEditable ||
@@ -116,6 +120,10 @@ const busy = ref(false)
 const error = ref('')
 
 const confirming = ref(false)
+/**
+ * Creates or updates the graph. A 412 means a public page shows this graph: ask, then resend
+ * with `confirmPublic`. A 409 means someone else saved it first.
+ */
 async function save(confirmPublic = false) {
   confirming.value = false
   if (busy.value || !name.value.trim()) return

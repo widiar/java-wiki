@@ -11,6 +11,7 @@ const props = defineProps<{ graph: Graph; editable?: boolean }>()
 const branch = defineModel<Branch>('branch', { default: 'success' })
 const source = ref<string>()
 const timeline = computed(() => schedule(props.graph, branch.value, source.value))
+/** Plays only the edges leaving node `id` (click on a node in the player). */
 function trigger(id: string) {
   reset()
   source.value = id
@@ -38,6 +39,10 @@ function reset() {
   time = cursor = 0
   packet = undefined
 }
+/**
+ * Animation frame: advances the clock, skips finished steps and moves a single packet along the
+ * current step's edge. Stops and resets after the last step.
+ */
 function tick(now: number) {
   const engine = flow()
   if (!playing.value || !engine) return

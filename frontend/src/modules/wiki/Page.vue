@@ -50,6 +50,7 @@ const title = ref(props.page.title)
 watch(title, () => { dirty.value = true })
 const error = ref('')
 const diagram = ref<{ xml: string; pos?: number }>()
+/** Inserts a new draw.io block or replaces the one being edited; each page preview becomes a draft image. */
 function saveDiagram(xml: string, files: ExportedPage[]) {
   const pos = diagram.value?.pos
   const pages = files.map(({ name, file }) => ({ name, id: images.add(file) }))
@@ -88,6 +89,7 @@ function insertGraph(id: number) {
   editor.value?.chain().focus().insertContent({ type: 'graph', attrs: { id } }).run()
 }
 const card = ref<{ initial?: CardData; pos?: number }>()
+/** Inserts a new link card, or updates the card at `pos` if it is still there after the dialog closed. */
 async function saveCard(attrs: CardData) {
   const pos = card.value?.pos
   card.value = undefined
@@ -131,6 +133,10 @@ const slash = ref<{ from: number; to: number; query: string; left: number; top: 
 const slashIndex = ref(0)
 let dismissed: number | undefined
 const matches = computed(() => slash.value ? filterCommands(commands, slash.value.query) : [])
+/**
+ * Opens, updates or closes the "/" command menu for the text before the cursor.
+ * A menu dismissed with Escape stays closed until the "/" it belonged to is gone.
+ */
 function updateSlash() {
   const instance = editor.value
   const found = instance?.isEditable && !busy.value ? slashQuery(instance.state) : null
@@ -141,6 +147,7 @@ function updateSlash() {
   try { ({ left, bottom: top } = instance!.view.coordsAtPos(found.from)) } catch { /* no layout (tests) */ }
   slash.value = { ...found, left, top }
 }
+/** Removes the typed "/query" and runs the chosen command. */
 function runSlash(index: number) {
   const item = matches.value[index]
   const range = slash.value
@@ -183,6 +190,7 @@ const editor = useEditor({
       }
       return false
     },
+    // Keyboard control of the slash menu; other keys go to the editor.
     handleKeyDown(_, event) {
       if (!slash.value) return false
       const count = matches.value.length
@@ -213,6 +221,10 @@ const editor = useEditor({
 const source = ref<{ xml: string; pos: number }>()
 const conversion = ref<Conversion>()
 const convertedId = ref<number>()
+/**
+ * Inserts the graph converted from a draw.io block right after that block, unless the block was
+ * changed or removed while the converter dialog was open.
+ */
 function insertConverted() {
   const original = source.value
   const instance = editor.value
@@ -237,6 +249,7 @@ function cancelConversion() {
   source.value = undefined
 }
 
+/** Enters edit mode; revealed blurred text is hidden again first. */
 function edit() {
   for (const mark of editor.value?.view.dom.querySelectorAll('[data-blur][data-visible]') ?? []) {
     mark.removeAttribute('data-visible')
@@ -252,6 +265,7 @@ function toggleVisibility() {
   if (editing.value) visibility.value = isPublic.value ? 'PRIVATE' : 'PUBLIC'
   else publishing.value = true
 }
+/** Toggles PUBLIC/PRIVATE outside edit mode by saving right away; rolls back if the save fails. */
 async function publish() {
   visibility.value = isPublic.value ? 'PRIVATE' : 'PUBLIC'
   if (!await save()) {
@@ -262,6 +276,10 @@ async function publish() {
   publishing.value = false
 }
 
+/**
+ * Saves title, visibility and content with any new images (multipart). The editor is read-only
+ * while the request runs; on failure it returns to its previous mode and the error is shown.
+ */
 async function save() {
   if (!editor.value || busy.value) return false
   busy.value = true

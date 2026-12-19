@@ -6,6 +6,14 @@ import org.springframework.security.core.userdetails.User;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Signed-in account kept in the HTTP session.
+ *
+ * <p>Built from a {@code wiki.dms_account} row. An account that must still change its initial
+ * password gets the single authority {@code ROLE_PENDING} instead of its real role, so it can only
+ * reach the endpoints SecurityConfig opens to every authenticated user. {@link #version} is the
+ * row's {@code session_version} at login time; see {@link SessionVersionFilter}.
+ */
 public final class AccountPrincipal extends User {
     public final long id;
     public final long version;

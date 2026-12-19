@@ -12,6 +12,7 @@ type Hit = NonNullable<ReturnType<typeof edge>>
 const drag = shallowRef<{ hit: Hit; start: number; size: number; box: DOMRect; pointer: number; cross: number }>()
 const size = ref(0)
 
+/** Starts dragging a row or column divider (see tableSize.edge). */
 function down(event: PointerEvent) {
   if (!props.enabled || event.button !== 0) return
   const hit = edge(event)
@@ -25,6 +26,7 @@ function down(event: PointerEvent) {
   const host = event.currentTarget as HTMLElement
   host.setPointerCapture(event.pointerId)
 }
+/** While dragging: live size preview (min 24 px row, 40 px column). Otherwise: resize cursor on dividers. */
 function move(event: PointerEvent) {
   if (!props.enabled) return
   const d = drag.value
@@ -36,6 +38,7 @@ function move(event: PointerEvent) {
   const hit = edge(event)
   cursor.value = hit ? (hit.row ? 'row-resize' : 'col-resize') : ''
 }
+/** Ends the drag and writes the new size to the document if it changed. */
 function up(event: PointerEvent) {
   const d = drag.value
   if (!d || d.pointer !== event.pointerId) return
@@ -44,6 +47,10 @@ function up(event: PointerEvent) {
   if (props.editor && d.size !== size.value) resize(props.editor, d.hit, size.value)
 }
 
+/**
+ * Right-click on a cell opens the table menu. The cell is selected first, unless it is already
+ * part of a multi-cell selection (so merge/split work on that selection).
+ */
 function context(event: MouseEvent) {
   const editor = props.editor
   const cell = event.target instanceof Element && event.target.closest('td,th')

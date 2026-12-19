@@ -14,6 +14,10 @@ function clear() {
   gap.value = undefined
 }
 
+/**
+ * Shows a "+" button when the pointer is near a row border on the table's left edge or a
+ * column border on its top edge. Clicking it inserts a row/column at that gap.
+ */
 function hover(event: PointerEvent) {
   if (!props.enabled || !host.value) return clear()
   if (event.target instanceof Element && event.target.closest('.gap-add')) return

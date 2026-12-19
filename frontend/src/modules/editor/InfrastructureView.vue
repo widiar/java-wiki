@@ -13,6 +13,7 @@ const data = computed(() => props.node.attrs as InfrastructureData)
 const editing = computed(() => !options.publicOnly && options.editing?.())
 const dialog = ref(false)
 const expanded = ref(false)
+/** An account with the same username and password on several servers is shown once, above the server cards. */
 function shared(account: Credential) {
   return account.ids.length > 1 && account.usernameShared && account.passwordShared
 }
@@ -26,11 +27,16 @@ const collapsed = ref(new Set<string>())
 function toggle(id: string) {
   if (!collapsed.value.delete(id)) collapsed.value.add(id)
 }
+/** The username/password for `id` (or the shared value); nothing in the guest reader. */
 function value(account: Credential, key: typeof fields[number], id: string) {
   if (options.publicOnly) return
   const common = key === 'username' ? account.usernameShared : account.passwordShared
   return account[key]?.[common ? 'all' : id]
 }
+/**
+ * Ad-hoc WebSSH target for a server, or undefined. Needs SSH enabled on the card, port 22,
+ * both credentials, and a plain host name or IP.
+ */
 function ssh(server: ServerData, account: Credential) {
   if (data.value.showSsh === false) return
   const username = value(account, 'username', server.id)

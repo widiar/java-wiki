@@ -28,6 +28,11 @@ const ping = window.setInterval(() => send({ type: 'ping' }), 30_000)
 function send(data: object) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
 }
+/**
+ * Opens the terminal WebSocket and sends the open request with the terminal size.
+ * Binary frames are terminal output; text frames are control messages (ready, error,
+ * hostKeyChanged). Events from a replaced socket (after reconnect) are ignored.
+ */
 function connect() {
   problem.value = ''
   fingerprint.value = ''
@@ -58,6 +63,7 @@ function connect() {
     emit('closed')
   }
 }
+/** Forgets the pinned host key and reconnects, so the new key is trusted. */
 async function trust() {
   try {
     await api('ssh/host-keys?host=' + encodeURIComponent(props.host) + '&port=' + props.port, 'DELETE')

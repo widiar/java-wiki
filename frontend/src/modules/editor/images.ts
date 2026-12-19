@@ -3,6 +3,14 @@ import DiagramView from '../diagram/DiagramView.vue'
 import { uuid } from '../../shared/uuid'
 import { Node, type JSONContent } from '@tiptap/core'
 
+/**
+ * Tracks images picked in the editor but not saved yet.
+ *
+ * A new file gets a `draft-<uuid>` id that is used as the node's id until save; it is shown
+ * through a blob URL. `prepare` builds the multipart save request: the page JSON plus every
+ * draft file still referenced by an image or diagram node (including diagram page previews).
+ * The server stores them and swaps the draft ids for real image ids.
+ */
 export function draftFiles() {
   const files = new Map<string, File>()
   const urls = new Map<string, string>()

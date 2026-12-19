@@ -52,6 +52,11 @@ function move(step: number) {
   active.value = (active.value + step + matches.value.length) % matches.value.length
   nextTick(() => list.value?.children[active.value]?.scrollIntoView?.({ block: 'nearest' }))
 }
+/**
+ * Keyboard support in the style of a native select/combobox: arrows move, Home/End jump,
+ * Enter/Space pick or open, Escape closes without leaking to an enclosing dialog, Tab closes.
+ * While typing in the search box, only navigation keys are handled here.
+ */
 function key(event: KeyboardEvent) {
   if (event.isComposing) return
   if (event.target === search.value && !['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(event.key)) return

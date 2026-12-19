@@ -1,3 +1,8 @@
+/**
+ * Click/Enter/Space handler for blurred text in a read-only page: toggles reveal.
+ * Guests get `requestLogin` instead, since their copy has no real text behind the blur.
+ * A click on a link inside revealed text is left alone so the link still opens.
+ */
 export function activateBlur(event: MouseEvent | KeyboardEvent, requestLogin?: () => void) {
   if (event instanceof KeyboardEvent && !['Enter', ' '].includes(event.key)) return
   const mark = event.target instanceof Element

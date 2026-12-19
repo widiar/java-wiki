@@ -1,6 +1,16 @@
 import { decisionBranch } from './decision'
 import type { Graph, Edge } from './graphModel'
 export type Branch = 'success' | 'failure'
+/**
+ * Builds the packet animation timeline for one run of the graph.
+ *
+ * `branch` is the outcome to simulate (success or failure). A conditional node with a fixed
+ * `condition` ignores it and always takes its own exit. Only edges that match the outcome are
+ * kept, and only those reachable from the start nodes (no incoming edge, or type `input`).
+ * With `source`, only that node's outgoing edges are scheduled.
+ *
+ * Edges play one after another in `order`: each waits its `delay` (ms), then runs for 800 ms.
+ */
 export function schedule(graph: Graph, branch: Branch, source?: string) {
   const conditions = new Map(graph.nodes.filter(n => n.type === 'conditional')
     .map(n => [n.id, n.condition === undefined ? branch : n.condition ? 'success' : 'failure']))

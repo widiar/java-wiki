@@ -2,6 +2,7 @@ import { Extension } from '@tiptap/core'
 
 export const areas = ['header', 'body', 'border'] as const
 export type Area = typeof areas[number]
+/** Black or white text, whichever reads better on `hex` (WCAG relative luminance). */
 export function ink(hex: string) {
   const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)

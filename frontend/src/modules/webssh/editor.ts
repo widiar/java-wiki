@@ -20,6 +20,7 @@ export function encodeText(text: string, bom: boolean) {
 }
 
 // Legacy modes are tiny and loaded only for the file type that needs them.
+/** Syntax mode for a file name, by extension or well-known name; undefined = plain text. */
 export async function syntax(name: string): Promise<StreamParser<unknown> | undefined> {
   const file = name.toLowerCase()
   const ext = file.includes('.') ? file.slice(file.lastIndexOf('.') + 1) : ''

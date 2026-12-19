@@ -1,5 +1,10 @@
 import { EXPANDED_LIMIT, parseXml, type Diagram } from './readDiagram'
 
+/**
+ * Returns the mxGraphModel of a draw.io page. Compressed pages are base64 + raw deflate +
+ * URI encoding; they are inflated as a stream and aborted once the output passes `limit`,
+ * so a small "zip bomb" file cannot exhaust memory.
+ */
 export async function decodePage(page: Diagram, limit = EXPANDED_LIMIT): Promise<Element> {
   if (page.model) return page.model
   if (!page.compressed) throw new Error('No diagram in this page.')

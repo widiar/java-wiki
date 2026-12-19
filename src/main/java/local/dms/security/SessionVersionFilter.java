@@ -3,13 +3,21 @@ package local.dms.security;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 
-import local.dms.repository.AccountRepository;
+import local.dms.repository.identity.AccountRepository;
 
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * Ends sessions whose account changed after login.
+ *
+ * <p>Any edit to an account (password, role, enabled flag, reset) bumps its {@code
+ * session_version}. On each request this filter checks that the principal still matches the row;
+ * if not, it clears the security context and invalidates the session, so the request continues as
+ * a guest and protected endpoints answer 401.
+ */
 public final class SessionVersionFilter extends OncePerRequestFilter {
     private final AccountRepository db;
 

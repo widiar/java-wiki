@@ -25,6 +25,10 @@ function cancel() {
   drag.value = undefined
 }
 onBeforeUnmount(cancel)
+/**
+ * While dragging a range against the left/right edge, flips to the previous/next month every
+ * 900 ms and extends the range to the edge of the new month.
+ */
 function turn() {
   if (!drag.value || !direction) return
   const month = props.month
@@ -34,12 +38,17 @@ function turn() {
   emit('turn',direction)
   timer = setTimeout(turn,900)
 }
+/** Starts a drag-to-select of a date range (editors only, primary button). */
 function begin(event: PointerEvent, date: string) {
   if (!props.editable || event.button !== 0 || drag.value) return
   preview.value = ''
   drag.value = { pointer:event.pointerId, from:date, to:date }
   grid.value?.setPointerCapture(event.pointerId)
 }
+/**
+ * Extends the range to the day under the pointer. Holding the pointer in the outer 4% (max
+ * 28 px) of the grid starts turning the month after 600 ms.
+ */
 function move(event: PointerEvent) {
   if (!drag.value || event.pointerId !== drag.value.pointer || !grid.value) return
   const cell = document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-date]')
@@ -54,6 +63,7 @@ function move(event: PointerEvent) {
     if (direction) timer = setTimeout(turn,600)
   }
 }
+/** Ends the drag: a single day selects it, a range opens a new event for those dates. */
 function finish(event: PointerEvent) {
   if (!drag.value || event.pointerId !== drag.value.pointer) return
   const [start,end] = range.value

@@ -18,6 +18,11 @@ function reset() {
   dragging.value = undefined
   hint.value = undefined
 }
+/**
+ * dragover/drop handler for the sidebar. A space can be dropped above/below another space.
+ * A page dropped on a page goes above (top 30%), below (bottom 30%) or inside it; dropped on a
+ * space header it becomes a root page there. dragover only shows the hint; drop emits the move.
+ */
 function drag(event: DragEvent, space: number, item?: Item) {
   const source = dragging.value
   if (!source || !props.username) return
@@ -84,6 +89,7 @@ const children = computed(() => {
   }
   return groups
 })
+/** Rows to render for a space: depth-first, skipping children of collapsed pages. */
 function visible(space: number) {
   const rows: { item: Item; depth: number; expandable: boolean }[] = []
   const stack = (children.value.get('s' + space) ?? []).map(item => ({ item, depth: 0 })).reverse()

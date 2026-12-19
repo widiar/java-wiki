@@ -13,6 +13,7 @@ export type Entry = {
 export function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
 }
+/** Every day of `month` with the entries that cover it (dates compared as YYYY-MM-DD strings). */
 export function monthDays(month: Date, entries: Entry[]) {
   const y = month.getFullYear(), m = month.getMonth()
   return Array.from({ length: new Date(y,m+1,0).getDate() }, (_,i) => {
@@ -31,10 +32,16 @@ export type Settings = {
   exclude: string[]
 }
 
+/** "WFH 1".."WFH 4" -> "A".."D". */
 export function groupLetter(entry: Entry) {
   return 'ABCD'[Number(entry.description.slice(-1)) - 1]
 }
 
+/**
+ * Month grid data. WFH entries become group letters; other events are laid out in lanes so a
+ * multi-day event keeps the same row on every day it spans. Only the first two lanes are drawn
+ * as bars; `more` counts the remaining events.
+ */
 export function calendarDays(month: Date, entries: Entry[]) {
   // Assign a continuous bar to the same lane until its last day.
   const lanes: (Entry | undefined)[] = []

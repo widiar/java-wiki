@@ -1,6 +1,11 @@
 import { ref, watch, type Ref } from 'vue'
 import type { Graph, Group } from './graphModel'
 
+/**
+ * Undo/redo for the graph editor, based on JSON snapshots.
+ * Every deep change to `graph` pushes the previous snapshot (max 50) and clears redo.
+ * Undo/redo swap snapshots between the two stacks and replace `graph.value`.
+ */
 export function graphHistory(graph: Ref<Graph>) {
   const previous = ref<string[]>([])
   const next = ref<string[]>([])
