@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
@@ -91,15 +92,19 @@ public class SshService {
     private final String key;
     private final SshClient client = SshClient.setUpDefaultClient();
     private final Map<String, Connection> open = new ConcurrentHashMap<>();
-    private final int limit;
+    // Reserved before the slow connect, so parallel connects cannot exceed the cap.
+    private final Semaphore slots;
+    private final int perUser;
 
     public SshService(
             SshRepository db,
             @Value("${DMS_SSH_KEY:${DMS_INFRA_KEY:${DMS_EXPORT_KEY:}}}") String key,
-            @Value("${dms.ssh.max-connections:20}") int limit) {
+            @Value("${dms.ssh.max-connections:20}") int limit,
+            @Value("${dms.ssh.max-connections-per-user:5}") int perUser) {
         this.db = db;
         this.key = key;
-        this.limit = limit;
+        this.slots = new Semaphore(limit);
+        this.perUser = perUser;
         // Detect dead servers (no reply to 4 keepalives, about 2 minutes) instead of holding them forever.
         // No idle timeout: a quiet terminal stays open while its browser tab is alive.
         CoreModuleProperties.HEARTBEAT_INTERVAL.set(client, Duration.ofSeconds(30));
@@ -212,13 +217,31 @@ public class SshService {
      * Opens an SSH connection with password auth, from a saved session or ad-hoc credentials. If the
      * saved session has no stored password, the request must carry one.
      *
-     * <p>Answers 429 when {@code dms.ssh.max-connections} connections are already open. Throws
+     * <p>Answers 429 when {@code dms.ssh.max-connections} connections are already open (reason
+     * {@code "server"}) or the owner already has {@code dms.ssh.max-connections-per-user} (reason
+     * {@code "user"}). Throws
      * {@link HostKeyChanged} when the server key no longer matches the pinned one.
      */
     public Connection connect(String owner, OpenRequest r) throws IOException {
         require(r != null);
+        // shortcut: the per-user count ignores connects still in progress, so parallel opens can
+        // briefly exceed it; the global cap below is exact.
+        if (open.values().stream().filter(c -> c.owner().equals(owner)).count() >= perUser)
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "user");
         // Bounds memory on a small pod; each connection holds socket buffers and SSH channel windows.
-        if (open.size() >= limit) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        if (!slots.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "server");
+        boolean kept = false;
+        try {
+            var connection = dial(owner, r);
+            open.put(connection.id(), connection);
+            kept = true;
+            return connection;
+        } finally {
+            if (!kept) slots.release();
+        }
+    }
+
+    private Connection dial(String owner, OpenRequest r) throws IOException {
         String label, host, username, password;
         int port;
         if (r.session() != null) {
@@ -246,10 +269,20 @@ public class SshService {
             label = host;
         }
         var target = new Target(host, port);
-        var session =
-                client.connect(username, host, port, AttributeRepository.ofKeyValuePair(TARGET, target), null)
-                        .verify(TIMEOUT)
-                        .getSession();
+        var future =
+                client.connect(username, host, port, AttributeRepository.ofKeyValuePair(TARGET, target), null);
+        ClientSession session;
+        try {
+            session = future.verify(TIMEOUT).getSession();
+        } catch (IOException | RuntimeException e) {
+            // A connect that completes after the timeout would leave an untracked session open forever
+            // (no idle timeout), so cancel it and close whatever still arrives.
+            future.cancel();
+            future.addListener(f -> {
+                if (f.isConnected()) f.getSession().close(true);
+            });
+            throw e;
+        }
         try {
             session.addPasswordIdentity(password);
             session.auth().verify(TIMEOUT);
@@ -258,15 +291,16 @@ public class SshService {
             if (target.mismatch != null) throw new HostKeyChanged(host, port, target.mismatch);
             throw e;
         }
-        var connection = new Connection(UUID.randomUUID().toString(), owner, label, host, port, session);
-        open.put(connection.id(), connection);
-        return connection;
+        return new Connection(UUID.randomUUID().toString(), owner, label, host, port, session);
     }
 
     /** Closes and forgets a connection; unknown ids are ignored. */
     public void close(String id) {
         var connection = open.remove(id);
-        if (connection != null) connection.session().close(true);
+        if (connection != null) {
+            connection.session().close(true);
+            slots.release();
+        }
     }
 
     /** New SFTP channel on the caller's own open connection; 410 if it is gone or not theirs. */

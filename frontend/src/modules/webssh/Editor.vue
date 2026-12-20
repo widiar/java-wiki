@@ -43,14 +43,18 @@ async function save() {
   finally { saving.value = false; emit('saving', false) }
 }
 
+// The tab can close while the file downloads; then no editor may be created afterwards.
+let unmounted = false
 onMounted(async () => {
   try {
     const response = await request(connectionPath(props.connection, 'download', props.path))
     const file = decodeText(new Uint8Array(await response.arrayBuffer()))
+    if (unmounted) return
     if (!file) { unsupported.value = 'This is a binary or non UTF-8 file and cannot be edited.'; return }
     bom = file.bom
     lineEnding.value = file.crlf ? 'CRLF' : 'LF'
     const parser = await syntax(props.name)
+    if (unmounted) return
     view = new EditorView({
       parent: box.value!,
       state: EditorState.create({
@@ -74,7 +78,7 @@ onMounted(async () => {
   finally { loading.value = false }
 })
 watch(() => props.active, active => { if (active) view?.focus() })
-onBeforeUnmount(() => view?.destroy())
+onBeforeUnmount(() => { unmounted = true; view?.destroy() })
 </script>
 
 <template>

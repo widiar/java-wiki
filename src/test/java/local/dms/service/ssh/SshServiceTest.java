@@ -70,7 +70,7 @@ class SshServiceTest {
     @TempDir Path root;
     SshServer server;
     Memory db = new Memory();
-    SshService ssh = new SshService(db, KEY, 2);
+    SshService ssh = new SshService(db, KEY, 3, 2);
 
     SshServer start(KeyPair hostKey, int port) throws Exception {
         var s = SshServer.setUpDefaultServer();
@@ -149,7 +149,7 @@ class SshServiceTest {
         org.mockito.Mockito.when(socket.getId()).thenReturn("s1");
         org.mockito.Mockito.when(socket.getPrincipal()).thenReturn(() -> "wi");
         org.mockito.Mockito.doAnswer(call -> frames.add(call.getArgument(0))).when(socket).sendMessage(org.mockito.ArgumentMatchers.any());
-        var handler = new local.dms.controller.ssh.SshTerminalHandler(ssh, new tools.jackson.databind.json.JsonMapper());
+        var handler = new local.dms.controller.ssh.SshTerminalHandler(ssh, new tools.jackson.databind.json.JsonMapper(), java.time.Duration.ofMinutes(30));
         handler.afterConnectionEstablished(socket);
         handler.handleMessage(socket, new org.springframework.web.socket.TextMessage(
                 "{\"host\":\"127.0.0.1\",\"port\":" + server.getPort() + ",\"username\":\"deploy\",\"password\":\"secret\"}"));
@@ -164,6 +164,27 @@ class SshServiceTest {
             prompt.append(StandardCharsets.UTF_8.decode(payload));
         }
         handler.afterConnectionClosed(socket, org.springframework.web.socket.CloseStatus.NORMAL);
+    }
+
+    @Test
+    void terminalClosesAnIdleShellOnTheNextPing() throws Exception {
+        var frames = new java.util.concurrent.LinkedBlockingQueue<Object>();
+        var attributes = new HashMap<String, Object>();
+        var socket = org.mockito.Mockito.mock(org.springframework.web.socket.WebSocketSession.class);
+        org.mockito.Mockito.when(socket.getAttributes()).thenReturn(attributes);
+        org.mockito.Mockito.when(socket.isOpen()).thenReturn(true);
+        org.mockito.Mockito.when(socket.getId()).thenReturn("s2");
+        org.mockito.Mockito.when(socket.getPrincipal()).thenReturn(() -> "wi");
+        org.mockito.Mockito.doAnswer(call -> frames.add(call.getArgument(0))).when(socket).sendMessage(org.mockito.ArgumentMatchers.any());
+        var handler = new local.dms.controller.ssh.SshTerminalHandler(ssh, new tools.jackson.databind.json.JsonMapper(), java.time.Duration.ZERO);
+        handler.afterConnectionEstablished(socket);
+        handler.handleMessage(socket, new org.springframework.web.socket.TextMessage(
+                "{\"host\":\"127.0.0.1\",\"port\":" + server.getPort() + ",\"username\":\"deploy\",\"password\":\"secret\"}"));
+        handler.handleMessage(socket, new org.springframework.web.socket.TextMessage("{\"type\":\"ping\"}"));
+        org.mockito.Mockito.verify(socket).close(org.springframework.web.socket.CloseStatus.GOING_AWAY);
+        assertTrue(frames.stream().anyMatch(f -> f instanceof org.springframework.web.socket.TextMessage t
+                && t.getPayload().contains("without activity")));
+        handler.afterConnectionClosed(socket, org.springframework.web.socket.CloseStatus.GOING_AWAY);
     }
 
     @Test
@@ -227,10 +248,18 @@ class SshServiceTest {
         assertEquals("original", Files.readString(root.resolve("keep.conf")));
         ssh.upload("wi", id, "/keep.conf", 7, new ByteArrayInputStream("updated".getBytes(StandardCharsets.UTF_8)));
         assertEquals("updated", Files.readString(root.resolve("keep.conf")));
-        // The connection cap (2 here) refuses a third open connection.
+        // Per-user cap (2 here) refuses wi's third connection; the global cap (3) refuses a fourth.
         var second = ssh.connect("wi", adhoc("secret"));
-        assertEquals(429, assertThrows(ResponseStatusException.class, () -> ssh.connect("wi", adhoc("secret"))).getStatusCode().value());
+        var perUser = assertThrows(ResponseStatusException.class, () -> ssh.connect("wi", adhoc("secret")));
+        assertEquals(429, perUser.getStatusCode().value());
+        assertEquals("user", perUser.getReason());
+        var third = ssh.connect("other", adhoc("secret"));
+        var global = assertThrows(ResponseStatusException.class, () -> ssh.connect("other", adhoc("secret")));
+        assertEquals("server", global.getReason());
+        ssh.close(third.id());
         ssh.close(second.id());
+        // Closing released the slots: a new connection fits again.
+        ssh.close(ssh.connect("other", adhoc("secret")).id());
         ssh.close(id);
         assertEquals(410, assertThrows(ResponseStatusException.class, () -> ssh.list("wi", id, "/")).getStatusCode().value());
     }

@@ -5,6 +5,8 @@ spring:
   servlet:
     multipart:
       max-file-size: 5242880B
+      # One page save carries all its new images (about 4-5 at the 5 MB file limit).
+      max-request-size: 26214400B
 
   datasource:
     hikari:
@@ -24,3 +26,7 @@ dms:
   ssh:
     # Total open WebSSH connections per app instance (all admins together), not per user.
     max-connections: 20
+    # Open WebSSH connections per admin at the same time.
+    max-connections-per-user: 5
+    # A terminal with neither keystrokes nor output for this many minutes is closed.
+    idle-minutes: 30

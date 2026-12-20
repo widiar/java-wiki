@@ -29,32 +29,38 @@ function reveal(event: MouseEvent | KeyboardEvent) {
 const calendar = ref(false)
 const exporting = ref(false)
 const busy = ref(true)
-let request = 0
+let loading: AbortController | undefined
 
 /**
  * Loads the public tree and the page named by the hash into a read-only editor.
- * `request` drops results of an older load that finished after a newer one started.
+ * A newer load aborts the older one's requests. The public tree is reused between navigations and
+ * fetched again on the first load, with `refresh` (page restored from the back/forward cache), or
+ * when the target page is missing from it.
  */
-async function load() {
+async function load(refresh = false) {
   restricted.value = false
   calendar.value = location.hash === "#calendar"
   exporting.value = props.account?.role === 'KLA' && location.hash === "#database-exporter"
-  const token = ++request
+  loading?.abort()
+  const { signal } = loading = new AbortController()
   current.value = undefined
   editor.value?.destroy()
   editor.value = undefined
   error.value = ''
   busy.value = true
   try {
-    pages.value = []
-    const tree = await api<typeof pages.value>('public/pages')
-    if (token !== request) return
+    const fetchTree = () => api<typeof pages.value>('public/pages', 'GET', undefined, signal)
+    const fresh = refresh || !pages.value.length
+    let tree = fresh ? await fetchTree() : pages.value
+    if (signal.aborted) return
     pages.value = tree
     if (calendar.value || exporting.value) return
-    const id = await pageFromHash(location.hash, tree, query => api<number>('public/resolve?' + query))
-    if (token !== request || id === undefined) return
-    const page = await api<Page>('public/pages/' + id)
-    if (token !== request) return
+    const id = await pageFromHash(location.hash, tree, query => api<number>('public/resolve?' + query, 'GET', undefined, signal))
+    if (signal.aborted || id === undefined) return
+    // Home (id 0) lives outside the tree.
+    if (id && !fresh && !tree.some(item => item.id === id)) pages.value = tree = await fetchTree()
+    const page = await api<Page>('public/pages/' + id, 'GET', undefined, signal)
+    if (signal.aborted) return
     editor.value = new Editor({
       extensions: documentExtensions(draftFiles(), true),
       content: JSON.parse(page.content), editable: false,
@@ -62,21 +68,23 @@ async function load() {
     current.value = page
     canonicalHash(tree, page.id)
   } catch (e) {
-    if (token === request) error.value = message(e)
+    if (!signal.aborted) error.value = message(e)
   } finally {
-    if (token === request) busy.value = false
+    if (!signal.aborted) busy.value = false
   }
 }
+const navigate = () => load()
+const reopen = () => load(true)
 
 onMounted(() => {
   load()
-  window.addEventListener('hashchange', load)
-  window.addEventListener('pageshow', load)
+  window.addEventListener('hashchange', navigate)
+  window.addEventListener('pageshow', reopen)
 })
 onUnmounted(() => {
-  request++
-  window.removeEventListener('hashchange', load)
-  window.removeEventListener('pageshow', load)
+  loading?.abort()
+  window.removeEventListener('hashchange', navigate)
+  window.removeEventListener('pageshow', reopen)
   editor.value?.destroy()
 })
 </script>

@@ -11,7 +11,7 @@ export class RequestError extends Error {
  * Plain objects go as JSON; FormData/Blob as-is. A 401 fires `session-expired` and a 403 fires
  * `session-check` on window, so the shell can react; any non-2xx throws RequestError.
  */
-export async function request(path: string, method = 'GET', data?: unknown): Promise<Response> {
+export async function request(path: string, method = 'GET', data?: unknown, signal?: AbortSignal): Promise<Response> {
   const headers = new Headers()
   if (method !== 'GET') {
     const response = await fetch('/api/csrf', { cache: 'no-store' })
@@ -21,15 +21,15 @@ export async function request(path: string, method = 'GET', data?: unknown): Pro
   }
   const body = data instanceof FormData || data instanceof Blob ? data : JSON.stringify(data)
   if (typeof body === 'string') headers.set('Content-Type', 'application/json')
-  const result = await fetch('/api/' + path, { method, body, headers })
+  const result = await fetch('/api/' + path, { method, body, headers, signal })
   if (result.status === 401) window.dispatchEvent(new Event('session-expired'))
   if (result.status === 403) window.dispatchEvent(new Event('session-check'))
   if (!result.ok) throw new RequestError(result.status)
   return result
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-  const result = await request(path,method,data)
+export async function api<T>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal): Promise<T> {
+  const result = await request(path,method,data,signal)
   return result.status === 204 ? undefined as T : result.json()
 }
 

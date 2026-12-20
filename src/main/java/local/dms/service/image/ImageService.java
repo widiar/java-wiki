@@ -28,11 +28,26 @@ public class ImageService {
         this.db = db;
     }
 
+    /** A validated upload with its new random id, not stored yet. */
+    public record Upload(Image image, byte[] data) {}
+
     /** Validates the upload and stores it under a new random id. */
     public Image save(byte[] data) {
-        var image = new Image(UUID.randomUUID(), detect(data));
-        db.insert(image, data);
-        return image;
+        var upload = prepare(data);
+        store(upload);
+        return upload.image();
+    }
+
+    /**
+     * Validates and decodes the upload without touching the database, so callers can run this slow
+     * step before they open a transaction.
+     */
+    public Upload prepare(byte[] data) {
+        return new Upload(new Image(UUID.randomUUID(), detect(data)), data);
+    }
+
+    public void store(Upload upload) {
+        db.insert(upload.image(), upload.data());
     }
 
     /**

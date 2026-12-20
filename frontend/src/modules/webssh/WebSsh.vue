@@ -17,7 +17,7 @@ const tabs = ref<Tab[]>([])
 const active = ref<number>()
 const editing = ref<SshSession | null>()
 const removing = ref<SshSession>()
-// Sessions without a saved password: asked before each connect and reconnect, kept only in the tab.
+// Sessions without a saved password: asked before each connect and reconnect, dropped once connected.
 const asking = ref<{ session: SshSession; tab?: Tab }>()
 const typed = ref('')
 const error = ref('')
@@ -93,6 +93,14 @@ function submitPassword() {
   if (request.tab) update(request.tab, { target, state: 'connecting', attempt: request.tab.attempt + 1 })
   else open(request.session.name, request.session.host, request.session.port, target, request.session)
 }
+/**
+ * A typed password for a saved session is dropped once connected; Reconnect asks again. Ad-hoc
+ * targets from an Infrastructure card keep theirs, since there is nothing to ask against.
+ */
+function ready(tab: Tab, info: Ready) {
+  const target = 'session' in tab.target ? { session: tab.target.session } : tab.target
+  update(tab, { info, state: 'connected', target })
+}
 function close(tab: Tab) {
   const index = tabs.value.indexOf(tab)
   tabs.value.splice(index, 1)
@@ -161,7 +169,7 @@ onMounted(() => {
       </nav>
       <div class="body">
         <Terminal v-for="tab in tabs" v-show="tab.key === active" :key="tab.key + '-' + tab.attempt" :target="tab.target" :host="tab.host" :port="tab.port"
-          :active="tab.key === active" :ask="!!tab.ask" @ask="ask(tab.ask!, tab)" @ready="update(tab, { info: $event, state: 'connected' })" @closed="update(tab, { info: undefined, state: 'closed' })" />
+          :active="tab.key === active" :ask="!!tab.ask" @ask="ask(tab.ask!, tab)" @ready="ready(tab, $event)" @closed="update(tab, { info: undefined, state: 'closed' })" />
         <Editor v-for="tab in editors" v-show="tab.key === active" :key="tab.key" :connection="tab.connection" :path="tab.path"
           :name="tab.name" :active="tab.key === active" @dirty="patchEditor(tab, { dirty: $event })"
           @saving="patchEditor(tab, { saving: $event })" @download="downloadFile(tab); closeEditor(tab, true)" />

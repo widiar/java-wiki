@@ -41,7 +41,7 @@ async function restoredSpace() {
   notice.value = 'Space restored.'
   try {
     spaces.value = await api<Space[]>('spaces')
-    await load()
+    await load(true)
   } catch (e) { error.value = message(e) }
 }
 const options = ref<Item>()
@@ -93,7 +93,7 @@ const managingUsers = ref(false)
 const trash = ref(false)
 const draftKey = ref(0)
 const dirty = ref(false)
-let request = 0
+let loading: AbortController | undefined
 let activeHash = location.hash
 
 function markDirty(value: boolean) {
@@ -160,8 +160,10 @@ async function remove() {
     await api('pages/' + target.value.id, 'DELETE')
     notice.value = 'Page moved to Trash.'
     removing.value = false
-    if (current.value?.id === target.value.id) location.hash = 'trash'
-    else pages.value = pages.value.filter(p => p.id !== target.value?.id)
+    const id = target.value.id
+    // load() reuses the cached tree, so drop the page here even when leaving for Trash.
+    pages.value = pages.value.filter(p => p.id !== id)
+    if (current.value?.id === id) location.hash = 'trash'
   } catch (e) {
     actionError.value = pages.value.some(p => p.parent === target.value?.id)
       ? 'Move or delete child pages first.' : message(e)
@@ -210,9 +212,13 @@ function move() {
 
 /**
  * Shows the view named by the hash (calendar, users, exporter, ssh, trash) or loads the page it
- * points to. `serial` drops responses from an older load that finished late.
+ * points to. A newer load aborts the older one's requests.
+ *
+ * The sidebar tree is reused between navigations. It is fetched again on the first load, with
+ * `refresh`, or when the target page is missing from it (created, restored or renamed elsewhere).
+ * Changes made by other admins show up only then or after a reload.
  */
-async function load() {
+async function load(refresh = false) {
   removing.value = false
   options.value = undefined
   creating.value = undefined
@@ -222,18 +228,23 @@ async function load() {
   sshOpen.value = location.hash === '#ssh'
   trash.value = location.hash === '#trash'
   moving.value = false
-  const serial = ++request
+  loading?.abort()
+  const { signal } = loading = new AbortController()
   error.value = ''
   try {
-    const items = await api<Item[]>('pages')
-    const id = await pageFromHash(location.hash, items, query => api<number>('pages/resolve?' + query))
-    const page = id !== undefined ? await api<Document>('pages/' + id) : undefined
-    if (serial !== request) return
+    const tree = () => api<Item[]>('pages', 'GET', undefined, signal)
+    const fresh = refresh || !pages.value.length
+    let items = fresh ? await tree() : pages.value
+    const id = await pageFromHash(location.hash, items, query => api<number>('pages/resolve?' + query, 'GET', undefined, signal))
+    // Home (id 0) lives outside the tree.
+    if (id && !fresh && !items.some(item => item.id === id)) items = await tree()
+    const page = id !== undefined ? await api<Document>('pages/' + id, 'GET', undefined, signal) : undefined
+    if (signal.aborted) return
     pages.value = items
     current.value = page
     activeHash = canonicalHash(items, page?.id)
   } catch (e) {
-    if (serial === request) error.value = message(e)
+    if (!signal.aborted) error.value = message(e)
   }
 }
 
@@ -254,7 +265,10 @@ onMounted(() => {
   load()
   window.addEventListener('hashchange', navigate)
 })
-onUnmounted(() => window.removeEventListener('hashchange', navigate))
+onUnmounted(() => {
+  loading?.abort()
+  window.removeEventListener('hashchange', navigate)
+})
 </script>
 
 <template>

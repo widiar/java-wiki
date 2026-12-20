@@ -21,6 +21,10 @@ import java.util.Arrays;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Text frames carry JSON control messages, binary frames carry terminal bytes. The first text
@@ -30,22 +34,72 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
     private static final String CONNECTION = "ssh.connection";
     private static final String SHELL = "ssh.shell";
     private static final String SENDER = "ssh.sender";
+    private static final String OUTPUT = "ssh.output";
+    private static final String PENDING = "ssh.pending";
+    private static final String ACTIVE = "ssh.active";
+    private static final long PENDING_LIMIT = 1024 * 1024;
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SshTerminalHandler.class);
 
     private final SshService ssh;
     private final JsonMapper json;
+    private final Duration idle;
 
-    public SshTerminalHandler(SshService ssh, JsonMapper json) {
+    /** {@code idle}: a shell with neither keystrokes nor output for this long is closed. */
+    public SshTerminalHandler(SshService ssh, JsonMapper json, Duration idle) {
         this.ssh = ssh;
         this.json = json;
+        this.idle = idle;
     }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
-        // Output beyond 1 MB unsent (a stalled browser) closes the socket instead of growing the heap.
-        session.getAttributes()
-                .put(SENDER, new ConcurrentWebSocketSessionDecorator(session, 30_000, 1024 * 1024));
+        var attributes = session.getAttributes();
+        attributes.put(SENDER, new ConcurrentWebSocketSessionDecorator(session, 30_000, 1024 * 1024));
+        // Terminal output is sent from this socket's own virtual thread, never from the MINA IO
+        // threads that all SSH connections share: a slow browser then blocks only itself.
+        attributes.put(OUTPUT, Executors.newSingleThreadExecutor(Thread.ofVirtual().name("ssh-output").factory()));
+        attributes.put(PENDING, new AtomicLong());
+        attributes.put(ACTIVE, new AtomicLong(System.nanoTime()));
+    }
+
+    private static AtomicLong counter(WebSocketSession session, String name) {
+        return (AtomicLong) session.getAttributes().get(name);
+    }
+
+    private static void closeQuietly(WebSocketSession session, CloseStatus status) {
+        try {
+            session.close(status);
+        } catch (IOException ignored) {
+            // The socket is already gone.
+        }
+    }
+
+    /**
+     * Queues terminal output for the browser. Over 1 MB still unsent means the browser cannot keep
+     * up, so the socket is closed instead of growing the heap.
+     */
+    private static void output(WebSocketSession session, byte[] bytes) {
+        if (!session.isOpen()) return;
+        var pending = counter(session, PENDING);
+        if (pending.addAndGet(bytes.length) > PENDING_LIMIT) {
+            pending.addAndGet(-bytes.length);
+            closeQuietly(session, CloseStatus.SESSION_NOT_RELIABLE);
+            return;
+        }
+        try {
+            ((ExecutorService) session.getAttributes().get(OUTPUT)).execute(() -> {
+                try {
+                    if (session.isOpen()) sender(session).sendMessage(new BinaryMessage(bytes));
+                } catch (IOException | RuntimeException e) {
+                    closeQuietly(session, CloseStatus.SESSION_NOT_RELIABLE);
+                } finally {
+                    pending.addAndGet(-bytes.length);
+                }
+            });
+        } catch (RejectedExecutionException closed) {
+            pending.addAndGet(-bytes.length);
+        }
     }
 
     private static WebSocketSession sender(WebSocketSession session) {
@@ -67,6 +121,9 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
      *
      * <p>Reply sequence: {@code ready} (connection id, label, host, port, home dir), then terminal
      * output as binary frames. Failures send {@code error} or {@code hostKeyChanged} and close.
+     *
+     * <p>The browser pings every 30 s, so the idle check runs here: a shell with neither keystrokes
+     * nor output for {@code idle} is closed. Running commands that print (tail -f) stay open.
      */
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
@@ -74,6 +131,12 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
         int cols = size(body.path("cols"), 80), rows = size(body.path("rows"), 24);
         var shell = (ChannelShell) session.getAttributes().get(SHELL);
         if (shell != null) {
+            if (System.nanoTime() - counter(session, ACTIVE).get() > idle.toNanos()) {
+                send(session, Map.of("type", "error", "message",
+                        "Closed after " + idle.toMinutes() + " minutes without activity."));
+                session.close(CloseStatus.GOING_AWAY);
+                return;
+            }
             if ("resize".equals(body.path("type").asString(""))) shell.sendWindowChange(cols, rows);
             return;
         }
@@ -98,9 +161,11 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
             session.close(CloseStatus.NORMAL);
             return;
         } catch (ResponseStatusException e) {
-            send(session, Map.of("type", "error", "message", e.getStatusCode().value() == 429
-                    ? "Too many open SSH connections on the server. Close a tab and try again."
-                    : "Invalid or unknown session."));
+            String text = e.getStatusCode().value() != 429 ? "Invalid or unknown session."
+                    : "user".equals(e.getReason())
+                            ? "You already have the maximum number of open SSH connections. Close a tab and try again."
+                            : "Too many open SSH connections on the server. Close a tab and try again.";
+            send(session, Map.of("type", "error", "message", text));
             session.close(CloseStatus.NORMAL);
             return;
         } catch (IllegalArgumentException e) {
@@ -134,9 +199,9 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
                     }
 
                     @Override
-                    public void write(byte[] b, int off, int len) throws IOException {
-                        if (session.isOpen())
-                            sender(session).sendMessage(new BinaryMessage(Arrays.copyOfRange(b, off, off + len)));
+                    public void write(byte[] b, int off, int len) {
+                        counter(session, ACTIVE).set(System.nanoTime());
+                        output(session, Arrays.copyOfRange(b, off, off + len));
                     }
                 };
         channel.setOut(out);
@@ -179,6 +244,7 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
     protected void handleBinaryMessage(WebSocketSession session, BinaryMessage message) throws IOException {
         var shell = (ChannelShell) session.getAttributes().get(SHELL);
         if (shell == null) return;
+        counter(session, ACTIVE).set(System.nanoTime());
         var in = shell.getInvertedIn();
         var payload = message.getPayload();
         byte[] bytes = new byte[payload.remaining()];
@@ -190,6 +256,8 @@ public class SshTerminalHandler extends AbstractWebSocketHandler {
     /** Closing the tab or socket also closes its SSH connection. */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        // Without shutdown the output thread would wait for work forever: one zombie per socket.
+        if (session.getAttributes().get(OUTPUT) instanceof ExecutorService output) output.shutdownNow();
         var id = session.getAttributes().get(CONNECTION);
         if (id instanceof String value && !value.isEmpty()) ssh.close(value);
     }

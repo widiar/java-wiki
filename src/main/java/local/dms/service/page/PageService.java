@@ -15,14 +15,11 @@ import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.security.Principal;
 import java.util.HashMap;
 import java.util.List;
@@ -130,13 +127,14 @@ public class PageService {
     /**
      * Saves a page with optimistic locking on {@code modified} (409 if it changed meanwhile).
      *
-     * <p>Steps: validate the document, update the slug if the title changed, store new uploaded images
-     * and replace their draft ids, encrypt infrastructure credentials, write the row, then rebuild the
+     * <p>{@code drafts} are uploads already validated by {@link ImageService#prepare}, keyed by draft
+     * id. Steps: validate the document, update the slug if the title changed, store new uploaded
+     * images and replace their draft ids, encrypt infrastructure credentials, write the row, then rebuild the
      * page's graph and image link tables.
      */
     @Transactional
     public PageDetails save(
-            long id, SavePage input, Map<String, MultipartFile> files, Principal user) {
+            long id, SavePage input, Map<String, ImageService.Upload> drafts, Principal user) {
         if (id == 0 && !"PUBLIC".equals(input.visibility())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
@@ -148,7 +146,7 @@ public class PageService {
         String title = title(input.title());
         String slug = id == 0 ? "home" : rename(id, title);
         Map<String, UUID> refs = new HashMap<>();
-        resolveImages(input.content(), files, refs);
+        resolveImages(input.content(), drafts, refs);
         Infrastructure.transform(input.content(), id, infrastructureKey, true);
         if (db.save(id, input, title, slug, user.getName()) != 1) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -179,17 +177,17 @@ public class PageService {
 
     /** Finds every image/diagram node (including each page of a multi-page diagram). */
     private void resolveImages(
-            JsonNode node, Map<String, MultipartFile> files, Map<String, UUID> refs) {
+            JsonNode node, Map<String, ImageService.Upload> drafts, Map<String, UUID> refs) {
         if (java.util.Set.of("image", "diagram").contains(node.path("type").asString(""))) {
             DocumentValidator.require(node.path("attrs").isObject());
-            resolveImage((ObjectNode) node.get("attrs"), files, refs);
+            resolveImage((ObjectNode) node.get("attrs"), drafts, refs);
             if ("diagram".equals(node.path("type").asString(""))) {
                 for (JsonNode page : node.path("attrs").path("pages")) {
-                    resolveImage((ObjectNode) page, files, refs);
+                    resolveImage((ObjectNode) page, drafts, refs);
                 }
             }
         }
-        for (JsonNode child : node.path("content")) resolveImages(child, files, refs);
+        for (JsonNode child : node.path("content")) resolveImages(child, drafts, refs);
     }
 
     /**
@@ -198,20 +196,17 @@ public class PageService {
      * they cannot be cleaned up before the links are written.
      */
     private void resolveImage(
-            ObjectNode attrs, Map<String, MultipartFile> files, Map<String, UUID> refs) {
+            ObjectNode attrs, Map<String, ImageService.Upload> drafts, Map<String, UUID> refs) {
         String key = attrs.path("id").asString("");
         UUID image =
                 refs.computeIfAbsent(
                         key,
                         value -> {
                             if (value.startsWith("draft-")) {
-                                MultipartFile file = files.get(value);
-                                DocumentValidator.require(file != null);
-                                try {
-                                    return images.save(file.getBytes()).id();
-                                } catch (IOException failure) {
-                                    throw new UncheckedIOException(failure);
-                                }
+                                var upload = drafts.get(value);
+                                DocumentValidator.require(upload != null);
+                                images.store(upload);
+                                return upload.image().id();
                             }
                             DocumentValidator.require(
                                     value.matches("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}"));

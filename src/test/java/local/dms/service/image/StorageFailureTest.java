@@ -32,6 +32,19 @@ class StorageFailureTest {
     }
 
     @Test
+    void prepareValidatesWithoutTouchingTheDatabase() throws Exception {
+        var store = new ImageService(new ImageRepository(db));
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(
+                new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+        var upload = store.prepare(out.toByteArray());
+        assertEquals("image/png", upload.image().type());
+        verifyNoInteractions(db);
+        store.store(upload);
+        verify(db).update(anyString(), eq(upload.image().id()), eq("image/png"), eq(upload.data()));
+    }
+
+    @Test
     void noFilesystemWorkerOrDirectoryIsRequired() throws Exception {
         var resource = new org.springframework.core.io.ClassPathResource("application-local.yaml");
         assertFalse(

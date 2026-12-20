@@ -26,13 +26,18 @@ const chosen = computed(() => entries.value.find(e => e.path === selected.value)
 const clipboard = ref<{ entry: SftpEntry; cut: boolean }>()
 const removing = ref<SftpEntry>()
 
+// Only the newest listing is shown: a slower, older one must not replace the folder the user opened last.
+let listing = 0
 async function load(dir = cwd.value) {
+  const token = ++listing
   error.value = ''
   try {
-    entries.value = await api<SftpEntry[]>(connectionPath(props.connection, 'files', dir))
+    const result = await api<SftpEntry[]>(connectionPath(props.connection, 'files', dir))
+    if (token !== listing) return
+    entries.value = result
     cwd.value = dir
     selected.value = undefined
-  } catch (e) { error.value = sftpMessage(e) }
+  } catch (e) { if (token === listing) error.value = sftpMessage(e) }
 }
 watch(() => props.connection, () => load(props.home), { immediate: true })
 

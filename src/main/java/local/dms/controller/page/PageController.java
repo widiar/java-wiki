@@ -5,19 +5,22 @@ import local.dms.domain.dto.page.MovePage;
 import local.dms.domain.dto.page.PageDetails;
 import local.dms.domain.dto.page.PageItem;
 import local.dms.domain.dto.page.SavePage;
+import local.dms.service.image.ImageService;
 import local.dms.service.page.PageService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.security.Principal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/pages")
-public record PageController(PageService service) {
+public record PageController(PageService service, ImageService images) {
     @PostMapping
     public long create(@RequestBody CreatePage input, Principal user) {
         return service.create(input, user);
@@ -49,7 +52,15 @@ public record PageController(PageService service) {
             @PathVariable long id,
             @RequestPart("page") SavePage input,
             @RequestParam Map<String, MultipartFile> files,
-            Principal user) {
-        return service.save(id, input, files, user);
+            Principal user)
+            throws IOException {
+        // Decode uploads here, outside PageService.save's transaction: decoding is slow and the
+        // transaction holds the space lock and a pool connection.
+        var drafts = new HashMap<String, ImageService.Upload>();
+        for (var entry : files.entrySet()) {
+            if (entry.getKey().startsWith("draft-"))
+                drafts.put(entry.getKey(), images.prepare(entry.getValue().getBytes()));
+        }
+        return service.save(id, input, drafts, user);
     }
 }

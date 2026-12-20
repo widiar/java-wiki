@@ -94,3 +94,34 @@ it('shows the admin restriction and opens sign-in when a guest clicks blurred te
   expect(view.find('input[name=username]').exists()).toBe(true)
   view.unmount()
 })
+
+it('reuses the public tree between pages, refetches it for an unknown page, and aborts a superseded load', async () => {
+  history.replaceState(null, '', '#page-1')
+  const doc = '{"type":"doc","content":[{"type":"paragraph"}]}'
+  const tree = [1, 2].map(id => ({ id, space: 1, spaceName: 'S', parent: null, title: 'P' + id, slug: 'p' + id, spaceSlug: 's' }))
+  let slow: AbortSignal | undefined
+  vi.mocked(api).mockReset().mockImplementation(async (url: string, _m?: string, _d?: unknown, signal?: AbortSignal) => {
+    if (url === 'public/pages') return tree
+    if (url === 'public/pages/2' && !slow) { slow = signal; return new Promise(() => {}) }
+    return { id: Number(url.split('/').pop()), title: 'Page', content: doc }
+  })
+  const view = mount(App)
+  await flushPromises()
+  const treeCalls = () => vi.mocked(api).mock.calls.filter(([url]) => url === 'public/pages').length
+  expect(treeCalls()).toBe(1)
+  history.replaceState(null, '', '#page-2')
+  window.dispatchEvent(new Event('hashchange'))
+  await flushPromises()
+  expect(slow?.aborted).toBe(false)
+  history.replaceState(null, '', '#page-1')
+  window.dispatchEvent(new Event('hashchange'))
+  await flushPromises()
+  expect(slow?.aborted).toBe(true)
+  expect(treeCalls()).toBe(1)
+  history.replaceState(null, '', '#page-5')
+  window.dispatchEvent(new Event('hashchange'))
+  await flushPromises()
+  expect(treeCalls()).toBe(2)
+  view.unmount()
+  history.replaceState(null, '', '/')
+})

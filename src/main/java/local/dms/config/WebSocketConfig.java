@@ -3,6 +3,7 @@ package local.dms.config;
 import local.dms.controller.ssh.SshTerminalHandler;
 import local.dms.service.ssh.SshService;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,8 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
+
 /** Registers the SSH terminal WebSocket endpoint and sizes the servlet WebSocket container. */
 @Configuration
 @EnableWebSocket
@@ -20,16 +23,19 @@ import tools.jackson.databind.json.JsonMapper;
 public class WebSocketConfig implements WebSocketConfigurer {
     private final SshService ssh;
     private final JsonMapper json;
+    private final Duration idle;
 
-    public WebSocketConfig(SshService ssh, JsonMapper json) {
+    public WebSocketConfig(
+            SshService ssh, JsonMapper json, @Value("${dms.ssh.idle-minutes:30}") long idleMinutes) {
         this.ssh = ssh;
         this.json = json;
+        this.idle = Duration.ofMinutes(idleMinutes);
     }
 
     // Same-origin only (Spring default without allowed origins); SecurityConfig limits it to ADMIN.
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(new SshTerminalHandler(ssh, json), "/api/ssh/terminal");
+        registry.addHandler(new SshTerminalHandler(ssh, json, idle), "/api/ssh/terminal");
     }
 
     @Bean
