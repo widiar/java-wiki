@@ -3,10 +3,12 @@ import { ref, shallowRef, watch } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { CellSelection } from '@tiptap/pm/tables'
 import { edge, resize } from './tableSize'
+import CellColorsDialog from './CellColorsDialog.vue'
 import TableMenu from './TableMenu.vue'
 
 const props = defineProps<{ editor?: Editor; enabled: boolean }>()
 const menu = ref<{ x: number; y: number }>()
+const coloring = ref(false)
 const cursor = ref('')
 type Hit = NonNullable<ReturnType<typeof edge>>
 const drag = shallowRef<{ hit: Hit; start: number; size: number; box: DOMRect; pointer: number; cross: number }>()
@@ -64,7 +66,7 @@ function context(event: MouseEvent) {
   if (editor.isActive('table')) menu.value = { x: event.clientX, y: event.clientY }
 }
 watch(() => props.enabled && props.editor, (editor, _, cleanup) => {
-  const reset = () => { drag.value = undefined; menu.value = undefined; cursor.value = '' }
+  const reset = () => { coloring.value = false; drag.value = undefined; menu.value = undefined; cursor.value = '' }
   reset()
   if (!editor) return
   editor.on('update', reset)
@@ -84,7 +86,9 @@ watch(() => props.enabled && props.editor, (editor, _, cleanup) => {
       <span :style="drag.hit.row ? { left: (drag.cross - drag.box.left) + 'px', bottom: '4px' }
         : { right: '4px', top: (drag.cross - drag.box.top) + 'px' }">{{ size }} px</span>
     </div>
-    <TableMenu v-if="menu && editor" :editor="editor" v-bind="menu" @close="menu = undefined" />
+    <TableMenu v-if="menu && editor" :editor="editor" v-bind="menu" @close="menu = undefined"
+      @colors="menu = undefined; coloring = true" />
+    <CellColorsDialog v-if="coloring && editor" :editor="editor" @close="coloring = false" />
   </div>
 </template>
 

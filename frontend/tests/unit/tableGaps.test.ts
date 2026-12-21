@@ -129,3 +129,26 @@ it('deletes only the selected rows in the middle of a long table', async () => {
   view.unmount()
   editor.destroy()
 })
+
+it('colors the right-clicked cell, resets one color and supports undo', async () => {
+  const { editor, view } = await editableTable()
+  async function open() {
+    await view.findAll('td')[3].trigger('contextmenu')
+    await view.findAll('.table-menu button').find(b => b.text() === 'Cell colors')!.trigger('click')
+  }
+  await open()
+  expect(view.get('.sample').text()).toBe('1 selected cell')
+  await view.get('input[aria-label="Background"]').setValue('#224466')
+  await view.get('input[aria-label="Text"]').setValue('#ffffff')
+  await view.get('.cell-colors').trigger('submit')
+  expect(view.findAll('[data-cell-fill="#224466"]').map(c => c.text())).toEqual(['D'])
+  await open()
+  await view.get('[aria-label="Reset Background"]').trigger('click')
+  await view.get('.cell-colors').trigger('submit')
+  expect(view.findAll('[data-cell-fill]')).toHaveLength(0)
+  expect(view.findAll('[data-cell-ink="#ffffff"]')).toHaveLength(1)
+  editor.commands.undo()
+  expect(view.findAll('[data-cell-fill]')).toHaveLength(1)
+  view.unmount()
+  editor.destroy()
+})

@@ -107,6 +107,10 @@ Antarmuka berbahasa Inggris, dengan tema terang atau gelap dari tombol tema.
 
 Saat mengedit, buka **Excel**, pilih file `.xlsx` hingga 5 MiB, pilih worksheet, lalu tekan **Insert table** dan **Save**. Batas 10.000 sel mencakup seluruh area gabungan. Impor mempertahankan nilai, sel gabungan horizontal dan vertikal, warna latar solid, serta warna teks sel. Warna dari aturan bersyarat dan format lain seperti border tidak ikut diimpor. File Excel asli tidak disimpan. Ekspor hanya menyertakan nilai.
 
+### Warna sel
+
+Dalam mode edit, pilih satu atau beberapa sel. Klik kanan di dalam pilihan lalu pilih **Cell colors**, atau gunakan tombol yang sama di toolbar. Hanya sel yang dipilih yang berubah. Pilih **Background** dan **Text** secara terpisah. **Mixed** berarti warna sel bervariasi dan akan dipertahankan jika tidak diubah. **Reset** menghapus warna khusus. Tekan **Apply** dan simpan halaman. Sel gabungan selalu diwarnai secara utuh.
+
 ### Filter dan urutan tabel
 
 Saat mengedit, klik sel dan buka **Table settings** di toolbar. **Header row** menjadikan baris pertama sebagai judul kolom. **Header column** menandai kolom pertama sebagai judul baris. Aktifkan **Sticky header** agar judul tetap terlihat saat menggulir tabel, dan **Enable filter and sort** untuk mengaktifkan kontrol pembaca. Tekan **Apply**, lalu **Save**. Pengaturan ini berlaku per tabel.

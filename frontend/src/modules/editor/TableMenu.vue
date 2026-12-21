@@ -2,10 +2,10 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { selectedRect } from '@tiptap/pm/tables'
-import { TableCellsMerge, TableCellsSplit, Rows3, Columns3 } from '@lucide/vue'
+import { PaintBucket, TableCellsMerge, TableCellsSplit, Rows3, Columns3 } from '@lucide/vue'
 
 const props = defineProps<{ editor: Editor; x: number; y: number }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; colors: [] }>()
 const menu = ref<HTMLElement>()
 const { editor } = props
 const { top, bottom, left, right, map } = selectedRect(editor.state)
@@ -49,6 +49,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="menu" class="table-menu" role="group" aria-label="Table actions" @contextmenu.prevent @mousedown.prevent>
+    <button type="button" @click="emit('colors')">
+      <PaintBucket :size="16" aria-hidden="true" />Cell colors
+    </button>
     <template v-for="action in actions" :key="action.command">
       <button v-if="action.show" type="button" :disabled="'disabled' in action && action.disabled"
         :class="{ destructive: action.command.startsWith('delete') }" @click="run(action)">

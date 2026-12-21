@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import CellColorsDialog from './CellColorsDialog.vue'
 import TableSettings from './TableSettings.vue'
 import TableColorsDialog from './TableColorsDialog.vue'
 import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount, useId } from 'vue'
 import { EyeOff, AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
-import { Settings2, Palette, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
+import { Settings2, Palette, PaintBucket, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
@@ -34,6 +35,7 @@ function heading(level: number | undefined) {
   if (level) chain.setHeading({ level: level as 1 | 2 | 3 | 4 | 5 | 6 }).run()
   else chain.setParagraph().run()
 }
+const cellColors = ref(false)
 const coloring = ref(false)
 const settings = ref(false)
 const linkHint = useId()
@@ -97,6 +99,8 @@ function apply() {
       <TableSettings v-if="settings" :editor="editor" @close="settings = false" />
       <ToolbarButton label="Table colors" :icon="Palette" @click="coloring = true" />
       <TableColorsDialog v-if="coloring" :editor="editor" @close="coloring = false" />
+      <ToolbarButton label="Cell colors" :icon="PaintBucket" @click="cellColors = true" />
+      <CellColorsDialog v-if="cellColors" :editor="editor" @close="cellColors = false" />
       <ToolbarButton class="remove-axis" label="Delete row" :icon="Rows3" @click="editor.chain().focus().deleteRow().run()" />
       <ToolbarButton class="remove-axis" label="Delete column" :icon="Columns3" @click="editor.chain().focus().deleteColumn().run()" />
       <ToolbarButton label="Delete table" :icon="RemoveTable" @click="editor.chain().focus().deleteTable().run()" />
