@@ -21,7 +21,12 @@ export function draftFiles() {
     return urls.get(id)!
   }
   return {
-    add(file: File) {
+    add(file: File, diagram = false) {
+      if (diagram && file.type === 'image/svg+xml' && file.size <= 5242880) {
+        const key = 'draft-svg-' + uuid()
+        files.set(key, file)
+        return key
+      }
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5242880) {
         throw new Error('Choose PNG, JPEG or WebP up to 5 MiB.')
       }
@@ -55,7 +60,7 @@ export function draftFiles() {
     },
     diagram: Node.create({
       name: 'diagram', group: 'block', atom: true, draggable: true,
-      addOptions: () => ({ previewUrl: url }),
+      addOptions: () => ({ previewUrl: url, editing: undefined as (() => boolean) | undefined }),
       addNodeView: () => VueNodeViewRenderer(DiagramView),
       addAttributes: () => ({ id: { default: null }, xml: { default: '' }, pages: { default: null } }),
       renderHTML: ({ node }) => ['figure', { class: 'diagram' },

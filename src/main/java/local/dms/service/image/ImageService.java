@@ -46,6 +46,12 @@ public class ImageService {
         return new Upload(new Image(UUID.randomUUID(), detect(data)), data);
     }
 
+    public Upload prepareDiagramSvg(byte[] data) {
+        if (data.length > 5242880) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
+        if (!DiagramSvg.valid(data)) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        return new Upload(new Image(UUID.randomUUID(), "image/svg+xml"), data);
+    }
+
     public void store(Upload upload) {
         db.insert(upload.image(), upload.data());
     }
@@ -96,7 +102,14 @@ public class ImageService {
     public ResponseEntity<byte[]> read(UUID id, boolean publicOnly) {
         try {
             var row = db.read(id, publicOnly);
-            return ResponseEntity.ok()
+            var response = ResponseEntity.ok();
+            if ("image/svg+xml".equals(row.get("media_type"))) {
+                response.header("Content-Disposition", "attachment; filename=diagram.svg")
+                        .header("X-Content-Type-Options", "nosniff")
+                        .header("Content-Security-Policy",
+                                "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:");
+            }
+            return response
                     .cacheControl(org.springframework.http.CacheControl.noStore())
                     .contentType(MediaType.parseMediaType((String) row.get("media_type")))
                     .body((byte[]) row.get("data"));

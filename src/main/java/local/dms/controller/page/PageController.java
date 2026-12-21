@@ -58,8 +58,10 @@ public record PageController(PageService service, ImageService images) {
         // transaction holds the space lock and a pool connection.
         var drafts = new HashMap<String, ImageService.Upload>();
         for (var entry : files.entrySet()) {
-            if (entry.getKey().startsWith("draft-"))
-                drafts.put(entry.getKey(), images.prepare(entry.getValue().getBytes()));
+            String key = entry.getKey();
+            if (!key.startsWith("draft-")) continue;
+            byte[] bytes = entry.getValue().getBytes();
+            drafts.put(key, key.startsWith("draft-svg-") ? images.prepareDiagramSvg(bytes) : images.prepare(bytes));
         }
         return service.save(id, input, drafts, user);
     }

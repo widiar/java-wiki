@@ -180,6 +180,9 @@ public class PageService {
             JsonNode node, Map<String, ImageService.Upload> drafts, Map<String, UUID> refs) {
         if (java.util.Set.of("image", "diagram").contains(node.path("type").asString(""))) {
             DocumentValidator.require(node.path("attrs").isObject());
+            if ("image".equals(node.path("type").asString(""))) {
+                DocumentValidator.require(!node.path("attrs").path("id").asString("").startsWith("draft-svg-"));
+            }
             resolveImage((ObjectNode) node.get("attrs"), drafts, refs);
             if ("diagram".equals(node.path("type").asString(""))) {
                 for (JsonNode page : node.path("attrs").path("pages")) {

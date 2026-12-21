@@ -53,7 +53,7 @@ const diagram = ref<{ xml: string; pos?: number }>()
 /** Inserts a new draw.io block or replaces the one being edited; each page preview becomes a draft image. */
 function saveDiagram(xml: string, files: ExportedPage[]) {
   const pos = diagram.value?.pos
-  const pages = files.map(({ name, file }) => ({ name, id: images.add(file) }))
+  const pages = files.map(({ name, file }) => ({ name, id: images.add(file, true) }))
   const node = { type: 'diagram', attrs: { xml, id: pages[0].id, pages: pages.length > 1 ? pages : null } }
   if (pos === undefined) editor.value?.commands.insertContent(node)
   else editor.value?.commands.insertContentAt({ from: pos, to: pos + 1 }, node)

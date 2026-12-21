@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { diagramPages, type ExportedPage } from './pages'
+import { diagramPages, svgFile, svgSheets, type ExportedPage } from './pages'
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps<{ xml: string }>()
@@ -14,32 +14,82 @@ const exporting = ref(false)
 const error = ref('')
 let timer: number
 
-let sourceXml = ''
-let pages: ReturnType<typeof diagramPages> = []
-let files: ExportedPage[] = []
+let serial = 0
+let pending: { id: number; resolve: (msg: ExportMessage) => void; reject: () => void } | undefined
+type ExportMessage = { xml?: string; data?: string }
 const progress = ref('')
 
-function apply() {
+function request(format: 'xml' | 'svg' | 'png', xml?: string) {
+  return new Promise<ExportMessage>((resolve, reject) => {
+    const id = ++serial
+    pending = { id, resolve, reject }
+    timer = window.setTimeout(() => {
+      pending = undefined
+      reject(new Error('Export timed out'))
+    }, 20000)
+    send({ action: 'export', format, xml, requestId: id,
+      ...(format === 'svg' && { asText: true, theme: 'light', embedImages: true }) })
+  })
+}
+
+async function preview(format: 'svg' | 'png', xml: string, single: boolean) {
+  const { data } = await request(format, xml)
+  if (!data) throw new Error('Missing preview')
+  let file: File
+  if (format === 'svg') {
+    file = svgFile(data)
+  } else {
+    if (!data.startsWith('data:image/png;base64,')) throw new Error('Invalid PNG')
+    const bytes = Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0))
+    file = new File([bytes], 'diagram.png', { type: 'image/png' })
+  }
+  if (file.size > 5242880) throw new Error('Preview too large')
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    if (single && image.naturalWidth <= 1) throw new Error('Empty diagram')
+    return file
+  } finally { URL.revokeObjectURL(url) }
+}
+
+async function apply() {
   if (exporting.value || !ready.value) return
   exporting.value = true
   error.value = ''
-  sourceXml = ''
-  files = []
-  pages = []
-  requestPage()
-}
-
-function requestPage() {
-  const pageId = pages[files.length]?.id
-  progress.value = pages.length ? 'Exporting page ' + (files.length + 1) + ' of ' + pages.length : 'Exporting…'
-  timer = window.setTimeout(() => {
+  progress.value = 'Exporting…'
+  let original: string | undefined
+  try {
+    const { xml } = await request('xml')
+    if (!xml) throw new Error('Missing diagram')
+    const pages = diagramPages(xml)
+    const sheets = svgSheets(xml)
+    original = xml
+    const files: ExportedPage[] = []
+    for (const [index, sheet] of sheets.entries()) {
+      progress.value = 'Exporting page ' + (index + 1) + ' of ' + sheets.length
+      let file: File
+      try {
+        file = await preview('svg', sheet, sheets.length === 1)
+      } catch {
+        if (!frame.value) return
+        file = await preview('png', sheet, sheets.length === 1)
+      }
+      if (!frame.value) return
+      files.push({ name: pages[index]?.name ?? 'Page 1', file })
+    }
+    emit('save', xml, files)
+  } catch {
+    // Exporting a sheet loads it in the iframe. Restore the full draft before retrying.
+    if (original) send({ action: 'load', xml: original })
+    error.value = 'Export failed. Check the diagram and 5 MiB preview limit.'
+  } finally {
     exporting.value = false
-    error.value = 'Export timed out. Reopen the diagram.'
-  }, 20000)
-  send({ action: 'export', format: 'png', pageId })
+  }
 }
 
-async function receive(event: MessageEvent) {
+function receive(event: MessageEvent) {
   if (!frame.value || event.origin !== location.origin || event.source !== frame.value.contentWindow) return
   let msg
   try { msg = JSON.parse(event.data) } catch { return }
@@ -48,34 +98,17 @@ async function receive(event: MessageEvent) {
     send({ action: 'load', xml: props.xml })
   } else if (msg?.event === 'save') {
     apply()
-  } else if (msg?.event === 'export' && exporting.value) {
+  } else if (pending && msg?.event === 'export' && msg.message?.requestId === pending.id) {
     clearTimeout(timer)
-    try {
-      if (!msg.data?.startsWith('data:image/png;base64,') || !msg.xml?.startsWith('<')) throw new Error()
-      if (!sourceXml) {
-        sourceXml = msg.xml
-        pages = diagramPages(sourceXml)
-      }
-      const image = new Image()
-      image.src = msg.data
-      await image.decode()
-      if ((image.naturalWidth <= 1 && pages.length <= 1) || !frame.value) throw new Error()
-      const data = Uint8Array.from(atob(msg.data.split(',')[1]), c => c.charCodeAt(0))
-      if (data.length > 5242880) throw new Error()
-      files.push({ name: pages[files.length]?.name ?? 'Page 1', file: new File([data], 'diagram.png', { type: 'image/png' }) })
-      if (files.length < pages.length) return requestPage()
-      emit('save', sourceXml, files)
-    } catch {
-      error.value = 'Export failed. Check the diagram and 5 MiB PNG limit.'
-    }
-    exporting.value = false
+    pending.resolve(msg)
+    pending = undefined
   }
 }
 onMounted(() => {
   window.addEventListener('message', receive)
   dialog.value?.showModal()
 })
-onUnmounted(() => { clearTimeout(timer); window.removeEventListener('message', receive) })
+onUnmounted(() => { clearTimeout(timer); pending?.reject(); window.removeEventListener('message', receive) })
 </script>
 <template>
   <dialog ref="dialog" class="diagram-dialog" aria-label="Diagram" @cancel="emit('cancel')">
