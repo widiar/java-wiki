@@ -290,13 +290,16 @@ onUnmounted(() => {
           <a href="#database-exporter" :aria-current="exporting ? 'page' : undefined"><Database :size="15" aria-hidden="true"/>Database Exporter</a>
           <a href="#ssh" :aria-current="sshOpen ? 'page' : undefined"><SquareTerminal :size="15" aria-hidden="true"/>WebSSH</a>
         </details>
-        <a href="#users" :aria-current="managingUsers ? 'page' : undefined"><UsersRound :size="16" aria-hidden="true"/>Users</a>
-        <a href="#trash" :aria-current="trash ? 'page' : undefined"><Trash2 :size="16" aria-hidden="true" />Trash</a>
       </nav>
+    </template>
+    <template #admin>
+      <a href="#users" :aria-current="managingUsers ? 'page' : undefined"><UsersRound :size="16" aria-hidden="true"/>Users</a>
+      <a href="#trash" :aria-current="trash ? 'page' : undefined"><Trash2 :size="16" aria-hidden="true" />Trash</a>
     </template>
     <template #breadcrumb><a href="#">Home</a>
       <template v-if="calendar"> / Calendar</template>
       <template v-if="managingUsers"> / Users</template>
+      <template v-if="trash"> / Trash</template>
       <template v-if="exporting"> / Database Exporter</template>
       <template v-if="sshOpen"> / WebSSH</template>
       <template v-for="p in branch(pages, current?.id ?? 0)" :key="p.id">
@@ -374,7 +377,6 @@ onUnmounted(() => {
 .workspace a { color: var(--accent); overflow-wrap: anywhere; }
 .workspace header nav { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .utilities { margin-top: auto; padding-block: .5rem; border-top: 1px solid var(--line); }
-.workspace .utilities + footer { margin-top: 0; }
 .workspace .utilities :is(summary,button,a) { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .45rem .55rem; font-size: .875rem; color: var(--muted); text-decoration: none; border-radius: .5rem; cursor: pointer; }
 .workspace .utilities :is(summary:hover,button:hover,a:hover,[aria-current]) { background: var(--tint); color: var(--accent); }
 .utilities summary svg:last-child { margin-left: auto; }

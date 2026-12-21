@@ -62,7 +62,7 @@ test('dua anggota mengubah dan memulihkan satu dokumen', async ({ browser, page,
   await click(page, 'Edit')
   await page.getByLabel('Title', { exact: true }).fill('Draf lama')
   await login(other, true)
-  await expect(other.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(other.getByRole('button', { name: 'User profile' })).toBeVisible()
   await other.goto(url)
   await click(other, 'Edit')
   await other.locator('.tiptap p').first().click()
@@ -102,6 +102,7 @@ test('dua anggota mengubah dan memulihkan satu dokumen', async ({ browser, page,
   await other.locator('figure img').click()
   await expect(other.frameLocator('iframe').getByText('Diagram B', { exact: true }).first()).toBeVisible()
   await click(other, 'Cancel')
+  await click(other, 'User profile')
   await click(other, 'Sign out')
   await expect(other.getByRole('button', { name: 'Sign in' })).toBeVisible()
   for (const path of ['/api/pages', '/api/trash']) {

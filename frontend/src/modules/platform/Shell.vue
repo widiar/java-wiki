@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PasswordForm from '../identity/PasswordForm.vue'
 import Modal from '../../shared/Modal.vue'
-import { House, Search, KeyRound } from '@lucide/vue'
+import { House, Search, KeyRound, Settings, LogOut, CircleUserRound } from '@lucide/vue'
 import PageSearch from './PageSearch.vue'
 import type { Item } from '../wiki/tree'
 import { ref, onMounted, onUnmounted } from 'vue'
@@ -10,6 +10,23 @@ import './theme.css'
 defineProps<{ username?: string; dirty?: boolean; pages?: Item[]; spaces?: {id:number;name:string}[]; active?: number }>()
 defineEmits<{ logout: []; login: []; passwordChanged: [] }>()
 const changingPassword = ref(false)
+const menu = ref<'profile' | 'admin'>()
+const actions = ref<HTMLElement>()
+function closeMenu() {
+  actions.value?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus()
+  menu.value = undefined
+}
+function dismiss(event: Event) {
+  if (!actions.value?.contains(event.target as Node)) menu.value = undefined
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', dismiss)
+  document.addEventListener('focusin', dismiss)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', dismiss)
+  document.removeEventListener('focusin', dismiss)
+})
 const savingPassword = ref(false)
 const searching = ref(false)
 function shortcut(event: KeyboardEvent) {
@@ -59,15 +76,6 @@ function toggleTheme() {
         <slot name="sidebar" />
       </nav>
       <slot name="utilities" />
-      <button v-if="username" class="change-password" @click="changingPassword = true">
-        <KeyRound :size="16" aria-hidden="true" />Change password
-      </button>
-      <footer v-if="username">
-        <span class="avatar">{{ username.charAt(0).toUpperCase() }}</span>
-        <span>{{ username }}</span>
-        <button @click="$emit('logout')">Sign out</button>
-      </footer>
-      <footer v-else><button class="primary" @click="$emit('login')">Sign in</button></footer>
     </aside>
     <Modal v-if="username && changingPassword" class="password-dialog" title="Change password"
       :busy="savingPassword" @cancel="changingPassword = false">
@@ -92,6 +100,30 @@ function toggleTheme() {
             <path v-else d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/>
           </svg>
         </button>
+        <div v-if="username" ref="actions" class="header-actions" @keydown.esc="closeMenu">
+          <template v-if="$slots.admin">
+            <button aria-label="Admin" title="Admin" :aria-expanded="menu === 'admin'"
+              @click="menu = menu === 'admin' ? undefined : 'admin'">
+              <Settings :size="20" aria-hidden="true" />
+            </button>
+            <div v-if="menu === 'admin'" class="header-menu" role="group" aria-label="Administration" @click="closeMenu">
+              <strong>Administration</strong>
+              <slot name="admin" />
+            </div>
+          </template>
+          <button aria-label="User profile" :title="username" :aria-expanded="menu === 'profile'"
+            @click="menu = menu === 'profile' ? undefined : 'profile'">
+            <CircleUserRound :size="22" aria-hidden="true" />
+          </button>
+          <div v-if="menu === 'profile'" class="header-menu" role="group" aria-label="Account">
+            <strong>{{ username }}</strong>
+            <button class="change-password" @click="closeMenu(); changingPassword = true">
+              <KeyRound :size="16" aria-hidden="true" />Change password
+            </button>
+            <button @click="closeMenu(); $emit('logout')"><LogOut :size="16" aria-hidden="true" />Sign out</button>
+          </div>
+        </div>
+        <button v-else class="primary sign-in" @click="$emit('login')">Sign in</button>
       </header>
       <main><slot /></main>
     </div>
@@ -100,5 +132,18 @@ function toggleTheme() {
 
 <style scoped>
 .workspace .password-dialog { max-height: 90dvh; overflow: auto; }
-.change-password { margin-top: .5rem; }
+header > button, .header-actions { flex:none; }
+.header-actions { display:flex; align-items:center; gap:.25rem; position:relative; }
+.header-actions > button[aria-expanded=true] { color:var(--accent); background:var(--tint); }
+.header-menu {
+  position:absolute; right:0; top:calc(100% + .5rem); z-index:100;
+  width:min(15rem, calc(100vw - 2rem)); padding:.35rem; font-size:.9rem;
+  background:var(--paper); border:1px solid var(--line); border-radius:.75rem; box-shadow:0 .6rem 1.6rem #08172f24;
+}
+.header-menu strong { display:block; padding:.55rem .65rem; overflow-wrap:anywhere; border-bottom:1px solid var(--line); margin-bottom:.25rem; }
+.header-menu button, .header-menu :deep(a) {
+  display:flex; align-items:center; gap:.65rem; width:100%; padding:.6rem .65rem;
+  color:var(--ink); border-radius:.45rem; text-decoration:none;
+}
+.header-menu :deep(a:hover), .header-menu :deep(a[aria-current]), .header-menu button:hover { color:var(--accent); background:var(--tint); }
 </style>

@@ -14,13 +14,10 @@
   background: var(--panel); border-right: 1px solid var(--line); padding: 0 1rem;
 }
 .workspace .pane { flex: 1; min-width: 0; }
-.workspace header, .workspace footer, .wordmark { display: flex; align-items: center; gap: .7rem; min-height: 4rem; }
+.workspace header, .wordmark { display: flex; align-items: center; gap: .7rem; min-height: 4rem; }
 .wordmark { padding: 0 .5rem; font-size: 1.25rem; letter-spacing: -.03em; }
 .workspace header { border-bottom: 1px solid var(--line); padding: 0 1rem; }
-.workspace footer { margin-top: auto; border-top: 1px solid var(--line); font-size: .9rem; }
-.workspace footer span + span { overflow: hidden; text-overflow: ellipsis; }
-.workspace .theme, .workspace footer button { margin-left: auto; }
-.workspace .avatar { padding: .3rem; flex: 0 0 2rem; border-radius: 50%; text-align: center; background: var(--tint); color: var(--accent); }
+.workspace .theme { margin-left: auto; }
 .workspace button, .workspace .home {
   border: 0; border-radius: .5rem; background: transparent; color: inherit;
   padding: .55rem; display: flex; align-items: center; gap: .5rem; text-decoration: none;

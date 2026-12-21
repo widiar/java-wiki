@@ -17,7 +17,16 @@ it.each(['ADMIN','KLA',null] as const)('limits sidebar and tool routes for %s',a
   await flushPromises()
   const canExport = role === 'ADMIN' || role === 'KLA'
   expect(view.find('a[href="#calendar"]').exists()).toBe(true)
-  expect(view.find('a[href="#users"]').exists()).toBe(role==='ADMIN')
+  expect(view.find('#sidebar a[href="#users"], #sidebar a[href="#trash"], #sidebar .change-password').exists()).toBe(false)
+  expect(view.find('button[aria-label="Admin"]').exists()).toBe(role === 'ADMIN')
+  expect(view.find('button[aria-label="User profile"]').exists()).toBe(role !== null)
+  if (role === 'ADMIN') {
+    await view.get('button[aria-label="Admin"]').trigger('click')
+    expect(view.get('header a[href="#users"]').text()).toBe('Users')
+    expect(view.get('header a[href="#trash"]').text()).toBe('Trash')
+  }
+  if (role) await view.get('button[aria-label="User profile"]').trigger('click')
+  expect(view.find('header a[href="#users"]').exists()).toBe(false)
   expect(view.find('a[href="#database-exporter"]').exists()).toBe(canExport)
   expect(view.find('.export-page').exists()).toBe(canExport)
   expect(view.find('.change-password').exists()).toBe(role !== null)
@@ -72,6 +81,7 @@ it.each(['ADMIN','KLA'] as const)('allows %s to change only their own password a
   vi.mocked(api).mockClear().mockResolvedValue([])
   const view = mount(App)
   await flushPromises()
+  await view.get('button[aria-label="User profile"]').trigger('click')
   await view.get('.change-password').trigger('click')
   const [current, password, confirm] = view.findAll('.password-form input')
   await current.setValue('existing-test')
@@ -98,6 +108,7 @@ it.each(['ADMIN','KLA'] as const)('allows %s to change only their own password a
 it('keeps an unsaved wiki draft open instead of ending its session', async () => {
   const { default: Shell } = await import('../../src/modules/platform/Shell.vue')
   const view = mount(Shell, { props: { username: 'owner', dirty: true } })
+  await view.get('button[aria-label="User profile"]').trigger('click')
   await view.get('.change-password').trigger('click')
   expect(view.find('.password-form').exists()).toBe(false)
   await view.get('.password-dialog button').trigger('click')

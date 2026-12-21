@@ -42,7 +42,7 @@ it('lists only the spaces returned for the public tree', async () => {
 it('offers an explicit return from sign-in', async () => {
   const view = mount(App)
   await flushPromises()
-  await view.get('footer button').trigger('click')
+  await view.get('header .sign-in').trigger('click')
   expect(view.find('input[name=username]').exists()).toBe(true)
   await view.get('.login .back').trigger('click')
   expect(view.text()).toContain('Sign in')
