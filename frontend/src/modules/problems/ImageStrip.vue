@@ -39,7 +39,6 @@ function onPick(event: Event) {
       <span>Pilih gambar</span>
       <input type="file" accept="image/png,image/jpeg,image/webp" multiple :disabled="disabled" @change="onPick" />
     </label>
-    <small v-if="editable" class="paste-hint">atau Ctrl+V di kolom teks</small>
   </div>
 </template>
 
@@ -64,5 +63,4 @@ function onPick(event: Event) {
 .pick-image:hover { border-color: var(--accent); color: var(--accent); background: var(--tint); }
 .pick-image.disabled { opacity: .5; pointer-events: none; }
 .pick-image input { display: none; }
-.paste-hint { font-size: .76rem; color: var(--muted); }
 </style>

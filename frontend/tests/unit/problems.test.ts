@@ -189,3 +189,43 @@ it('reviews duplicate conflicts before importing and sends chosen skip/update de
   expect(view.emitted('imported')).toHaveLength(1)
   view.unmount()
 })
+
+it('paginates client-side with default 10 rows, selectable page size, and resets page on filter change', async () => {
+  const many: ProblemItem[] = Array.from({ length: 25 }, (_, i) => ({
+    id: i + 1,
+    date: '2026-12-18',
+    title: i === 24 ? 'Needle error' : `Problem ${i + 1}`,
+    category: 'EBS',
+    explanation: '',
+    explanationImages: [],
+    pic: 'IGN',
+    steps: [],
+    createdBy: 'admin',
+    updatedAt: '2026-12-18T10:00:00Z',
+  }))
+  vi.mocked(api).mockResolvedValue(many)
+  const view = mount(Problems)
+  await flushPromises()
+
+  expect(view.findAll('.problems-table tbody tr')).toHaveLength(10)
+  expect(view.get('.page-summary').text()).toBe('Menampilkan 1–10 dari 25')
+  expect(view.get('.page-indicator').text()).toBe('1 / 3')
+
+  await view.get('[aria-label="Halaman berikutnya"]').trigger('click')
+  expect(view.get('.page-summary').text()).toBe('Menampilkan 11–20 dari 25')
+  expect(view.get('.page-indicator').text()).toBe('2 / 3')
+  expect(view.get('.problems-table tbody tr').text()).toContain('Problem 11')
+
+  await view.get('[aria-label="Baris per halaman"]').setValue('20')
+  expect(view.findAll('.problems-table tbody tr')).toHaveLength(20)
+  expect(view.get('.page-indicator').text()).toBe('1 / 2')
+
+  await view.get('[aria-label="Halaman berikutnya"]').trigger('click')
+  expect(view.get('.page-indicator').text()).toBe('2 / 2')
+
+  await view.get('input[type=search]').setValue('Needle')
+  expect(view.findAll('.problems-table tbody tr')).toHaveLength(1)
+  expect(view.get('.page-indicator').text()).toBe('1 / 1')
+  expect(view.get('.page-summary').text()).toBe('Menampilkan 1–1 dari 1')
+  view.unmount()
+})

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { Copy, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Search, Trash2 } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { ChevronLeft, ChevronRight, Copy, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Search, Trash2 } from '@lucide/vue'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
 import { api, message } from '../wiki/api'
@@ -21,6 +21,9 @@ const categoryFilter = ref('')
 const picFilter = ref('')
 const fromDate = ref('')
 const toDate = ref('')
+const pageSizes = [10, 20, 50]
+const pageSize = ref(10)
+const page = ref(1)
 
 const selectedId = ref<number>()
 const formOpen = ref(false)
@@ -61,8 +64,23 @@ const filtered = computed(() => {
   })
 })
 
+const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const currentPage = computed(() => Math.min(page.value, totalPages.value))
+const paged = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
+})
+const pageRange = computed(() => {
+  if (!filtered.value.length) return { start: 0, end: 0 }
+  const start = (currentPage.value - 1) * pageSize.value + 1
+  return { start, end: Math.min(filtered.value.length, start + paged.value.length - 1) }
+})
+watch([search, categoryFilter, picFilter, fromDate, toDate, pageSize], () => {
+  page.value = 1
+})
+
 const selected = computed(() =>
-  filtered.value.find(item => item.id === selectedId.value) ?? filtered.value[0],
+  filtered.value.find(item => item.id === selectedId.value) ?? paged.value[0],
 )
 
 function imageCount(item: ProblemItem): number {
@@ -110,6 +128,8 @@ async function onSaved(item: ProblemItem) {
   selectedId.value = item.id
   notice.value = 'Problem disimpan.'
   await load()
+  const idx = filtered.value.findIndex(entry => entry.id === item.id)
+  page.value = idx >= 0 ? Math.floor(idx / pageSize.value) + 1 : 1
 }
 
 async function onImported(text: string) {
@@ -151,10 +171,7 @@ onMounted(load)
 <template>
   <section class="problems-page">
     <div class="problems-header">
-      <div>
-        <h1>Handling Problem</h1>
-        <p class="subtitle">Kumpulan problem, log error, dan langkah penyelesaian (khusus Admin).</p>
-      </div>
+      <h1>Handling Problem</h1>
       <div class="header-btns">
         <button type="button" @click="importing = true">
           <FileSpreadsheet :size="16" aria-hidden="true" />Import Excel
@@ -199,7 +216,7 @@ onMounted(load)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in filtered" :key="item.id"
+          <tr v-for="item in paged" :key="item.id"
             :class="{ active: selected?.id === item.id }"
             @click="selectedId = item.id">
             <td class="col-date">{{ item.date }}</td>
@@ -223,6 +240,22 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div v-if="filtered.length" class="pagination-bar">
+      <span class="page-summary">Menampilkan {{ pageRange.start }}–{{ pageRange.end }} dari {{ filtered.length }}</span>
+      <div class="page-controls">
+        <select v-model.number="pageSize" aria-label="Baris per halaman">
+          <option v-for="size in pageSizes" :key="size" :value="size">{{ size }} / halaman</option>
+        </select>
+        <button type="button" aria-label="Halaman sebelumnya" :disabled="currentPage <= 1" @click="page = currentPage - 1">
+          <ChevronLeft :size="16" aria-hidden="true" />
+        </button>
+        <span class="page-indicator">{{ currentPage }} / {{ totalPages }}</span>
+        <button type="button" aria-label="Halaman berikutnya" :disabled="currentPage >= totalPages" @click="page = currentPage + 1">
+          <ChevronRight :size="16" aria-hidden="true" />
+        </button>
+      </div>
     </div>
 
     <article v-if="selected" class="problem-detail">
@@ -305,7 +338,6 @@ onMounted(load)
 .problems-page { display: grid; gap: 1rem; }
 .problems-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
 .problems-header h1 { margin: 0; font-size: 1.5rem; }
-.subtitle { margin: .2rem 0 0; font-size: .9rem; color: var(--muted); }
 .header-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
 .header-btns button { border: 1px solid var(--line); padding: .5rem .85rem; font-size: .88rem; }
 .header-btns button.primary { border-color: transparent; }
@@ -353,6 +385,22 @@ onMounted(load)
 .img-count { display: inline-flex; align-items: center; gap: .2rem; margin-left: .45rem; color: var(--accent); }
 .empty-cell { text-align: center; color: var(--muted); padding: 1.5rem; }
 .muted { color: var(--muted); }
+
+.pagination-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap;
+  font-size: .85rem; color: var(--muted);
+}
+.page-summary { font-variant-numeric: tabular-nums; }
+.page-controls { display: flex; align-items: center; gap: .4rem; }
+.page-controls select {
+  padding: .35rem .55rem; border: 1px solid var(--line); border-radius: .45rem;
+  background: var(--paper); color: var(--ink); font: inherit; font-size: .83rem;
+}
+.page-controls button {
+  padding: .35rem; border: 1px solid var(--line); border-radius: .45rem;
+  background: var(--paper); color: var(--ink);
+}
+.page-indicator { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); }
 
 .problem-detail {
   padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--paper);

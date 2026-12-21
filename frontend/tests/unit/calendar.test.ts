@@ -337,3 +337,32 @@ it('parses piket sheets across years and computes partial upsert diff', async ()
   ])
   expect(diff).toEqual({ inserted: 1, updated: 1, unchanged: 0, duplicates: [] })
 })
+
+it('skips title rows above the header and trailing legend rows while still reporting table errors', async () => {
+  const { parsePiketSheet } = await import('../../src/modules/calendar/piketExcel')
+  const clean = parsePiketSheet('2026', [
+    ['Jadwal Piket Tim DIMAS 2026', null, null, null, null, null],
+    ['No', 'Start Date', 'End Date', 'PIC 1', 'PIC 2', 'PIC 3'],
+    [1, '05/01/2026', '11/01/2026', 'IGN', 'MAW', 'RDY'],
+    [52, '28/12/2026', '03/01/2027', 'MAW', 'IGN', 'RDY'],
+    [null, null, null, null, null, null],
+    [null, 'Legend', null, null, null, null],
+    [null, 'Piket minggu ini', null, null, null, null],
+  ])
+  expect(clean.errors).toEqual([])
+  expect(clean.entries).toEqual([
+    { start: '2026-01-05', end: '2026-01-11', weekNo: 1, pic1: 'IGN', pic2: 'MAW', pic3: 'RDY' },
+    { start: '2026-12-28', end: '2027-01-03', weekNo: 52, pic1: 'MAW', pic2: 'IGN', pic3: 'RDY' },
+  ])
+
+  const withTypo = parsePiketSheet('2026', [
+    ['Jadwal Piket Tim DIMAS 2026', null, null, null, null, null],
+    ['No', 'Start Date', 'End Date', 'PIC 1', 'PIC 2', 'PIC 3'],
+    [1, '05/01/2026', '11/01/2026', 'IGN', 'MAW', 'RDY'],
+    [2, '31/02/2026', '18/01/2026', 'IVE', 'IGN', 'RDY'],
+    [null, 'Legend', null, null, null, null],
+    [null, 'Piket minggu ini', null, null, null, null],
+  ])
+  expect(withTypo.entries).toHaveLength(1)
+  expect(withTypo.errors).toEqual(['Baris 4: tanggal mulai/selesai tidak valid.'])
+})

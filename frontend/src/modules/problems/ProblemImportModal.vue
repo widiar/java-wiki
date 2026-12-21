@@ -130,11 +130,6 @@ async function confirmImport() {
 <template>
   <Modal class="import-dialog" title="Import Handling Problem (.xlsx)" :icon="FileSpreadsheet" :busy="busy" @cancel="emit('close')">
     <div class="import-body">
-      <p class="import-hint">
-        Header otomatis terdeteksi: <strong>Tanggal, Problem, Category, Penjelasan Problem, Solving problem, PIC</strong>.
-        Baris solving hasil merge akan digabung menjadi langkah bernomor pada problem yang sama.
-      </p>
-
       <label class="file-picker">Pilih file Excel (.xlsx)
         <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           :disabled="busy" @change="chooseFile" />
@@ -229,7 +224,6 @@ async function confirmImport() {
 <style scoped>
 .import-dialog { width: min(46rem, 95vw); max-height: 92dvh; overflow-y: auto; }
 .import-body { display: grid; gap: .75rem; }
-.import-hint { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.45; }
 .file-picker { display: grid; gap: .3rem; font-size: .88rem; }
 .sheet-meta { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .88rem; }
 .summary-pills { display: flex; flex-wrap: wrap; gap: .45rem; }

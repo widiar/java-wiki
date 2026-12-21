@@ -152,10 +152,6 @@ async function savePics() {
     </div>
 
     <div v-if="tab === 'import'" class="piket-panel">
-      <p class="piket-hint">
-        Format kolom: <strong>[No/Minggu, Start Date, End Date, PIC 1, PIC 2, PIC 3]</strong> (baris 1 header).
-        Hanya periode di sheet terpilih yang akan di-insert/update; minggu lain tetap aman.
-      </p>
       <label class="file-label">Pilih file Excel (.xlsx)
         <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           :disabled="locked" @change="chooseFile" />
@@ -194,8 +190,6 @@ async function savePics() {
     </div>
 
     <form v-else class="piket-panel" @submit.prevent="savePics">
-      <p class="piket-hint">Mapping inisial Excel ke nama lengkap yang tampil di modal detail piket (terlihat juga oleh guest &amp; KLA).</p>
-
       <div v-if="missingInitials.length" class="missing-box">
         <span>Inisial belum punya nama: <strong>{{ missingInitials.join(', ') }}</strong></span>
         <button type="button" class="btn-link" :disabled="locked" @click="addMissingInitials">Tambahkan semua</button>

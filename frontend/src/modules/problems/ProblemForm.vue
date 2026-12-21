@@ -149,7 +149,7 @@ async function submit() {
       <div class="section-box">
         <label>Penjelasan Problem
           <textarea v-model="explanation" rows="3" maxlength="50000" :disabled="busy"
-            placeholder="Jelaskan kronologi atau dampak. Bisa Ctrl+V screenshot langsung di sini."
+            placeholder="Jelaskan kronologi atau dampak"
             @paste="onPaste($event, explanationImages)"></textarea>
         </label>
         <ImageStrip :images="explanationImages" :resolve-url="drafts.url" editable :disabled="busy"
@@ -182,7 +182,7 @@ async function submit() {
             </div>
           </div>
           <textarea v-model="step.text" rows="2" maxlength="20000" :disabled="busy"
-            placeholder="Langkah pengecekan/solusi atau potongan log. Bisa Ctrl+V gambar."
+            placeholder="Langkah pengecekan/solusi"
             @paste="onPaste($event, step.images)"></textarea>
           <ImageStrip :images="step.images" :resolve-url="drafts.url" editable :disabled="busy"
             @add="appendFiles(step.images, $event)"
