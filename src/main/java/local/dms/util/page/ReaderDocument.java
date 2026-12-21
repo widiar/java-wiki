@@ -47,10 +47,10 @@ public final class ReaderDocument {
                     case "collapsible" -> Set.of("title");
                     case "heading" -> Set.of("level", "textAlign");
                     case "paragraph" -> Set.of("textAlign");
-                    case "table" -> Set.of("headerColor", "bodyColor", "borderColor");
+                    case "table" -> Set.of("interactive", "stickyHeader", "headerColor", "bodyColor", "borderColor");
                     case "tableRow" -> Set.of("rowHeight");
                     case "tableCell", "tableHeader" ->
-                            Set.of("rowspan", "colspan", "colwidth", "align");
+                            Set.of("rowspan", "colspan", "colwidth", "align", "cellFill", "cellInk");
                     case "codeBlock" -> Set.of("language");
                     case "taskItem" -> Set.of("checked");
                     case "orderedList" -> Set.of("start", "type");

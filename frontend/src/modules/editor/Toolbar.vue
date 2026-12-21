@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import TableSettings from './TableSettings.vue'
 import TableColorsDialog from './TableColorsDialog.vue'
 import Select from '../../shared/Select.vue'
 import { ref, onBeforeUnmount, useId } from 'vue'
 import { EyeOff, AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Highlighter, Link } from '@lucide/vue'
-import { Palette, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
+import { Settings2, Palette, TableCellsMerge, TableCellsSplit, ImagePlus, Rows2PlusBottom, Columns2PlusRight, Rows3, Columns3, Trash2 as RemoveTable } from '@lucide/vue'
 import { blocks } from './blocks'
 import ToolbarButton from './ToolbarButton.vue'
 import Modal from '../../shared/Modal.vue'
@@ -34,6 +35,7 @@ function heading(level: number | undefined) {
   else chain.setParagraph().run()
 }
 const coloring = ref(false)
+const settings = ref(false)
 const linkHint = useId()
 const linking = ref(false)
 const url = ref('')
@@ -91,6 +93,8 @@ function apply() {
       <ToolbarButton label="Add column" :icon="Columns2PlusRight" @click="editor.chain().focus().addColumnAfter().run()" />
       <ToolbarButton label="Merge cells" :icon="TableCellsMerge" :disabled="!editor.can().mergeCells()" @click="editor.chain().focus().mergeCells().run()" />
       <ToolbarButton label="Split cell" :icon="TableCellsSplit" :disabled="!editor.can().splitCell()" @click="editor.chain().focus().splitCell().run()" />
+      <ToolbarButton label="Table settings" :icon="Settings2" @click="settings = true" />
+      <TableSettings v-if="settings" :editor="editor" @close="settings = false" />
       <ToolbarButton label="Table colors" :icon="Palette" @click="coloring = true" />
       <TableColorsDialog v-if="coloring" :editor="editor" @close="coloring = false" />
       <ToolbarButton class="remove-axis" label="Delete row" :icon="Rows3" @click="editor.chain().focus().deleteRow().run()" />

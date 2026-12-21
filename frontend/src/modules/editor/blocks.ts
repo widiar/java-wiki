@@ -1,3 +1,4 @@
+import { ReaderTable } from './readerTable'
 import { RowHeight } from './tableSize'
 import { ink, TableColors } from './tableColors'
 import { TableKit } from "@tiptap/extension-table"
@@ -77,7 +78,7 @@ export function blockExtensions(editing?: () => boolean, publicOnly = true) {
     Alignment,
     StarterKit.configure({ codeBlock: false, link: { openOnClick: 'whenNotEditable', defaultProtocol: 'https' } }),
     TextStyle, Color, Highlight, TaskItem, TaskList, Callout, publicOnly ? Blur : AdminBlur, Collapsible.configure({ editing }),
-    TableKit, TableColors, RowHeight, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
+    TableKit.configure({ table: false }), ReaderTable, TableColors, RowHeight, CodeBlockLowlight.configure({ lowlight: createLowlight(common) }),
   ]
 }
 

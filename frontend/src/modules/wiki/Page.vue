@@ -257,6 +257,8 @@ function edit() {
   }
   editing.value = true
   editor.value?.setEditable(true, false)
+  // Replace local reader projections with editable cells from the original document.
+  if (editor.value?.view.dom.querySelector('.reader-table')) editor.value.createNodeViews()
 }
 
 const publishing = ref(false)

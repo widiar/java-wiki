@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/core'
 import type { Editor } from '@tiptap/vue-3'
 import type { Node } from '@tiptap/pm/model'
 import { TableMap } from '@tiptap/pm/tables'
+import type { Layout } from './excelLayout'
 import type { SheetData } from 'read-excel-file/browser'
 
 function cellText(value: SheetData[number][number]) {
@@ -9,25 +10,32 @@ function cellText(value: SheetData[number][number]) {
   return String(value ?? '')
 }
 
+export function oversizedSheet(rows: number, columns: number) {
+  return rows * columns > 10000 ? 'Choose a smaller sheet (up to 10,000 cells).' : ''
+}
+
 export function sheetIssue(data: SheetData) {
   if (!data.some(row => row.some(v => v != null && v !== ''))) return 'This sheet is empty.'
-  if (data.length * data[0].length > 10000) return 'Choose a smaller sheet (up to 10,000 cells).'
-  return ''
+  return oversizedSheet(data.length, data[0].length)
 }
 
 /** Inserts spreadsheet rows as a table; multi-line cells become several paragraphs. */
-export function insertSheet(editor: Editor, data: SheetData) {
+export function insertSheet(editor: Editor, data: SheetData, layout?: Layout) {
   if (!editor.isEditable || sheetIssue(data)) return false
   const table: JSONContent = {
     type: 'table',
-    content: data.map(row => ({
+    content: data.map((row, y) => ({
       type: 'tableRow',
-      content: row.map(value => ({
-        type: 'tableCell',
-        content: cellText(value).split(/\r\n?|\n/).map(text => ({
-          type: 'paragraph', content: text ? [{ type: 'text', text }] : [],
-        })),
-      })),
+      content: row.flatMap((value, x) => {
+        const attrs = layout?.get(y + ',' + x)
+        if (attrs === null) return []
+        return [{
+          type: 'tableCell', attrs,
+          content: cellText(value).split(/\r\n?|\n/).map(text => ({
+            type: 'paragraph', content: text ? [{ type: 'text', text }] : [],
+          })),
+        }]
+      }),
     })),
   }
   // Never replace selected text or create a table inside an existing table.
@@ -61,7 +69,9 @@ export function pageSheets(doc: Node) {
 
 export async function readWorkbook(file: File) {
   const { default: read } = await import('read-excel-file/browser')
-  return read(await file.arrayBuffer(), { trim: false, worker: false })
+  const { addLayouts } = await import('./excelLayout')
+  const buffer = await file.arrayBuffer()
+  return addLayouts(buffer, await read(buffer, { trim: false, worker: false }))
 }
 
 export async function workbook(sheets: ReturnType<typeof pageSheets>) {

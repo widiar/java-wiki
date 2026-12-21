@@ -67,6 +67,19 @@ class DocumentTest {
     }
 
     @Test
+    void preservesTableReaderPreferencesAndRejectsNonBooleans() {
+        String table = """
+                {"type":"table","attrs":{"interactive":true,"stickyHeader":false}}
+                """;
+        check(table);
+        var projected = new JsonMapper().readTree(ReaderDocument.project(table));
+        assertTrue(projected.at("/attrs/interactive").asBoolean());
+        assertTrue(projected.at("/attrs/stickyHeader").isBoolean());
+        assertThrows(ResponseStatusException.class, () -> check(table.replace("true", "1")));
+        assertThrows(ResponseStatusException.class, () -> check(table.replace("false", "1")));
+    }
+
+    @Test
     void validatesAndPreservesTableColorsForReaders() {
         String table =
                 """
@@ -79,6 +92,25 @@ class DocumentTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> check(table.replace("#ffffff", "red;display:none")));
+    }
+
+    @Test
+    void preservesImportedCellColorsAndRejectsInvalidStyles() {
+        for (String type : new String[] {"tableCell", "tableHeader"}) {
+            String cell =
+                    """
+                    {"type":"%s","attrs":{"cellFill":"#abcdef","cellInk":"#123456","rowspan":2}}
+                    """
+                            .formatted(type);
+            check(cell);
+            var projected = new JsonMapper().readTree(ReaderDocument.project(cell));
+            assertEquals("#abcdef", projected.at("/attrs/cellFill").asString());
+            assertEquals("#123456", projected.at("/attrs/cellInk").asString());
+            assertThrows(
+                    ResponseStatusException.class, () -> check(cell.replace("#abcdef", "red")));
+            assertThrows(
+                    ResponseStatusException.class, () -> check(cell.replace("#123456", "bad")));
+        }
     }
 
     @Test

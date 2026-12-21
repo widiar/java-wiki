@@ -30,6 +30,29 @@ export const TableColors = Extension.create({
         },
       }]
     }))
-    return [{ types: ['table'], attributes }]
+    return [
+      { types: ['table'], attributes },
+      { types: ['tableCell', 'tableHeader'], attributes: {
+        cellFill: cellColor('cellFill', 'data-cell-fill', 'background-color'),
+        cellInk: cellColor('cellInk', 'data-cell-ink', 'color'),
+      } },
+    ]
   },
 })
+
+function cellColor(key: string, attribute: string, property: string) {
+  const valid = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+  return {
+    default: null,
+    parseHTML(element: HTMLElement) {
+      const value = element.getAttribute(attribute)
+      return valid(value) ? value : null
+    },
+    renderHTML(attrs: Record<string, unknown>) {
+      const value = attrs[key]
+      if (!valid(value)) return {}
+      const contrast = key === 'cellFill' && !valid(attrs.cellInk) ? ';color:' + ink(value) : ''
+      return { [attribute]: value, style: property + ':' + value + contrast }
+    },
+  }
+}

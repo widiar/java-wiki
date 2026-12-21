@@ -42,7 +42,7 @@ export function draftFiles() {
     },
     prepare(page: { content: JSONContent; title?: string; modified?: string; visibility?: string }) {
       const data = new FormData()
-      data.set('page', new Blob([JSON.stringify(page, (key, value) => key === 'pages' && value === null ? undefined : value)], { type: 'application/json' }))
+      data.set('page', new Blob([JSON.stringify(page, (key, value) => value === null && ['pages', 'cellFill', 'cellInk'].includes(key) ? undefined : value)], { type: 'application/json' }))
       function visit(node: JSONContent) {
         const id = node.attrs?.id
         const file = files.get(id)

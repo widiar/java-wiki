@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
-import type { Sheet } from 'read-excel-file/browser'
+import type { Worksheet } from './excelLayout'
 import Modal from '../../shared/Modal.vue'
 import { insertSheet, pageSheets, readWorkbook, sheetIssue, workbook } from './excel'
 
 const props = defineProps<{ editor: Editor; title: string; editing: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const tables = pageSheets(props.editor.state.doc)
-const sheets = shallowRef<Sheet[]>([])
+const sheets = shallowRef<Worksheet[]>([])
 const index = ref(0)
-const current = computed(() => sheets.value[index.value]?.data)
-const issue = computed(() => current.value ? sheetIssue(current.value) : '')
+const current = computed(() => sheets.value[index.value])
+const issue = computed(() => current.value ? current.value.issue || sheetIssue(current.value.data) : '')
 const busy = ref(false)
 const error = ref('')
 
@@ -37,7 +37,7 @@ async function choose(event: Event) {
 }
 
 function insert() {
-  if (current.value && insertSheet(props.editor, current.value)) emit('close')
+  if (current.value && insertSheet(props.editor, current.value.data, current.value.layout)) emit('close')
   else error.value = 'Unable to insert this table.'
 }
 
@@ -56,8 +56,8 @@ async function download() {
 
 <template>
   <Modal title="Excel" :busy="busy" @cancel="emit('close')">
-    <p>Cell values only. Formulas, formatting and images are excluded.</p>
     <template v-if="editing">
+      <p>Import keeps cell values, merged cells, solid fills and font colors.</p>
       <label>Import a worksheet (.xlsx, up to 5 MiB)
         <input type="file" accept=".xlsx" :disabled="busy" @change="choose" />
       </label>
@@ -68,11 +68,11 @@ async function download() {
           </select>
         </label>
         <p v-if="issue" role="alert">{{ issue }}</p>
-        <p v-else>{{ current.length }} rows × {{ current[0].length }} columns. Save the page after inserting.</p>
+        <p v-else>{{ current.data.length }} rows × {{ current.data[0].length }} columns. Save the page after inserting.</p>
       </template>
     </template>
     <p v-else>Choose Edit on the page to import a worksheet.</p>
-    <p>{{ tables.length ? 'Export all tables on this page, one worksheet per table.' : 'No tables to export on this page.' }}</p>
+    <p>{{ tables.length ? 'Export values only, one worksheet per table.' : 'No tables to export on this page.' }}</p>
     <p v-if="busy" role="status">Processing workbook…</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <div class="dms-actions">

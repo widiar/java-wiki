@@ -103,6 +103,18 @@ Antarmuka berbahasa Inggris, dengan tema terang atau gelap dari tombol tema.
 6. **Delete** memindahkan halaman ke Trash. Pindahkan atau hapus anak aktif terlebih dahulu. **Restore** untuk satu halaman mengembalikannya sebagai **Private**, ke akar ruang bila induknya sudah dihapus. Hapus permanen meminta judul halaman dan tidak bisa dibatalkan.
 7. Gambar disimpan di PostgreSQL (`BYTEA`, skema `wiki`). Database menghapus gambar saat referensi terakhir dari halaman aktif maupun Trash hilang. Tidak ada direktori gambar atau NAS. Dokumen di Teams tetap di Microsoft 365.
 
+### Impor Excel
+
+Saat mengedit, buka **Excel**, pilih file `.xlsx` hingga 5 MiB, pilih worksheet, lalu tekan **Insert table** dan **Save**. Batas 10.000 sel mencakup seluruh area gabungan. Impor mempertahankan nilai, sel gabungan horizontal dan vertikal, warna latar solid, serta warna teks sel. Warna dari aturan bersyarat dan format lain seperti border tidak ikut diimpor. File Excel asli tidak disimpan. Ekspor hanya menyertakan nilai.
+
+### Filter dan urutan tabel
+
+Saat mengedit, klik sel dan buka **Table settings** di toolbar. **Header row** menjadikan baris pertama sebagai judul kolom. **Header column** menandai kolom pertama sebagai judul baris. Aktifkan **Sticky header** agar judul tetap terlihat saat menggulir tabel, dan **Enable filter and sort** untuk mengaktifkan kontrol pembaca. Tekan **Apply**, lalu **Save**. Pengaturan ini berlaku per tabel.
+
+Di halaman baca, gunakan **Search table** untuk mencari di semua kolom atau klik panah di judul kolom untuk mengurutkan dan memilih nilai. **Select all** berlaku pada nilai yang cocok dengan pencarian di menu. Tekan **Apply** untuk menerapkan pilihan. Filter dari beberapa kolom berlaku bersamaan. **Clear filter** membersihkan satu kolom, sedangkan **Reset** mengembalikan tampilan awal.
+
+Nilai sel gabungan berlaku untuk semua baris dan kolom yang dicakupnya. Baris yang terhubung oleh sel gabungan tetap satu kelompok dan diurutkan menurut baris pertama yang terlihat dalam kelompok itu. Gunakan **Flat view** untuk mengulang nilai sel gabungan dan mengurutkan setiap baris sendiri. Tanggal seperti `03/04/2026` dibaca sebagai 3 April 2026. Pencarian dan pengurutan bersifat lokal. Memuat ulang halaman menghapus pilihan pembaca. Ekspor Excel tetap mengikuti tabel asli.
+
 ## 5. Build dan verifikasi
 
 Untuk membangun ulang, gunakan JDK 25, Maven, Node dan npm. Build pertama membutuhkan akses ke Maven Central, npm dan rilis draw.io atau cache yang sesuai. [Catatan draw.io](drawio.md) menjelaskan paket lokal dan batas distribusi.

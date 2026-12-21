@@ -140,7 +140,16 @@ public final class DocumentValidator {
             require(color == null || color.isNull() || color.asString("").matches("#[a-fA-F0-9]{6}"));
         }
         if ("table".equals(type)) {
-            for (String name : Set.of("headerColor", "bodyColor", "borderColor")) {
+            for (String name : Set.of("interactive", "stickyHeader")) {
+                if (node.path("attrs").has(name)) require(node.path("attrs").path(name).isBoolean());
+            }
+        }
+        if (Set.of("table", "tableCell", "tableHeader").contains(type)) {
+            var colors =
+                    "table".equals(type)
+                            ? Set.of("headerColor", "bodyColor", "borderColor")
+                            : Set.of("cellFill", "cellInk");
+            for (String name : colors) {
                 var color = node.path("attrs").get(name);
                 require(
                         color == null
