@@ -34,6 +34,7 @@ function addAccount() {
 }
 /** Value slots of an account field: ['all'] when shared, else one per assigned server id. */
 function keys(a: Credential, field: typeof fields[number]) {
+  if (field === 'password' && a.noPassword) return []
   return a[field === 'username' ? 'usernameShared' : 'passwordShared'] ? ['all'] : a.ids
 }
 function name(id: string) {
@@ -43,13 +44,16 @@ function name(id: string) {
 }
 const invalidServer = computed(() => !draft.value.title.trim() || draft.value.servers.some(s =>
   !s.host.trim() || !s.env.trim() || (s.port && (!/^\d{1,5}$/.test(s.port) || +s.port < 1 || +s.port > 65535))))
+const invalidFields = computed(() => draft.value.servers.some(s =>
+  s.customFields?.some(f => !f.label.trim() || !f.value.trim())))
 const invalidAccount = computed(() => draft.value.accounts.some(a => !a.label.trim() || !a.ids.length ||
   fields.some(field => keys(a, field).some(id => !a[field][id]?.trim()))))
 /** Emits a copy with only the slots in use, so stale per-server or shared values are dropped. */
 function save() {
-  if (invalidServer.value || invalidAccount.value) return
+  if (invalidServer.value || invalidFields.value || invalidAccount.value) return
   const data: InfrastructureData = JSON.parse(JSON.stringify(draft.value))
   for (const account of data.accounts) {
+    if (account.noPassword) account.passwordShared = false
     for (const field of fields) {
       account[field] = Object.fromEntries(keys(account, field).map(id => [id, account[field][id]]))
     }
@@ -88,10 +92,17 @@ function save() {
             <div class="infra-columns">
               <label>Environment<input v-model.trim="s.env" required placeholder="DEV, UAT, PROD" /></label>
               <label>Hostname<input v-model.trim="s.host" required placeholder="batch-dev-01" /></label>
-              <label>IP address<input v-model.trim="s.ip" placeholder="192.0.2.10" /></label>
+              <label>IP address<input v-model.trim="s.ip" placeholder="192.0.2.0/24" /></label>
               <label>Port<input v-model.trim="s.port" inputmode="numeric" placeholder="22" /></label>
             </div>
+            <small>IPv4: /0–/32 is CIDR. Use 10.8.43.202/203 for two addresses.</small>
             <label>DNS<input v-model.trim="s.dns" placeholder="batch.example.com" /></label>
+            <div v-for="(field,j) in s.customFields" :key="j" class="infra-buttons">
+              <label>Field name<input v-model.trim="field.label" required placeholder="Service" /></label>
+              <label>Value<input v-model.trim="field.value" required placeholder="Service name" /></label>
+              <button type="button" aria-label="Remove field" @click="s.customFields?.splice(j,1)"><Trash2 :size="15" /></button>
+            </div>
+            <button type="button" @click="(s.customFields ??= []).push({ label: '', value: '' })"><Plus :size="16" />Add field</button>
             <label>Notes<textarea v-model="s.notes" rows="2" placeholder="Optional note" /></label>
             <button type="button" class="infra-switch" role="switch" :aria-label="'Active server ' + (i + 1)"
               :aria-checked="!!s.active" @click="s.active = !s.active">
@@ -114,8 +125,9 @@ function save() {
             </label>
             <div class="infra-columns">
               <label class="check"><input v-model="a.usernameShared" type="checkbox" @change="show = ''" />Share username</label>
-              <label class="check"><input v-model="a.passwordShared" type="checkbox" @change="show = ''" />Share password</label>
+              <label class="check"><input v-model="a.passwordShared" :disabled="a.noPassword" type="checkbox" @change="show = ''" />Share password</label>
             </div>
+            <label class="check"><input v-model="a.noPassword" type="checkbox" @change="hide" />No password</label>
             <template v-for="field in fields" :key="field">
               <label v-for="id in keys(a, field)" :key="id" class="secret-input">
                 {{ name(id) }} · {{ field }}
@@ -129,11 +141,12 @@ function save() {
           <button type="button" @click="addAccount"><Plus :size="16" />Add account</button>
         </template>
         <small v-if="invalidServer">Enter a title, environment and hostname. Ports must be between 1 and 65535.</small>
-        <small v-else-if="invalidAccount">Check Credentials. Each account needs a label, server, username and password.</small>
+        <small v-else-if="invalidFields">Enter a name and value for each extra field or remove it.</small>
+        <small v-else-if="invalidAccount">Check Credentials. Each account needs a label, server, username and either a password or No password.</small>
       </div>
       <div class="dms-actions">
         <button type="button" @click="emit('cancel')">Cancel</button>
-        <button type="submit" class="primary" :disabled="invalidServer || invalidAccount">{{ initial ? 'Apply' : 'Insert' }}</button>
+        <button type="submit" class="primary" :disabled="invalidServer || invalidFields || invalidAccount">{{ initial ? 'Apply' : 'Insert' }}</button>
       </div>
     </form>
   </Modal>
@@ -160,6 +173,7 @@ function save() {
 .infra-icons [aria-pressed=true],.infra-tabs [aria-pressed=true] { background:var(--tint); color:var(--accent); }
 .infra-dialog .infra-buttons,.infra-dialog label.check { display:flex; align-items:center; gap:.45rem; margin:.4rem 0; }
 .infra-buttons b { flex:1; }
+.infra-buttons label { flex:1; min-width:0; }
 .infra-dialog small { color:var(--muted); }
 .secret-input { position:relative; }
 .secret-input button { position:absolute; right:.2rem; bottom:.65rem; }

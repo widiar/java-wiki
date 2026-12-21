@@ -6,7 +6,9 @@ import { openSsh } from '../webssh/ssh'
 import { infrastructureIcons, fields, type Credential, type InfrastructureData, type ServerData } from './infrastructure'
 import InfrastructureDialog from './InfrastructureDialog.vue'
 import Field from './InfrastructureField.vue'
+import InfrastructureIps from './InfrastructureIps.vue'
 
+const usernameOnly = ['username'] as const
 const props = defineProps(nodeViewProps)
 const options = props.extension.options
 const data = computed(() => props.node.attrs as InfrastructureData)
@@ -15,7 +17,7 @@ const dialog = ref(false)
 const expanded = ref(false)
 /** An account with the same username and password on several servers is shown once, above the server cards. */
 function shared(account: Credential) {
-  return account.ids.length > 1 && account.usernameShared && account.passwordShared
+  return account.ids.length > 1 && account.usernameShared && (account.passwordShared || account.noPassword)
 }
 const sharedAccounts = computed(() => data.value.accounts.filter(shared).map(account => ({
   account, servers: data.value.servers.filter(server => account.ids.includes(server.id)),
@@ -29,7 +31,7 @@ function toggle(id: string) {
 }
 /** The username/password for `id` (or the shared value); nothing in the guest reader. */
 function value(account: Credential, key: typeof fields[number], id: string) {
-  if (options.publicOnly) return
+  if (options.publicOnly || (key === 'password' && account.noPassword)) return
   const common = key === 'username' ? account.usernameShared : account.passwordShared
   return account[key]?.[common ? 'all' : id]
 }
@@ -70,8 +72,9 @@ function ssh(server: ServerData, account: Credential) {
           </div>
           <small>{{ servers.map(s => s.env + ' · ' + s.host).join(' / ') }}</small>
           <div class="fields">
-            <Field v-for="key in fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
+            <Field v-for="key in account.noPassword ? usernameOnly : fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
               :restricted="options.publicOnly" :value="value(account,key,'all')" />
+            <small v-if="account.noPassword">Password: None</small>
           </div>
           <div class="commands">
             <template v-for="server in servers" :key="server.id">
@@ -88,9 +91,10 @@ function ssh(server: ServerData, account: Credential) {
             <Field heading label="Hostname" :value="server.host" />
             <span :data-env="server.env.toUpperCase()">{{ server.env.toUpperCase() }}</span>
           </div>
-          <Field v-if="server.ip" label="IP" :value="server.ip" />
+          <InfrastructureIps v-if="server.ip" :ip="server.ip" />
           <Field v-if="server.dns" label="DNS" :value="server.dns" />
           <Field v-if="server.port" label="Port" :value="server.port" />
+          <Field v-for="(field,i) in server.customFields" :key="i" :label="field.label" :value="field.value" />
           <div v-if="server.notes.trim()" class="note"><Info :size="15" /><span>{{ server.notes }}</span></div>
         </div>
         <button v-if="accounts.length" type="button" class="access" :aria-expanded="!collapsed.has(server.id)" @click="toggle(server.id)">
@@ -105,8 +109,9 @@ function ssh(server: ServerData, account: Credential) {
               </small>
             </div>
             <div class="fields">
-              <Field v-for="key in fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
+              <Field v-for="key in account.noPassword ? usernameOnly : fields" :key="key" :label="key === 'username' ? 'Username' : 'Password'" secret
                 :restricted="options.publicOnly" :value="value(account, key, server.id)" />
+              <small v-if="account.noPassword">Password: None</small>
             </div>
             <button v-if="ssh(server, account)" type="button" class="open-ssh" @click="openSsh(ssh(server, account)!)">
               <Terminal :size="15" />Open SSH

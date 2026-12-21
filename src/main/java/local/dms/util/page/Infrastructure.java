@@ -57,6 +57,13 @@ public final class Infrastructure {
             for (var field : SERVER_FIELDS) require(server.path(field).isString());
             if (server.has("active")) require(server.path("active").isBoolean());
             if (server.has("dns")) require(server.path("dns").isString());
+            if (server.has("customFields")) {
+                require(server.path("customFields").isArray());
+                for (var field : server.path("customFields")) {
+                    text(field.path("label"));
+                    text(field.path("value"));
+                }
+            }
             text(server.path("env"));
             text(server.path("host"));
             var port = server.path("port").asString();
@@ -70,10 +77,15 @@ public final class Infrastructure {
             for (var id : account.path("ids")) {
                 require(id.isString() && ids.contains(id.asString()) && assigned.add(id.asString()));
             }
+            if (account.has("noPassword")) require(account.path("noPassword").isBoolean());
             for (String field : List.of("username", "password")) {
                 var shared = account.path(field + "Shared");
                 var values = account.path(field);
                 require(shared.isBoolean() && values.isObject());
+                if (field.equals("password") && account.path("noPassword").asBoolean(false)) {
+                    require(!shared.asBoolean() && values.isEmpty());
+                    continue;
+                }
                 require(values.size() == (shared.asBoolean() ? 1 : assigned.size()));
                 if (shared.asBoolean()) text(values.path("all"));
                 else for (String id : assigned) text(values.path(id));
@@ -92,6 +104,13 @@ public final class Infrastructure {
             var server = servers.addObject().put("id", source.path("id").asString(""));
             if (source.path("active").isBoolean()) server.set("active", source.path("active"));
             if (source.path("dns").isString()) server.put("dns", source.path("dns").asString());
+            if (source.path("customFields").isArray()) {
+                var fields = server.putArray("customFields");
+                for (var field : source.path("customFields")) {
+                    fields.addObject().put("label", field.path("label").asString(""))
+                            .put("value", field.path("value").asString(""));
+                }
+            }
             for (String field : SERVER_FIELDS) server.put(field, source.path(field).asString(""));
         }
         var accounts = result.putArray("accounts");
@@ -128,11 +147,13 @@ public final class Infrastructure {
                 var context = ("wiki:infrastructure:v1:" + page + ":" + i).getBytes(StandardCharsets.UTF_8);
                 if (seal) {
                     var secrets = JSON.createObjectNode();
+                    if (source.has("noPassword")) secrets.set("noPassword", source.get("noPassword"));
                     secrets.set("username", source.get("username"));
                     secrets.set("password", source.get("password"));
                     target.put("encrypted", crypt(key, context, secrets.toString(), true));
                 } else {
                     var secrets = JSON.readTree(crypt(key, context, source.path("encrypted").asString(""), false));
+                    if (secrets.has("noPassword")) target.set("noPassword", secrets.get("noPassword"));
                     target.set("username", secrets.get("username"));
                     target.set("password", secrets.get("password"));
                 }

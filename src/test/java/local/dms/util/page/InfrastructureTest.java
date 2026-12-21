@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Base64;
+import java.util.List;
 
 class InfrastructureTest {
     private static final String KEY = Base64.getEncoder().encodeToString(new byte[32]);
@@ -19,6 +20,30 @@ class InfrastructureTest {
                 "username":{"all":"private-user"},"password":{"1":"private-dev","2":"private-uat"}}]
             }}]}]}
             """;
+
+    @Test
+    void preservesExtraFieldsAndAccountsWithoutPasswords() {
+        var json = new JsonMapper();
+        var data = DOC.replace("\"env\":\"DEV\"", """
+                "env":"DEV","customFields":[{"label":"Service","value":"api"},{"label":"Zone","value":"east"}]""")
+                .replace("\"password\":{\"1\":\"private-dev\",\"2\":\"private-uat\"}", "\"noPassword\":true,\"password\":{}");
+        var doc = json.readTree(data);
+        DocumentValidator.validate(doc);
+        Infrastructure.transform(doc, 7, KEY, true);
+        assertFalse(doc.toString().contains("private-user"));
+        var projected = ReaderDocument.project(doc.toString());
+        assertFalse(projected.contains("noPassword"));
+        assertFalse(ReaderDocument.project(data).contains("noPassword"));
+        assertTrue(projected.contains("api"));
+        assertTrue(projected.contains("east"));
+        assertFalse(projected.contains("private-user"));
+        Infrastructure.transform(doc, 7, KEY, false);
+        assertEquals(json.readTree(data), doc);
+        for (var invalid : List.of(data.replace("api", " "), data.replace("\"password\":{}", "\"password\":{\"1\":\"old\"}"),
+                data.replace("\"noPassword\":true", "\"noPassword\":\"true\""))) {
+            assertThrows(ResponseStatusException.class, () -> DocumentValidator.validate(json.readTree(invalid)));
+        }
+    }
 
     @Test
     void encryptsBeforeStorageAndShowsOnlyMetadataToReaders() {
