@@ -1,6 +1,21 @@
 export const tags = {
   libur: 'Holiday', imple: 'Implementation', freeze: 'Freeze', event: 'Event', support: 'Support', major: 'Major', wfh: 'WFH',
 }
+export const filterTags = { ...tags, piket: 'Piket' } as const
+export type FilterTag = keyof typeof filterTags
+export type PiketEntry = {
+  start: string
+  end: string
+  weekNo: number | null
+  pic1: string
+  pic2: string
+  pic3: string
+}
+export type PicNames = Record<string, string>
+export type PiketImportResult = { inserted: number; updated: number; unchanged: number }
+export function piketForDate(entries: PiketEntry[], key: string): PiketEntry | undefined {
+  return entries.find(p => p.start <= key && p.end >= key)
+}
 export type Entry = {
   id: number | null
   description: string

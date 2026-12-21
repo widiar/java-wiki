@@ -215,7 +215,7 @@ it('filters the grid and details locally, keeping guest and member choices separ
   })
   const guest = mount(Calendar)
   await flushPromises()
-  expect(guest.findAll('.event-filters [aria-pressed]')).toHaveLength(7)
+  expect(guest.findAll('.event-filters [aria-pressed]')).toHaveLength(8)
   await guest.get('[title="Hide Freeze"]').trigger('click')
   await guest.get('[title="Hide WFH"]').trigger('click')
   expect(guest.find('.day-badge').exists()).toBe(false)
@@ -282,4 +282,58 @@ it('previews a holiday replacement and imports only after confirmation without l
   expect(api).toHaveBeenCalledWith('calendar/holidays', 'POST', data)
   expect(view.get<HTMLInputElement>('input[type=date]').element.value).toBe('2026-01-02')
   view.unmount()
+})
+
+it('renders icon-only piket button left of WFH badges, opens modal with full names for guests, and supports filter toggle', async () => {
+  const piket = [{ start: '2000-01-01', end: '2099-01-01', weekNo: 51, pic1: 'IGN', pic2: 'IVE', pic3: 'RDY' }]
+  const picNames = { IGN: 'Ignatius Pratama', IVE: 'Iverson Santoso' }
+  vi.mocked(api).mockClear().mockImplementation(async () => ({
+    entries: [{ ...event, id: null, start: '2000-01-01', end: '2099-01-01', tag: 'wfh', description: 'WFH 1' }],
+    piket,
+    picNames,
+    holidayStatus: 'ready',
+  }))
+  const guest = mount(Calendar)
+  await flushPromises()
+  expect(guest.text()).not.toContain('Piket Minggu Ini')
+  expect(guest.find('[aria-label="Piket schedule"]').exists()).toBe(false)
+  const badges = guest.get('.groups').findAll('button')
+  expect(badges[0].classes()).toContain('piket-badge')
+  expect(badges[0].text()).toBe('')
+  expect(badges[1].classes()).toContain('day-badge')
+  expect(badges[1].text()).toBe('A')
+  await badges[0].trigger('click')
+  const modal = guest.get('.piket-detail-dialog')
+  expect(modal.text()).toContain('Minggu 51')
+  expect(modal.text()).toContain('IGN')
+  expect(modal.text()).toContain('Ignatius Pratama')
+  expect(modal.text()).toContain('IVE')
+  expect(modal.text()).toContain('Iverson Santoso')
+  expect(modal.text()).toContain('RDY')
+  expect(modal.text()).toContain('Nama belum diatur')
+  await guest.get('[title="Hide Piket"]').trigger('click')
+  expect(guest.find('.piket-badge').exists()).toBe(false)
+  await guest.get('[title="Show Piket"]').trigger('click')
+  expect(guest.find('.piket-badge').exists()).toBe(true)
+  guest.unmount()
+  localStorage.removeItem('dms-calendar-hidden:guest')
+})
+
+it('parses piket sheets across years and computes partial upsert diff', async () => {
+  const { parsePiketSheet, diffPiket } = await import('../../src/modules/calendar/piketExcel')
+  const sheet2026 = parsePiketSheet('2026', [
+    ['No', 'Start Date', 'End Date', 'PIC 1', 'PIC 2', 'PIC 3'],
+    [51, '2026/12/21', '2026/12/27', 'ign', 'ive', 'rdy'],
+    [52, '2026/12/28', '2027/1/3', 'MAW', 'IGN', 'RDY'],
+  ])
+  expect(sheet2026.errors).toEqual([])
+  expect(sheet2026.entries).toEqual([
+    { start: '2026-12-21', end: '2026-12-27', weekNo: 51, pic1: 'IGN', pic2: 'IVE', pic3: 'RDY' },
+    { start: '2026-12-28', end: '2027-01-03', weekNo: 52, pic1: 'MAW', pic2: 'IGN', pic3: 'RDY' },
+  ])
+  const diff = diffPiket(sheet2026.entries, [
+    { start: '2026-12-14', end: '2026-12-20', weekNo: 50, pic1: 'FFZ', pic2: 'GRS', pic3: 'RDY' },
+    { start: '2026-12-21', end: '2026-12-27', weekNo: 51, pic1: 'GRS', pic2: 'IVE', pic3: 'RDY' },
+  ])
+  expect(diff).toEqual({ inserted: 1, updated: 1, unchanged: 0, duplicates: [] })
 })

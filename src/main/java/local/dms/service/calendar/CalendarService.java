@@ -7,6 +7,10 @@ import local.dms.domain.dto.calendar.CalendarSettings;
 import local.dms.domain.dto.calendar.CalendarView;
 import local.dms.domain.dto.calendar.HolidayImport.Holiday;
 import local.dms.domain.dto.calendar.HolidayImport;
+import local.dms.domain.dto.calendar.PicDirectory;
+import local.dms.domain.dto.calendar.PiketEntry;
+import local.dms.domain.dto.calendar.PiketImport;
+import local.dms.domain.dto.calendar.PiketImportResult;
 import local.dms.domain.dto.calendar.WfhGroups;
 import local.dms.domain.entity.CalendarEntry;
 import local.dms.repository.calendar.CalendarRepository;
@@ -100,6 +104,78 @@ public record CalendarService(
         db.saveGroups(json.writeValueAsString(groups));
     }
 
+    private static String normalizePic(String raw) {
+        String value = raw == null ? "" : raw.strip().toUpperCase(Locale.ROOT);
+        require(value.length() <= 32 && value.indexOf(0) < 0);
+        return value;
+    }
+
+    public PiketImportResult importPiket(PiketImport input) {
+        require(input != null && input.entries() != null && !input.entries().isEmpty());
+        var seen = new HashSet<String>();
+        var normalized = new ArrayList<PiketEntry>(input.entries().size());
+        for (var entry : input.entries()) {
+            require(
+                    entry != null
+                            && entry.start() != null
+                            && entry.end() != null
+                            && !entry.end().isBefore(entry.start()));
+            require(
+                    entry.start().getYear() >= 1000
+                            && entry.start().getYear() <= 9998
+                            && entry.end().getYear() >= 1000
+                            && entry.end().getYear() <= 9998);
+            require(entry.weekNo() == null || entry.weekNo() > 0);
+            String pic1 = normalizePic(entry.pic1());
+            String pic2 = normalizePic(entry.pic2());
+            String pic3 = normalizePic(entry.pic3());
+            require(!pic1.isEmpty() || !pic2.isEmpty() || !pic3.isEmpty());
+            String key = entry.start() + ":" + entry.end();
+            require(seen.add(key));
+            normalized.add(new PiketEntry(entry.start(), entry.end(), entry.weekNo(), pic1, pic2, pic3));
+        }
+        var existing = new HashMap<String, PiketEntry>();
+        for (var row : db.piket()) {
+            existing.put(row.start() + ":" + row.end(), row);
+        }
+        int inserted = 0;
+        int updated = 0;
+        int unchanged = 0;
+        var toUpsert = new ArrayList<PiketEntry>();
+        for (var entry : normalized) {
+            var current = existing.get(entry.start() + ":" + entry.end());
+            if (current == null) {
+                inserted++;
+                toUpsert.add(entry);
+            } else if (current.equals(entry)) {
+                unchanged++;
+            } else {
+                updated++;
+                toUpsert.add(entry);
+            }
+        }
+        if (!toUpsert.isEmpty()) db.upsertPiket(toUpsert);
+        return new PiketImportResult(inserted, updated, unchanged);
+    }
+
+    public void savePicNames(PicDirectory input) {
+        require(input != null && input.names() != null);
+        var normalized = new LinkedHashMap<String, String>();
+        for (var entry : input.names().entrySet()) {
+            require(entry.getKey() != null && entry.getValue() != null);
+            String initial = entry.getKey().strip().toUpperCase(Locale.ROOT);
+            String fullName = entry.getValue().strip();
+            require(
+                    !initial.isEmpty()
+                            && initial.length() <= 32
+                            && initial.indexOf(0) < 0
+                            && !normalized.containsKey(initial));
+            require(!fullName.isEmpty() && fullName.length() <= 160 && fullName.indexOf(0) < 0);
+            normalized.put(initial, fullName);
+        }
+        db.replacePicNames(normalized);
+    }
+
     /**
      * Everything the calendar page shows, with a status:
      *
@@ -112,14 +188,17 @@ public record CalendarService(
      */
     public CalendarView calendar() {
         var entries = new ArrayList<>(events.events());
+        var piket = db.piket();
+        var picNames = db.picNames();
         var settings = config();
-        if (settings.isEmpty()) return new CalendarView(entries, "unset", groups());
+        if (settings.isEmpty()) return new CalendarView(entries, "unset", groups(), piket, picNames);
         var c = settings.get();
         entries.addAll(Schedule.freezes(c.start(), c.end()));
         int first = c.start().getYear();
         int last = c.end().getYear();
         var years = db.holidays(first, last);
-        if (years.size() != last - first + 1) return new CalendarView(entries, "unavailable", groups());
+        if (years.size() != last - first + 1)
+            return new CalendarView(entries, "unavailable", groups(), piket, picNames);
         var holidays = new ArrayList<CalendarEntry>();
         for (String data : years) {
             for (Holiday day : json.readValue(data, Holiday[].class)) {
@@ -127,7 +206,7 @@ public record CalendarService(
             }
         }
         entries.addAll(wfh(c, holidays));
-        return new CalendarView(entries, "ready", groups());
+        return new CalendarView(entries, "ready", groups(), piket, picNames);
     }
 
     /**

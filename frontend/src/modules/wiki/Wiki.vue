@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Users from '../identity/Users.vue'
-import { ArrowUp, ArrowDown, FileText, FilePlus2, FolderInput, UsersRound, CalendarDays, Database, Wrench, ChevronRight, Workflow, Trash2, SquareTerminal } from '@lucide/vue'
+import { ArrowUp, ArrowDown, FileText, FilePlus2, FolderInput, UsersRound, CalendarDays, CircleAlert, Database, Wrench, ChevronRight, Workflow, Trash2, SquareTerminal } from '@lucide/vue'
 import Select from '../../shared/Select.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import UnsavedChangesModal from '../../shared/UnsavedChangesModal.vue'
@@ -9,6 +9,7 @@ import Toast from '../../shared/Toast.vue'
 import Exporter from '../exporter/Exporter.vue'
 import WebSsh from '../webssh/WebSsh.vue'
 import Calendar from "../calendar/Calendar.vue"
+import Problems from '../problems/Problems.vue'
 import GraphLibrary from '../cinematic-flow/GraphLibrary.vue'
 const graphOpen = ref(false)
 import Shell from '../platform/Shell.vue'
@@ -87,6 +88,7 @@ const destinationSpace = ref<number>()
 const peers = computed(() => options.value ? siblings(pages.value, options.value) : [])
 const destination = ref<number | null>(null)
 const calendar = ref(false)
+const problems = ref(false)
 const exporting = ref(false)
 const sshOpen = ref(false)
 const managingUsers = ref(false)
@@ -223,6 +225,7 @@ async function load(refresh = false) {
   options.value = undefined
   creating.value = undefined
   calendar.value = location.hash === "#calendar"
+  problems.value = location.hash === "#problems"
   managingUsers.value = location.hash === "#users"
   exporting.value = location.hash === "#database-exporter"
   sshOpen.value = location.hash === '#ssh'
@@ -284,6 +287,7 @@ onUnmounted(() => {
     <template #utilities>
       <nav class="utilities" aria-label="Workspace actions">
         <a href="#calendar" :aria-current="calendar ? 'page' : undefined"><CalendarDays :size="16" aria-hidden="true" />Calendar</a>
+        <a href="#problems" :aria-current="problems ? 'page' : undefined"><CircleAlert :size="16" aria-hidden="true" />Handling Problem</a>
         <details :open="exporting || sshOpen">
           <summary><Wrench :size="16" aria-hidden="true" />Tools<ChevronRight :size="14" aria-hidden="true" /></summary>
           <button @click="graphOpen = true"><Workflow :size="15" aria-hidden="true" />Cinematic Flow</button>
@@ -298,6 +302,7 @@ onUnmounted(() => {
     </template>
     <template #breadcrumb><a href="#">Home</a>
       <template v-if="calendar"> / Calendar</template>
+      <template v-if="problems"> / Handling Problem</template>
       <template v-if="managingUsers"> / Users</template>
       <template v-if="trash"> / Trash</template>
       <template v-if="exporting"> / Database Exporter</template>
@@ -357,6 +362,7 @@ onUnmounted(() => {
     <Exporter v-else-if="exporting" member />
     <WebSsh v-else-if="sshOpen" @dirty="markDirty" />
     <Calendar v-else-if="calendar" :key="username" :username="username" editable />
+    <Problems v-else-if="problems" @dirty="markDirty" />
     <Trash v-else-if="trash" :key="trashRevision" @space-restored="restoredSpace"
       @space-purged="notice = 'Space permanently deleted.'" @restored="notice = 'Page restored.'; selectPage($event)" @purged="notice = 'Page permanently deleted.'" />
     <template v-else-if="current">

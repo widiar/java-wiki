@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, ArrowRight, Clock, Plus, Users, Settings2, Pencil, Trash2, Eye, EyeOff } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Clock, Plus, Users, Settings2, Pencil, Trash2, Eye, EyeOff, Shield } from '@lucide/vue'
 import { api, message } from '../wiki/api'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
@@ -8,7 +8,8 @@ import MonthGrid from './MonthGrid.vue'
 import SettingsForm from './SettingsForm.vue'
 import GroupForm from './GroupForm.vue'
 import EventForm from './EventForm.vue'
-import { dateKey, tags, type Entry, type Settings, type Groups, type GroupKey } from './calendar'
+import PiketManageModal from './PiketManageModal.vue'
+import { dateKey, tags, filterTags, type Entry, type FilterTag, type Settings, type Groups, type GroupKey, type PiketEntry, type PicNames } from './calendar'
 
 const props = defineProps<{ editable?: boolean; username?: string }>()
 const holidayStatus = ref('')
@@ -16,13 +17,13 @@ const month = ref(new Date())
 const title = computed(() => month.value.toLocaleDateString('en-US',{month:'long',year:'numeric'}))
 const selected = ref('')
 const entries = ref<Entry[]>([])
-type Tag = Entry['tag']
+type Tag = FilterTag
 const storageKey = 'dms-calendar-hidden:' + (props.username ? 'member:' + props.username : 'guest')
 /** Tags hidden by this viewer, remembered per user (or guest) in localStorage. */
 function readHidden(): Tag[] {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey) ?? '[]')
-    return (Object.keys(tags) as Tag[]).filter(tag => Array.isArray(stored) && stored.includes(tag))
+    return (Object.keys(filterTags) as Tag[]).filter(tag => Array.isArray(stored) && stored.includes(tag))
   } catch { return [] }
 }
 const hidden = ref(readHidden())
@@ -45,8 +46,32 @@ function openDay(date: string) {
 const holidayYears = ref<number[]>([])
 const settings = ref<Settings>()
 const groups = ref<Groups>({a:[],b:[],c:[],d:[]})
+const piket = ref<PiketEntry[]>([])
+const picNames = ref<PicNames>({})
 const activeGroup = ref<GroupKey>()
+const activePiket = ref<{ date: string; entry: PiketEntry }>()
+const managingPiket = ref(false)
 const managing = ref(false)
+function openPiket(date: string, entry: PiketEntry) {
+  selected.value = ''
+  activePiket.value = { date, entry }
+}
+function piketSaved(text: string) {
+  managingPiket.value = false
+  run(async () => {}, text)
+}
+const activePiketPics = computed(() => {
+  if (!activePiket.value) return []
+  const e = activePiket.value.entry
+  return [
+    { role: 'PIC 1', initial: e.pic1 },
+    { role: 'PIC 2', initial: e.pic2 },
+    { role: 'PIC 3', initial: e.pic3 },
+  ].map(item => ({
+    ...item,
+    fullName: item.initial ? picNames.value[item.initial] : '',
+  }))
+})
 function saveGroups(value: Groups) {
   run(async () => {
     await api('calendar/groups','POST',value)
@@ -81,12 +106,14 @@ function add(day = dateKey(new Date()), end = day) {
 }
 async function load() {
   const [view, config] = await Promise.all([
-    api<{ entries: Entry[]; groups: Groups; holidayStatus: string }>('public/calendar'),
+    api<{ entries: Entry[]; groups: Groups; holidayStatus: string; piket?: PiketEntry[]; picNames?: PicNames }>('public/calendar'),
     props.editable ? api<{settings: Settings | null; holidayYears: number[]}>('calendar/config') : null,
   ])
   settings.value = config?.settings ?? undefined
   holidayYears.value = config?.holidayYears ?? []
   groups.value = view.groups ?? {a:[],b:[],c:[],d:[]}
+  piket.value = view.piket ?? []
+  picNames.value = view.picNames ?? {}
   entries.value = view.entries
   holidayStatus.value = view.holidayStatus
 }
@@ -116,6 +143,7 @@ onMounted(() => run(async () => {}))
     <div class="calendar-bar">
       <div v-if="editable" class="cal-buttons">
         <button class="primary" @click="add()" :disabled="busy"><Plus :size="16"/>Add event</button>
+        <button aria-label="Piket schedule" title="Piket & PIC" :disabled="busy" @click="managingPiket=true; error=''"><Shield :size="18"/></button>
         <button aria-label="WFH groups" title="WFH groups" :disabled="busy" @click="managing=true; error=''"><Users :size="18"/></button>
         <button aria-label="Calendar settings" title="Calendar settings" :disabled="busy" @click="configuring=true; error=''"><Settings2 :size="18"/></button>
       </div>
@@ -128,7 +156,7 @@ onMounted(() => run(async () => {}))
     </div>
 
     <div class="event-filters" role="group" aria-label="Event visibility">
-      <button v-for="(label,tag) in tags" :key="tag" type="button" :data-tag="tag"
+      <button v-for="(label,tag) in filterTags" :key="tag" type="button" :data-tag="tag"
         :aria-pressed="!hidden.includes(tag)" :title="(hidden.includes(tag) ? 'Show ' : 'Hide ') + label"
         @click="toggleTag(tag)">
         <EyeOff v-if="hidden.includes(tag)" :size="15" aria-hidden="true" />
@@ -138,16 +166,38 @@ onMounted(() => run(async () => {}))
       <button v-if="hidden.length" type="button" @click="setHidden([])">Show all</button>
     </div>
     <SettingsForm v-if="configuring" :years="holidayYears" @imported="imported" :initial="settings" :busy="busy" :error="error" @close="configuring=false; error=''" @save="configure"/>
+    <PiketManageModal v-if="managingPiket" :piket="piket" :pic-names="picNames" :busy="busy" @close="managingPiket=false; error=''" @saved="piketSaved" />
     <p v-if="busy" role="status">Updating calendar…</p>
-    <p v-if="error && !editing && !deleting && !configuring && !managing" role="alert">{{ error }}</p>
+    <p v-if="error && !editing && !deleting && !configuring && !managing && !managingPiket" role="alert">{{ error }}</p>
     <p v-if="holidayStatus === 'unavailable'" role="status">Holidays and WFH dates are unavailable. {{ editable ? 'Import holidays for every year in the schedule using Calendar settings.' : 'Holiday data is incomplete.' }}</p>
     <GroupForm v-if="managing" :initial="groups" :busy="busy" :error="error" @close="managing=false; error=''" @save="saveGroups"/>
+    <Modal v-if="activePiket" class="calendar-dialog piket-detail-dialog" :icon="Shield"
+      :title="'Piket · ' + new Date(activePiket.date+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'})"
+      @cancel="activePiket=undefined">
+      <p class="piket-period">
+        <template v-if="activePiket.entry.weekNo">Minggu {{ activePiket.entry.weekNo }} · </template>
+        {{ activePiket.entry.start }} – {{ activePiket.entry.end }}
+      </p>
+      <div class="piket-pic-list">
+        <div v-for="pic in activePiketPics" :key="pic.role" class="piket-pic-card">
+          <small>{{ pic.role }}</small>
+          <div v-if="pic.initial" class="piket-pic-value">
+            <span class="piket-initial">{{ pic.initial }}</span>
+            <strong v-if="pic.fullName">{{ pic.fullName }}</strong>
+            <span v-else class="piket-unmapped">Nama belum diatur</span>
+          </div>
+          <span v-else class="piket-unmapped">—</span>
+        </div>
+      </div>
+      <div class="dms-actions"><button @click="activePiket=undefined">Close</button></div>
+    </Modal>
     <Modal v-if="activeGroup" class="calendar-dialog" :title="'WFH · Group '+activeGroup.toUpperCase()" @cancel="activeGroup=undefined">
       <ul v-if="groups[activeGroup].length"><li v-for="name in groups[activeGroup]" :key="name">{{ name }}</li></ul>
       <p v-else>No members assigned.</p>
       <div class="dms-actions"><button @click="activeGroup=undefined">Close</button></div>
     </Modal>
-    <MonthGrid @group="activeGroup=$event" @turn="changeMonth" :editable="editable && !busy" @range="add" :entries="visible" :month="month" @select="openDay" />
+    <MonthGrid @group="activeGroup=$event" @piket="openPiket" @turn="changeMonth" :editable="editable && !busy" @range="add"
+      :entries="visible" :piket="piket" :show-piket="!hidden.includes('piket')" :month="month" @select="openDay" />
     <Toast :text="notice" @clear="notice=''" />
     <Modal v-if="selected" class="calendar-dialog" :title="new Date(selected+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'})" @cancel="selected=''">
       <p v-if="!details.length">No events scheduled.</p>
@@ -205,6 +255,18 @@ onMounted(() => run(async () => {}))
 .workspace[data-theme=dark] .calendar [data-tag=support] { --tone:#70e3cb; }
 .calendar [data-tag=event] { --tone:#7042ad; }
 .workspace[data-theme=dark] .calendar [data-tag=event] { --tone:#d5afff; }
+.calendar [data-tag=piket] { --tone:#4f46e5; }
+.workspace[data-theme=dark] .calendar [data-tag=piket] { --tone:#a5b4fc; }
+.piket-period { margin:0 0 .85rem; color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums; }
+.piket-pic-list { display:grid; gap:.55rem; }
+.piket-pic-card { padding:.65rem .8rem; background:var(--panel); border:1px solid var(--line); border-radius:.55rem; }
+.piket-pic-card small { display:block; color:var(--muted); font-size:.75rem; font-weight:700; text-transform:uppercase; margin-bottom:.25rem; }
+.piket-pic-value { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.piket-initial {
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82rem; font-weight:700;
+  padding:.15rem .45rem; border-radius:.35rem; background:var(--tint); color:var(--accent);
+}
+.piket-unmapped { color:var(--muted); font-size:.88rem; }
 .event-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
 .workspace .event-filters button {
   gap:.35rem; padding:.38rem .65rem; font-size:.8rem; border-radius:1rem;

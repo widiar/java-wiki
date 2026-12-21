@@ -46,7 +46,8 @@ class GuestAccessTest extends SessionTestSupport {
                     "/api/pages",
                     "/api/calendar/config",
                     "/api/export/connections",
-                    "/api/graphs"
+                    "/api/graphs",
+                    "/api/problems"
                 }) {
             mvc.perform(get(restricted).session(kla)).andExpect(status().isForbidden());
             mvc.perform(post(restricted).session(kla).with(csrf()))
@@ -79,7 +80,12 @@ class GuestAccessTest extends SessionTestSupport {
                     "/api/calendar/groups",
                     "/api/calendar/holidays",
                     "/api/calendar/config",
-                    "/api/calendar/event"
+                    "/api/calendar/event",
+                    "/api/calendar/piket/import",
+                    "/api/calendar/piket/pics",
+                    "/api/problems",
+                    "/api/problems/import/preview",
+                    "/api/problems/import"
                 }) {
             mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
             mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
@@ -93,5 +99,16 @@ class GuestAccessTest extends SessionTestSupport {
         mvc.perform(put("/api/pages/1").with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/trash/1").with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/graphs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/problems")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/problems/1").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/problems/1").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/problems/import/preview").session(login("kla")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/problems/import").session(login("kla")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/calendar/piket/import").session(login("kla")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/calendar/piket/pics").session(login("kla")).with(csrf()))
+                .andExpect(status().isForbidden());
     }
 }

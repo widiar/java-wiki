@@ -1,5 +1,6 @@
 package local.dms.repository.calendar;
 
+import local.dms.domain.dto.calendar.PiketEntry;
 import local.dms.domain.entity.CalendarEntry;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -124,5 +125,65 @@ public class CalendarRepository {
                 "UPDATE wiki.dms_calendar_event SET deleted_at=clock_timestamp() WHERE id=? AND"
                     + " deleted_at IS NULL",
                 id);
+    }
+
+    public List<PiketEntry> piket() {
+        return db.query(
+                """
+                SELECT start_date, end_date, week_no, pic1, pic2, pic3
+                FROM wiki.dms_calendar_piket ORDER BY start_date, end_date
+                """,
+                (r, i) ->
+                        new PiketEntry(
+                                r.getObject(1, LocalDate.class),
+                                r.getObject(2, LocalDate.class),
+                                r.getObject(3, Integer.class),
+                                r.getString(4),
+                                r.getString(5),
+                                r.getString(6)));
+    }
+
+    /** Partial upsert: updates/inserts only the given date ranges; other rows stay untouched. */
+    @org.springframework.transaction.annotation.Transactional
+    public void upsertPiket(List<PiketEntry> entries) {
+        for (var entry : entries) {
+            db.update(
+                    """
+                    INSERT INTO wiki.dms_calendar_piket(start_date, end_date, week_no, pic1, pic2, pic3)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (start_date, end_date) DO UPDATE SET
+                        week_no = EXCLUDED.week_no,
+                        pic1 = EXCLUDED.pic1,
+                        pic2 = EXCLUDED.pic2,
+                        pic3 = EXCLUDED.pic3
+                    """,
+                    entry.start(),
+                    entry.end(),
+                    entry.weekNo(),
+                    entry.pic1(),
+                    entry.pic2(),
+                    entry.pic3());
+        }
+    }
+
+    public Map<String, String> picNames() {
+        var result = new LinkedHashMap<String, String>();
+        db.query(
+                "SELECT initial, full_name FROM wiki.dms_calendar_pic ORDER BY initial",
+                r -> {
+                    result.put(r.getString(1), r.getString(2));
+                });
+        return result;
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void replacePicNames(Map<String, String> names) {
+        db.update("DELETE FROM wiki.dms_calendar_pic");
+        names.forEach(
+                (initial, fullName) ->
+                        db.update(
+                                "INSERT INTO wiki.dms_calendar_pic(initial, full_name) VALUES (?, ?)",
+                                initial,
+                                fullName));
     }
 }

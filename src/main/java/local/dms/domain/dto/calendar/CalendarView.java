@@ -3,4 +3,9 @@ import local.dms.domain.entity.CalendarEntry;
 
 import java.util.*;
 
-public record CalendarView(List<CalendarEntry> entries, String holidayStatus, WfhGroups groups) {}
+public record CalendarView(
+        List<CalendarEntry> entries,
+        String holidayStatus,
+        WfhGroups groups,
+        List<PiketEntry> piket,
+        Map<String, String> picNames) {}

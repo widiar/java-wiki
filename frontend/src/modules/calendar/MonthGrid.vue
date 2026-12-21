@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
-import { dateKey, calendarDays, type GroupKey, type Entry } from './calendar'
-const props = defineProps<{ editable?: boolean; month: Date; entries: Entry[] }>()
-const emit = defineEmits<{ group: [key: GroupKey]; turn: [delta: number]; select: [date: string]; range: [start: string, end: string] }>()
+import { Shield } from '@lucide/vue'
+import { dateKey, calendarDays, piketForDate, type GroupKey, type Entry, type PiketEntry } from './calendar'
+const props = withDefaults(defineProps<{ editable?: boolean; month: Date; entries: Entry[]; piket?: PiketEntry[]; showPiket?: boolean }>(), {
+  piket: () => [],
+  showPiket: true,
+})
+const emit = defineEmits<{ group: [key: GroupKey]; piket: [date: string, entry: PiketEntry]; turn: [delta: number]; select: [date: string]; range: [start: string, end: string] }>()
 const drag = ref<{ pointer: number; from: string; to: string }>()
 const range = computed(() => drag.value ? [drag.value.from,drag.value.to].sort() : [])
 const grid = ref<HTMLElement>()
@@ -71,7 +75,10 @@ function finish(event: PointerEvent) {
   if (start !== end) emit('range',start,end)
   else emit('select',start)
 }
-const days = computed(() => calendarDays(props.month, props.entries))
+const days = computed(() => calendarDays(props.month, props.entries).map(day => ({
+  ...day,
+  piket: props.showPiket ? piketForDate(props.piket, day.key) : undefined,
+})))
 const today = dateKey(new Date())
 const week = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 const blank = computed(() => new Date(props.month.getFullYear(),props.month.getMonth(),1).getDay())
@@ -87,7 +94,7 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
       @pointerdown="begin($event,d.key)" @focus="showTitles($event,d.key)" @blur="preview=''"
       @keydown.esc="preview=''"
       :aria-current="today === d.key ? 'date' : undefined"
-      :aria-label="[d.key, ...d.events.map(e => e.description), ...d.groups.map(g => 'Group '+g)].join(', ')"
+      :aria-label="[d.key, ...d.events.map(e => e.description), ...d.groups.map(g => 'Group '+g), ...(d.piket ? ['Piket'] : [])].join(', ')"
       @click="(!editable || !$event.detail) && emit('select', d.key)">
       <span class="day-number">{{ d.day }}</span>
       <small v-if="d.more" class="more-count">+{{ d.more }}</small>
@@ -102,7 +109,12 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
       :class="{ below, right: (i+blank)%7 >= 4 }">
       <li v-for="(title,index) in d.titles" :key="index">{{ title }}</li>
     </ul>
-    <div v-if="d.groups.length" class="groups">
+    <div v-if="d.piket || d.groups.length" class="groups">
+      <button v-if="d.piket" type="button" class="piket-badge" data-tag="piket"
+        :aria-label="'Piket ' + d.key" title="Lihat jadwal piket"
+        @pointerdown.stop @click.stop="emit('piket', d.key, d.piket)">
+        <Shield :size="12" aria-hidden="true" />
+      </button>
       <button v-for="g in d.groups" :key="g" class="day-badge" :data-group="g" :aria-label="'WFH group '+g"
         :title="'WFH '+g" @click="emit('group',g.toLowerCase() as GroupKey)">{{ g }}</button>
     </div>
@@ -131,7 +143,14 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
 .day-number,.day-badge { display:grid; place-items:center; border-radius:50%; }
 .day-number { position:absolute; top:var(--gap); left:var(--gap); width:clamp(19px,3.4cqw,28px); aspect-ratio:1; font-size:clamp(11px,1.7cqw,14px); }
 [aria-current=date] .day-number { background:#5036ef; color:white; }
-.groups { position:absolute; top:calc(var(--gap) + 3px); right:var(--gap); display:flex; gap:1px; }
+.groups { position:absolute; top:calc(var(--gap) + 3px); right:var(--gap); display:flex; align-items:center; gap:2px; }
+.workspace .groups .piket-badge {
+  display:grid; place-items:center; padding:0; border-radius:5px;
+  width:clamp(15px,2.4cqw,20px); aspect-ratio:1;
+  background:var(--tint); color:var(--tone,var(--accent));
+  border:1px solid color-mix(in srgb, var(--tone,var(--accent)) 45%, transparent);
+}
+.workspace .groups .piket-badge:hover { outline:2px solid var(--accent); }
 .workspace .groups .day-badge { display:grid; border-radius:50%; padding:0; width:clamp(14px,2.4cqw,20px); aspect-ratio:1; font-weight:700; font-size:clamp(10px,1.4cqw,12px); }
 .workspace .groups [data-group=A] { background:#ffce00; color:#684800; }
 .workspace .groups [data-group=B] { background:#00dcb1; color:#064c42; }
@@ -169,7 +188,7 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
 @container (max-width:600px) {
   .month-grid { margin-inline:0; }
   .month-grid:has(.day-badge:nth-child(2)) .date-cell { height:115px; }
-  .groups:has(.day-badge:nth-child(2)) { top:26px; display:grid; grid-template-columns:repeat(2,1fr); }
+  .groups:has(.day-badge:nth-child(2)), .groups:has(.piket-badge):has(.day-badge) { top:26px; display:grid; grid-template-columns:repeat(2,1fr); }
   .strip.first { left:1px; }
   .strip.last { right:1px; }
 }

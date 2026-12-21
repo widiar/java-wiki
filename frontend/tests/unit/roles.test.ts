@@ -17,6 +17,7 @@ it.each(['ADMIN','KLA',null] as const)('limits sidebar and tool routes for %s',a
   await flushPromises()
   const canExport = role === 'ADMIN' || role === 'KLA'
   expect(view.find('a[href="#calendar"]').exists()).toBe(true)
+  expect(view.find('a[href="#problems"]').exists()).toBe(role === 'ADMIN')
   expect(view.find('#sidebar a[href="#users"], #sidebar a[href="#trash"], #sidebar .change-password').exists()).toBe(false)
   expect(view.find('button[aria-label="Admin"]').exists()).toBe(role === 'ADMIN')
   expect(view.find('button[aria-label="User profile"]').exists()).toBe(role !== null)

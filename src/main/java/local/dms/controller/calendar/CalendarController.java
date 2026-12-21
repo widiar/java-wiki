@@ -4,6 +4,9 @@ import local.dms.domain.dto.calendar.CalendarInfo;
 import local.dms.domain.dto.calendar.CalendarSettings;
 import local.dms.domain.dto.calendar.CalendarView;
 import local.dms.domain.dto.calendar.HolidayImport;
+import local.dms.domain.dto.calendar.PicDirectory;
+import local.dms.domain.dto.calendar.PiketImport;
+import local.dms.domain.dto.calendar.PiketImportResult;
 import local.dms.domain.dto.calendar.WfhGroups;
 import local.dms.service.calendar.CalendarService;
 
@@ -35,6 +38,17 @@ public record CalendarController(CalendarService service) {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void saveGroups(@RequestBody WfhGroups groups) {
         service.saveGroups(groups);
+    }
+
+    @PostMapping("/api/calendar/piket/import")
+    public PiketImportResult importPiket(@RequestBody PiketImport input) {
+        return service.importPiket(input);
+    }
+
+    @PostMapping("/api/calendar/piket/pics")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void savePicNames(@RequestBody PicDirectory input) {
+        service.savePicNames(input);
     }
 
     @GetMapping("/api/public/calendar")
