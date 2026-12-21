@@ -12,14 +12,19 @@ import { schedule, type Branch } from './simulation'
 import ImportReport from './converter/ImportReport.vue'
 import type { Conversion } from './converter/mapCells'
 import Properties from './Properties.vue'
-import { removeNode, connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
+import { copySelection, pasteSelection, removeNode, connect, addNode, nodeTypes, type NodeType, type GraphNode, newGraph, type SavedGraph } from './graphModel'
 
 const emit = defineEmits<{ close: []; saved: [graph: SavedGraph] }>()
 const props = defineProps<{ initial?: SavedGraph; conversion?: Conversion }>()
 const name = ref(props.initial?.name ?? '')
 const graph = ref(props.initial ? JSON.parse(JSON.stringify(props.initial.definition)) as ReturnType<typeof newGraph> : props.conversion?.graph ?? newGraph())
 const { undo, redo, previous: undoStack, next: redoStack } = graphHistory(graph)
-const selected = ref<string | undefined>(graph.value.nodes[0]?.id)
+const selection = ref(graph.value.nodes.slice(0, 1).map(node => node.id))
+const selectedIds = computed(() => {
+  const existing = new Set(graph.value.nodes.map(node => node.id))
+  return selection.value.filter(id => existing.has(id))
+})
+const selected = computed(() => selectedIds.value.at(-1))
 const labels = ref<{ id: string; node: boolean; label: string; sublabel: string }>()
 function editLabel(id: string) {
   const node = graph.value.nodes.find(n => n.id === id)
@@ -48,12 +53,17 @@ function resize(node: GraphNode) {
 const edgeId = ref<string>()
 const properties = ref(true)
 const menu = ref<{ id: string; left: number; top: number }>()
-function selectNode(id?: string) {
+function selectNodes(ids: string[]) {
   edgeId.value = undefined
-  selected.value = id
+  selection.value = ids
+}
+function selectNode(id?: string, toggle = false) {
+  if (!id || !toggle) return selectNodes(id ? [id] : [])
+  const ids = selectedIds.value
+  selectNodes(ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id])
 }
 function selectEdge(id?: string) {
-  selected.value = undefined
+  selection.value = []
   edgeId.value = id
 }
 function reconnect(change: Reconnect) {
@@ -72,17 +82,37 @@ function setCondition(value?: boolean) {
   if (node?.type === 'conditional') node.condition = value
   menu.value = undefined
 }
-/**
- * Delete/Backspace removes the selected edge or node, but not while typing in a field or while
- * a dialog is open.
- */
-function deleteSelection(event: KeyboardEvent) {
+// Keep graph data local to this editor, independent of the system text clipboard.
+const clipboard = ref<ReturnType<typeof copySelection>>()
+let offset = 0
+function copyNodes() {
+  if (!selectedIds.value.length) return
+  clipboard.value = copySelection(graph.value, selectedIds.value)
+  offset = 0
+}
+function pasteNodes() {
+  if (!clipboard.value) return
+  offset += 32
+  selectNodes(pasteSelection(graph.value, clipboard.value, offset))
+}
+function shortcut(event: KeyboardEvent) {
   if (event.repeat || event.defaultPrevented || busy.value || labels.value || confirming.value || leaving.value ||
     !(event.target instanceof HTMLElement) || event.target.isContentEditable ||
     event.target.closest('input,textarea,select,[role=combobox],[role=listbox]')) return
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+    const key = event.key.toLowerCase()
+    if (key === 'c' && selectedIds.value.length) copyNodes()
+    else if (key === 'v' && clipboard.value) pasteNodes()
+    else return
+    event.preventDefault()
+    event.stopPropagation()
+    return
+  }
+  if (event.key !== 'Delete') return
   if (edgeId.value) graph.value.edges = graph.value.edges.filter(e => e.id !== edgeId.value)
-  else if (selected.value) removeNode(graph.value, selected.value)
-  else return
+  else if (selected.value) {
+    for (const id of selectedIds.value) removeNode(graph.value, id)
+  } else return
   event.preventDefault()
   selectNode()
   menu.value = undefined
@@ -99,8 +129,16 @@ function drop(event: DragEvent) {
 }
 function move(node: GraphNode) {
   const target = graph.value.nodes.find(n => n.id === node.id)
-  if (target) Object.assign(target, { x: node.x, y: node.y })
-  selectNode(node.id)
+  if (!target) return
+  if (!selectedIds.value.includes(node.id)) selectNode(node.id)
+  const dx = node.x - target.x
+  const dy = node.y - target.y
+  const ids = new Set(selectedIds.value)
+  for (const member of graph.value.nodes) {
+    if (!ids.has(member.id)) continue
+    member.x += dx
+    member.y += dy
+  }
 }
 const branch = ref<Branch>('success')
 const steps = computed(() => schedule(graph.value, branch.value))
@@ -143,7 +181,7 @@ async function save(confirmPublic = false) {
 }
 </script>
 <template>
-  <Modal title="Cinematic Flow" class="graph-editor" @keydown.delete="($event.key === 'Delete') && deleteSelection($event)"
+  <Modal title="Cinematic Flow" class="graph-editor" @keydown="shortcut"
     @pointerdown="menu = undefined" @keydown.esc="menu && ($event.preventDefault(), menu = undefined)" :busy="busy" @cancel="close">
     <Modal v-if="labels" :title="labels.node ? 'Edit node' : 'Edit connection'" @cancel="labels = undefined">
       <form @submit.prevent="applyLabel">
@@ -172,6 +210,8 @@ async function save(confirmPublic = false) {
       <input v-model="name" aria-label="Graph name" placeholder="Graph name" maxlength="240" autofocus />
       <button :disabled="!undoStack.length" @click="undo">Undo</button>
       <button :disabled="!redoStack.length" @click="redo">Redo</button>
+      <button :disabled="!selectedIds.length" title="Ctrl/Cmd + C" @click="copyNodes">Copy{{ selectedIds.length > 1 ? ' (' + selectedIds.length + ')' : '' }}</button>
+      <button :disabled="!clipboard" title="Ctrl/Cmd + V" @click="pasteNodes">Paste</button>
       <button @click="canvas?.flow()?.zoomOut()" aria-label="Zoom out">−</button>
       <button @click="canvas?.flow()?.zoomIn()" aria-label="Zoom in">+</button>
       <button @click="canvas?.flow()?.fitView()">Fit to screen</button>
@@ -186,14 +226,15 @@ async function save(confirmPublic = false) {
         <label>Preview path<Select v-model="branch" :options="[{ value: 'success', label: 'Success' }, { value: 'failure', label: 'Failure' }]" /></label>
         <ol><li v-for="step in steps" :key="step.edge.id">{{ step.start }} ms · {{ step.edge.label || graph.nodes.find(n => n.id === step.edge.to)?.label }}</li></ol>
         <h3>Components</h3>
+        <p>Ctrl/Cmd + click to toggle nodes, or Shift + drag empty space to select an area. Drag a selected node to move the selection. Copy and paste with Ctrl/Cmd + C and V.</p>
         <p>Double-click a node or connection to edit text. Drag square handles to resize a selected node. Click a node to send a packet one step. Drag a blue port to connect. Select a line and drag either square to reconnect. Right-click a condition to set its value.</p>
         <button v-for="type in nodeTypes" :key="type" draggable="true" @click="insert(type)"
           @dragstart="$event.dataTransfer?.setData('application/x-flow-node', type)">{{ type }}</button>
       </section>
-      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" :edge-id="edgeId" :node-id="selected" @resize="resize" @edit-label="editLabel"
+      <GraphPlayer ref="canvas" :graph="graph" v-model:branch="branch" editable @dragover.prevent @drop.prevent="drop" :edge-id="edgeId" :node-id="selected" :node-ids="selectedIds" @resize="resize" @edit-label="editLabel"
         @connect="selectEdge(connect(graph, $event.from, $event.to, $event.fromPort, $event.toPort))"
-        @select="selectNode" @edge="selectEdge" @reconnect="reconnect" @condition="openCondition" @move="move" />
-      <Properties v-show="properties" v-model="graph" :selected="selected" @update:selected="selectNode" v-model:edge-id="edgeId" />
+        @select="selectNode" @box-select="selectNodes" @edge="selectEdge" @reconnect="reconnect" @condition="openCondition" @move="move" />
+      <Properties v-show="properties" v-model="graph" :selected="selected" @update:selected="selectNode" :edge-id="edgeId" @update:edge-id="selectEdge" />
     </div>
   </Modal>
 </template>

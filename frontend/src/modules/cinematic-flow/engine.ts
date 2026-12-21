@@ -2,7 +2,7 @@ import CinematicFlow from '../../../vendor/cinematic-flow.mjs'
 import type { Graph, GraphNode, Port } from './graphModel'
 
 export type Reconnect = { id: string; end: 'from' | 'to'; node: string; port: Port }
-type Events = { onEdit?(id: string): void; onResize?(node: GraphNode): void; onEdge?(id?: string): void; onReconnect?(change: Reconnect): void; onMove(node: GraphNode): void; onNodeClick(node: GraphNode): void; onConnect(edge: { from: string; to: string }): void }
+type Events = { onBoxSelect?(ids: string[]): void; onEdit?(id: string): void; onResize?(node: GraphNode): void; onEdge?(id?: string): void; onReconnect?(change: Reconnect): void; onMove(node: GraphNode): void; onNodeClick(node: GraphNode, event: MouseEvent): void; onConnect(edge: { from: string; to: string }): void }
 /**
  * Mounts the vendored CinematicFlow canvas on `host` and loads `graph`.
  * Passing `events` makes the canvas editable; without it the canvas is read-only (player).

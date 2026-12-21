@@ -36,3 +36,22 @@ export function connect(graph: Graph, from: string, to: string, fromPort: Port =
   graph.edges.push({ id, from, to, label: '', color: 'blue', fromPort, toPort, order: graph.edges.length + 1, delay: 0, branch: 'always' })
   return id
 }
+
+export function copySelection(graph: Graph, ids: string[]) {
+  const selected = new Set(ids)
+  return {
+    nodes: graph.nodes.filter(n => selected.has(n.id)).map(n => ({ ...n })),
+    edges: graph.edges.filter(e => selected.has(e.from) && selected.has(e.to)).map(e => ({ ...e })),
+  }
+}
+
+export function pasteSelection(graph: Graph, copy: ReturnType<typeof copySelection>, offset: number) {
+  const ids = new Map(copy.nodes.map(node => [node.id, uuid()]))
+  for (const node of copy.nodes) {
+    graph.nodes.push({ ...node, id: ids.get(node.id)!, x: node.x + offset, y: node.y + offset })
+  }
+  for (const edge of copy.edges) {
+    graph.edges.push({ ...edge, id: uuid(), from: ids.get(edge.from)!, to: ids.get(edge.to)! })
+  }
+  return [...ids.values()]
+}

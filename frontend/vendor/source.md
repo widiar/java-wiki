@@ -9,3 +9,5 @@ The local ES module exports the Canvas class only. It preserves zero coordinates
 The DMS editor also uses local curve hit testing, selected endpoint handles and reconnect events. Reconnecting updates the existing edge in Vue so its ID, label, branch, timing and color survive the move.
 
 In the editor, selected nodes expose eight square resize handles outside the connector ports. The engine previews dimensions while dragging and commits a single resize on release. Double-click hit testing covers nodes, curves and their text badges. Node and connection sublabels are optional.
+
+The editor draws a selection rectangle with Shift + drag on empty space. It outlines selected nodes, previews a common drag offset, and reports one move on release. Vue owns selection membership, copy/paste and undo history.

@@ -65,3 +65,31 @@ it('routes manual and legacy decision connections by port or label, respecting e
   graph.edges[0].branch = 'both'
   expect(clicked()).toEqual([yes])
 })
+
+it('waits for arrival after deleting and redrawing an upstream connection', () => {
+  const graph = newGraph()
+  const a = graph.nodes[0].id
+  const b = addNode(graph, 'process')
+  const c = addNode(graph, 'output')
+  const removed = connect(graph, a, b)
+  connect(graph, b, c)
+  graph.edges = graph.edges.filter(edge => edge.id !== removed)
+  connect(graph, a, b)
+  const saved = JSON.stringify(graph)
+  expect(schedule(graph, 'success').map(step => step.edge.to)).toEqual([b, c])
+  expect(JSON.stringify(graph)).toBe(saved)
+})
+
+it('uses order among available connections and preserves one-hop playback', () => {
+  const graph = newGraph()
+  const a = graph.nodes[0].id
+  const b = addNode(graph, 'process')
+  const c = addNode(graph, 'output')
+  const d = addNode(graph, 'output')
+  connect(graph, b, c)
+  connect(graph, a, d)
+  connect(graph, a, b)
+  graph.edges[2].order = 1
+  expect(schedule(graph, 'success').map(step => step.edge.to)).toEqual([b, c, d])
+  expect(schedule(graph, 'success', a).map(step => step.edge.to)).toEqual([b, d])
+})

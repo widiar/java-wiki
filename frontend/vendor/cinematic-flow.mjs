@@ -1947,8 +1947,27 @@ export default class CinematicFlow {
 
       // 7. DMS: connection handles for the editor
       if (this.options.interactive && this.options.onConnect) this._drawPortHandles();
-      if (this.selectedNode) this._resizeHandles(true);
+      if (this.selectedNodes?.size > 1) {
+         this.ctx.save();
+         this.ctx.strokeStyle = "#458bec";
+         this.ctx.lineWidth = 2;
+         for (const n of this.nodes) {
+            if (!this.selectedNodes.has(n.id)) continue;
+            const p = this._worldToScreen(n.x, n.y);
+            this.ctx.strokeRect(p.x - 6, p.y - 6, n.width * this.camera.scale + 12, n.height * this.camera.scale + 12);
+         }
+         this.ctx.restore();
+      } else if (this.selectedNode) this._resizeHandles(true);
 
+      if (this.selectionBox) {
+         const { x, y, right, bottom } = this.selectionBox;
+         this.ctx.save();
+         this.ctx.strokeStyle = "#458bec";
+         this.ctx.fillStyle = "rgba(69,139,236,0.14)";
+         this.ctx.fillRect(x, y, right - x, bottom - y);
+         this.ctx.strokeRect(x, y, right - x, bottom - y);
+         this.ctx.restore();
+      }
       this._animFrameId = requestAnimationFrame(this._renderLoop.bind(this));
    }
 
@@ -3066,9 +3085,19 @@ export default class CinematicFlow {
       return edge && this._getEdgeEndpoints(edge);
    }
 
+   _moveSelection(point) {
+      const start = this.dragStart.find(item => item.node === this.draggedNode);
+      const dx = point.x - this.dragOffset.x - start.x;
+      const dy = point.y - this.dragOffset.y - start.y;
+      for (const { node, x, y } of this.dragStart) {
+         node.x = x + dx;
+         node.y = y + dy;
+      }
+   }
+
    _resizeHandles(draw = false) {
       const n = this.nodes.find(node => node.id === this.selectedNode);
-      if (!n || !this.options.onResize || this.selectedEdge) return [];
+      if (!n || !this.options.onResize || this.selectedEdge || this.selectedNodes?.size > 1) return [];
       const a = this._worldToScreen(n.x, n.y);
       const b = this._worldToScreen(n.x + n.width, n.y + n.height);
       // Leave the midpoints free for the round connector ports.
@@ -3119,7 +3148,7 @@ export default class CinematicFlow {
          const x = e.clientX - rect.left, y = e.clientY - rect.top;
          const p = this._screenToWorld(x, y);
          const item = this._findNodeAt(p.x, p.y) || this._edgeAt(x, y);
-         if (item) this.options.onEdit?.(item.id);
+         if (item && !e.ctrlKey && !e.metaKey) this.options.onEdit?.(item.id);
       });
 
       c.addEventListener("mousedown", (e) => {
@@ -3162,8 +3191,13 @@ export default class CinematicFlow {
             this.isConnecting = true;
             this.connectSource = clickedNode;
             this.connectPort = null;
+         } else if (e.shiftKey && this.options.onBoxSelect) {
+            this.selectionBox = { x: mouseX, y: mouseY, right: mouseX, bottom: mouseY };
          } else if (clickedNode) {
             this.draggedNode = clickedNode;
+            const members = this.selectedNodes?.has(clickedNode.id)
+               ? this.nodes.filter(n => this.selectedNodes.has(n.id)) : [clickedNode];
+            this.dragStart = members.map(node => ({ node, x: node.x, y: node.y }));
             this.dragOffset = {
                x: worldPos.x - clickedNode.x,
                y: worldPos.y - clickedNode.y,
@@ -3183,6 +3217,17 @@ export default class CinematicFlow {
               )
             : 0;
          const isClick = dist < 6;
+         if (this.selectionBox) {
+            const rect = c.getBoundingClientRect();
+            const a = this._screenToWorld(this.selectionBox.x, this.selectionBox.y);
+            const b = this._screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            this.selectionBox = this._mouseDownPos = null;
+            const inside = this.nodes.filter(n =>
+               n.x <= Math.max(a.x, b.x) && n.x + n.width >= Math.min(a.x, b.x) &&
+               n.y <= Math.max(a.y, b.y) && n.y + n.height >= Math.min(a.y, b.y));
+            this.options.onBoxSelect(inside.map(n => n.id));
+            return;
+         }
          if (this.resizing) {
             if (dist > 0) this._resizeTo(e);
             else Object.assign(this.resizing.node, this.resizing.start);
@@ -3259,7 +3304,16 @@ export default class CinematicFlow {
 
          this.rewire = null;
          this._mouseDownPos = null;
-         if (this.draggedNode && !isClick) this.options.onMove?.(this.draggedNode);
+         if (this.draggedNode) {
+            if (isClick) {
+               for (const { node, x, y } of this.dragStart) Object.assign(node, { x, y });
+            } else {
+               const rect = c.getBoundingClientRect();
+               this._moveSelection(this._screenToWorld(e.clientX - rect.left, e.clientY - rect.top));
+               this.options.onMove?.(this.draggedNode);
+            }
+            this.dragStart = null;
+         }
          this.isDragging = false;
          this.isConnecting = false;
          this.connectSource = null;
@@ -3274,6 +3328,11 @@ export default class CinematicFlow {
          const mouseX = e.clientX - rect.left;
          const mouseY = e.clientY - rect.top;
          this._pointer = { x: mouseX, y: mouseY };
+         if (this.selectionBox) {
+            this.selectionBox.right = mouseX;
+            this.selectionBox.bottom = mouseY;
+            return;
+         }
          if (this.resizing) return this._resizeTo(e);
          if (!this._mouseDownPos) {
             const handle = this._resizeAt(mouseX, mouseY);
@@ -3290,8 +3349,7 @@ export default class CinematicFlow {
             c.style.cursor = "crosshair";
          } else if (this.draggedNode) {
             const worldPos = this._screenToWorld(mouseX, mouseY);
-            this.draggedNode.x = worldPos.x - this.dragOffset.x;
-            this.draggedNode.y = worldPos.y - this.dragOffset.y;
+            this._moveSelection(worldPos);
          } else if (this.isDragging) {
             const dx = (e.clientX - this.lastMousePos.x) / this.camera.scale;
             const dy = (e.clientY - this.lastMousePos.y) / this.camera.scale;
