@@ -1,7 +1,7 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
 import Calendar from '../../src/modules/calendar/Calendar.vue'
-import { monthDays, type Entry } from '../../src/modules/calendar/calendar'
+import { dateKey, monthDays, type Entry } from '../../src/modules/calendar/calendar'
 import { api } from '../../src/modules/wiki/api'
 vi.mock('../../src/modules/wiki/api', () => ({ api: vi.fn(), message: String }))
 
@@ -414,7 +414,7 @@ it('switches EventForm between time fields and required multi-item work details 
   view.unmount()
 })
 
-it('expands day modal to XL only when more than 4 events and collapses >3 work details behind Lihat detail', async () => {
+it('expands day modal to XL only when more than 4 events and collapses >2 work details behind Lihat detail', async () => {
   const base = { start: '2000-01-01', end: '2099-01-01', startTime: '', endTime: '' }
   const fourEvents: Entry[] = Array.from({ length: 4 }, (_, i) => ({
     ...base,
@@ -440,7 +440,6 @@ it('expands day modal to XL only when more than 4 events and collapses >3 work d
         { startTime: '01:00', endTime: '02:00', description: '- Backup DB' },
         { startTime: '02:00', endTime: '03:00', description: '1. Migrate schema' },
         { startTime: '03:00', endTime: '04:00', description: 'Deploy app' },
-        { startTime: '04:00', endTime: '05:00', description: 'Smoke test' },
       ],
     },
     {
@@ -450,6 +449,7 @@ it('expands day modal to XL only when more than 4 events and collapses >3 work d
       description: 'Small Support',
       workDetails: [
         { startTime: '08:00', endTime: '09:00', description: '- Cek alert' },
+        { startTime: '09:00', endTime: '10:00', description: 'Restart job' },
       ],
     },
   ]
@@ -464,16 +464,59 @@ it('expands day modal to XL only when more than 4 events and collapses >3 work d
   expect(bigDeploy.find('.work-detail-btn').text()).toBe('Lihat detail')
   const smallSupport = items.find(i => i.text().includes('Small Support'))!
   expect(smallSupport.find('.work-preview-list').exists()).toBe(true)
-  expect(smallSupport.find('ul li').text()).toBe('Cek alert')
+  expect(smallSupport.find('.work-preview-list ul li').text()).toBe('Cek alert')
   expect(smallSupport.find('.work-detail-btn').exists()).toBe(false)
 
   await bigDeploy.get('.work-detail-btn').trigger('click')
   const detailModal = view.get('.work-detail-dialog')
   expect(detailModal.text()).toContain('Big Deploy')
-  expect(detailModal.findAll('.work-detail-card')).toHaveLength(4)
+  expect(detailModal.findAll('.work-detail-card')).toHaveLength(3)
   expect(detailModal.find('ul li').text()).toBe('Backup DB')
-  expect(detailModal.find('ol li').text()).toBe('Migrate schema')
+  expect(detailModal.find('.work-desc-view ol li').text()).toBe('Migrate schema')
   await detailModal.findAll('button').find(b => b.text() === 'Kembali')!.trigger('click')
   expect(view.get('dialog').classes()).toContain('calendar-dialog-xl')
+  view.unmount()
+})
+
+it('lets admins reschedule work events, to a new date or TBD, and marks the status on the bar', async () => {
+  const key = dateKey(new Date())
+  const work: Entry = {
+    id: 9, tag: 'imple', description: 'Deploy', start: key, end: key, startTime: '', endTime: '',
+    workDetails: [{ startTime: '01:00', endTime: '02:00', description: 'Deploy' }],
+  }
+  let items: Entry[] = [work, { ...work, id: 10, tag: 'event', description: 'Meeting', workDetails: [] }]
+  vi.mocked(api).mockReset().mockImplementation(async path =>
+    path === 'calendar/config' ? { settings: null, holidayYears: [] } : { entries: items })
+  const view = mount(Calendar, { props: { editable: true } })
+  await flushPromises()
+  const openStatus = async () => {
+    await view.get(`[data-date="${key}"] .date-cell`).trigger('click')
+    expect(view.findAll('[aria-label="Ubah status"]')).toHaveLength(1)
+    await view.get('[aria-label="Ubah status"]').trigger('click')
+  }
+  await openStatus()
+  await view.get('[role=combobox] span').trigger('click')
+  await view.findAll('[role=option]').find(o => o.text() === 'Resched')!.trigger('click')
+  expect(view.get('dialog .primary').attributes('disabled')).toBeDefined()
+  await view.get('dialog input[type=checkbox]').setValue(true)
+  await view.get('dialog textarea').setValue(' Nunggu vendor ')
+  items = [{ ...work, status: 'tbd', statusNote: 'Nunggu vendor' }, items[1]]
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('calendar/event/9/status', 'PUT', { status: 'tbd', note: 'Nunggu vendor', start: key, end: key })
+  expect(view.find('.strip[data-status=tbd]').exists()).toBe(true)
+
+  await openStatus()
+  await view.get('dialog input[type=checkbox]').setValue(false)
+  const dates = view.findAll('dialog input[type=date]')
+  await dates[1].setValue('2099-01-02')
+  await dates[0].setValue('2099-01-02')
+  items = [{ ...work, start: '2099-01-02', end: '2099-01-02', status: 'resched', statusNote: 'Nunggu vendor', rescheduledFrom: key }]
+  await view.get('dialog form').trigger('submit')
+  await flushPromises()
+  expect(api).toHaveBeenCalledWith('calendar/event/9/status', 'PUT', { status: 'resched', note: 'Nunggu vendor', start: '2099-01-02', end: '2099-01-02' })
+  expect(view.get('.strip[data-status=resched]').text()).toBe('↻ Deploy')
+  await view.get('[data-date="2099-01-02"] .date-cell').trigger('click')
+  expect(view.get('.event-status').text()).toContain('dari ' + key)
   view.unmount()
 })

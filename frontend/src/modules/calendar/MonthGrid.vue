@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount } from 'vue'
 import { Shield } from '@lucide/vue'
-import { dateKey, calendarDays, piketForDate, type GroupKey, type Entry, type PiketEntry } from './calendar'
+import { dateKey, calendarDays, piketForDate, statusLabels, type GroupKey, type Entry, type PiketEntry } from './calendar'
 const props = withDefaults(defineProps<{ editable?: boolean; month: Date; entries: Entry[]; piket?: PiketEntry[]; showPiket?: boolean }>(), {
   piket: () => [],
   showPiket: true,
@@ -94,14 +94,14 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
       @pointerdown="begin($event,d.key)" @focus="showTitles($event,d.key)" @blur="preview=''"
       @keydown.esc="preview=''"
       :aria-current="today === d.key ? 'date' : undefined"
-      :aria-label="[d.key, ...d.events.map(e => e.description), ...d.groups.map(g => 'Group '+g), ...(d.piket ? ['Piket'] : [])].join(', ')"
+      :aria-label="[d.key, ...d.events.map(e => e.status ? `${e.description} (${statusLabels[e.status]})` : e.description), ...d.groups.map(g => 'Group '+g), ...(d.piket ? ['Piket'] : [])].join(', ')"
       @click="(!editable || !$event.detail) && emit('select', d.key)">
       <span class="day-number">{{ d.day }}</span>
       <small v-if="d.more" class="more-count">+{{ d.more }}</small>
       <template v-for="(e,lane) in d.bars" :key="lane">
         <span v-if="e" class="strip" :class="{ first:e.start === d.key, last:e.end === d.key, upper:lane }"
-          :data-tag="e.tag">
-          <span v-if="e.start === d.key || (i + blank) % 7 === 0">{{ e.description }}</span>
+          :data-tag="e.tag" :data-status="e.status || undefined">
+          <span v-if="e.start === d.key || (i + blank) % 7 === 0"><template v-if="e.status === 'done'">✓ </template><template v-else-if="e.status === 'resched'">↻ </template>{{ e.description }}</span>
         </span>
       </template>
     </button>
@@ -164,6 +164,7 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
   text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
 }
 .strip span { padding-left:clamp(3px,1.4cqw,14px); }
+.strip:is([data-status=canceled],[data-status=tbd]) { opacity:.55; text-decoration:line-through; }
 .strip.upper { bottom:calc(var(--gap) + var(--bar) + 4px); }
 .strip.first { left:3px; border-radius:6px 0 0 6px; }
 .strip.last { right:3px; border-top-right-radius:6px; border-bottom-right-radius:6px; }

@@ -13,9 +13,26 @@ public record CalendarEntry(
         String endTime,
         String tag,
         String description,
-        List<WorkDetail> workDetails) {
+        List<WorkDetail> workDetails,
+        String status,
+        String statusNote,
+        LocalDate rescheduledFrom) {
     public CalendarEntry {
+        status = status == null ? "" : status;
+        statusNote = statusNote == null ? "" : statusNote;
         workDetails = workDetails == null ? List.of() : List.copyOf(workDetails);
+    }
+
+    public CalendarEntry(
+            Long id,
+            LocalDate start,
+            LocalDate end,
+            String startTime,
+            String endTime,
+            String tag,
+            String description,
+            List<WorkDetail> workDetails) {
+        this(id, start, end, startTime, endTime, tag, description, workDetails, "", "", null);
     }
 
     public CalendarEntry(

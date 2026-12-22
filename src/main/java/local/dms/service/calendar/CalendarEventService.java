@@ -1,5 +1,6 @@
 package local.dms.service.calendar;
 
+import local.dms.domain.dto.calendar.EventStatus;
 import local.dms.domain.dto.calendar.WorkDetail;
 import local.dms.domain.entity.CalendarEntry;
 import local.dms.repository.calendar.CalendarRepository;
@@ -7,6 +8,7 @@ import local.dms.repository.calendar.CalendarRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -15,6 +17,7 @@ import java.util.Set;
 public record CalendarEventService(CalendarRepository db) {
     private static final Set<String> TAGS = Set.of("imple", "freeze", "event", "major", "support");
     private static final Set<String> WORK_DETAIL_TAGS = Set.of("support", "imple");
+    private static final Set<String> STATUSES = Set.of("", "done", "canceled", "resched", "tbd");
     private static final String TIME_REGEX = "([01][0-9]|2[0-3]):[0-5][0-9]";
 
     /** Throws 400 when {@code valid} is false; shared by the calendar validators. */
@@ -110,7 +113,39 @@ public record CalendarEventService(CalendarRepository db) {
     }
 
     public void update(long id, CalendarEntry entry) {
-        changed(db.updateEvent(id, normalize(entry)));
+        changed(db.updateEvent(id, normalize(entry), WORK_DETAIL_TAGS.contains(entry.tag())));
+    }
+
+    /**
+     * Sets the status of a "support" or "imple" event. "resched" moves the event to the new dates
+     * and remembers the date it came from; every other status keeps the dates.
+     */
+    public void changeStatus(long id, EventStatus input) {
+        require(input != null && input.status() != null && STATUSES.contains(input.status()));
+        String note = input.note() == null ? "" : input.note().strip();
+        require(note.length() <= 1000 && note.indexOf(0) < 0);
+        var event =
+                db.events().stream()
+                        .filter(e -> e.id() == id)
+                        .findFirst()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        require(WORK_DETAIL_TAGS.contains(event.tag()));
+        LocalDate start = event.start();
+        LocalDate end = event.end();
+        LocalDate from = input.status().isEmpty() ? null : event.rescheduledFrom();
+        if (input.status().equals("resched")) {
+            start = input.start();
+            end = input.end();
+            require(start != null && end != null && !end.isBefore(start));
+            require(start.getYear() > 0 && end.getYear() <= 9999);
+            // Work that runs past midnight does not fit in one day.
+            require(
+                    !start.equals(end)
+                            || event.workDetails().stream()
+                                    .allMatch(w -> w.endTime().compareTo(w.startTime()) >= 0));
+            if (!start.equals(event.start()) || !end.equals(event.end())) from = event.start();
+        }
+        changed(db.updateEventStatus(id, start, end, input.status(), note, from));
     }
 
     public void delete(long id) {

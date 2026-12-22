@@ -14,6 +14,8 @@ class GuestAccessTest extends SessionTestSupport {
         mvc.perform(get("/api/public/calendar")).andExpect(status().isNotFound());
         mvc.perform(post("/api/public/calendar").with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(put("/api/calendar/event/1").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/calendar/event/1/status").with(csrf()))
+                .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/calendar/event/1").with(csrf()))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/pages/1")).andExpect(status().isUnauthorized());

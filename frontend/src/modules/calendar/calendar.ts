@@ -30,6 +30,15 @@ export type Entry = {
   endTime: string
   tag: keyof typeof tags
   workDetails?: WorkDetail[]
+  status?: EventStatus
+  statusNote?: string
+  rescheduledFrom?: string | null
+}
+/** '' is a normal scheduled event; 'tbd' is rescheduled without a new date yet. */
+export type EventStatus = '' | 'done' | 'canceled' | 'resched' | 'tbd'
+export type StatusChange = { status: EventStatus; note: string; start: string; end: string }
+export const statusLabels: Record<EventStatus, string> = {
+  '': 'Scheduled', done: 'Done', canceled: 'Canceled', resched: 'Resched', tbd: 'Resched: TBD',
 }
 export function usesWorkDetails(tag: Entry['tag']) {
   return tag === 'support' || tag === 'imple'

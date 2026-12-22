@@ -26,7 +26,8 @@ public class CalendarRepository {
     }
 
     private static final String FIELDS =
-            "id, start_date, end_date, start_time, end_time, tag, description, work_details::text";
+            "id, start_date, end_date, start_time, end_time, tag, description, work_details::text,"
+                    + " status, status_note, rescheduled_from";
 
     public List<Integer> holidayYears() {
         return db.queryForList(
@@ -92,7 +93,10 @@ public class CalendarRepository {
                                 r.getString(5),
                                 r.getString(6),
                                 r.getString(7),
-                                List.of(json.readValue(r.getString(8), WorkDetail[].class))));
+                                List.of(json.readValue(r.getString(8), WorkDetail[].class)),
+                                r.getString(9),
+                                r.getString(10),
+                                r.getObject(11, LocalDate.class)));
     }
 
     public long insertEvent(CalendarEntry entry) {
@@ -111,10 +115,14 @@ public class CalendarRepository {
                 json.writeValueAsString(entry.workDetails()));
     }
 
-    public int updateEvent(long id, CalendarEntry entry) {
+    /** Leaves the status alone, unless the new tag is one that has no status. */
+    public int updateEvent(long id, CalendarEntry entry, boolean keepStatus) {
         return db.update(
                 """
-                UPDATE wiki.dms_calendar_event SET start_date=?,end_date=?,start_time=?,end_time=?,tag=?,description=?,work_details=?::jsonb
+                UPDATE wiki.dms_calendar_event SET start_date=?,end_date=?,start_time=?,end_time=?,tag=?,description=?,work_details=?::jsonb,
+                    status=CASE WHEN ? THEN status ELSE '' END,
+                    status_note=CASE WHEN ? THEN status_note ELSE '' END,
+                    rescheduled_from=CASE WHEN ? THEN rescheduled_from END
                 WHERE id=? AND deleted_at IS NULL
                 """,
                 entry.start(),
@@ -124,6 +132,29 @@ public class CalendarRepository {
                 entry.tag(),
                 entry.description().strip(),
                 json.writeValueAsString(entry.workDetails()),
+                keepStatus,
+                keepStatus,
+                keepStatus,
+                id);
+    }
+
+    public int updateEventStatus(
+            long id,
+            LocalDate start,
+            LocalDate end,
+            String status,
+            String note,
+            LocalDate rescheduledFrom) {
+        return db.update(
+                """
+                UPDATE wiki.dms_calendar_event SET start_date=?,end_date=?,status=?,status_note=?,rescheduled_from=?
+                WHERE id=? AND deleted_at IS NULL
+                """,
+                start,
+                end,
+                status,
+                note,
+                rescheduledFrom,
                 id);
     }
 

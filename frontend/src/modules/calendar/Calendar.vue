@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, ArrowRight, Clock, Plus, Users, Settings2, Pencil, Trash2, Eye, EyeOff, Shield } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Clock, Plus, Users, Settings2, Pencil, Trash2, CircleCheck, Eye, EyeOff, Shield } from '@lucide/vue'
 import { api, message } from '../wiki/api'
 import Modal from '../../shared/Modal.vue'
 import Toast from '../../shared/Toast.vue'
@@ -8,9 +8,11 @@ import MonthGrid from './MonthGrid.vue'
 import SettingsForm from './SettingsForm.vue'
 import GroupForm from './GroupForm.vue'
 import EventForm from './EventForm.vue'
+import StatusForm from './StatusForm.vue'
+import EventStatusBadge from './EventStatusBadge.vue'
 import PiketManageModal from './PiketManageModal.vue'
 import WorkDescriptionView from './WorkDescriptionView.vue'
-import { dateKey, tags, filterTags, type Entry, type FilterTag, type Settings, type Groups, type GroupKey, type PiketEntry, type PicNames } from './calendar'
+import { dateKey, tags, filterTags, usesWorkDetails, type Entry, type StatusChange, type FilterTag, type Settings, type Groups, type GroupKey, type PiketEntry, type PicNames } from './calendar'
 
 const props = defineProps<{ editable?: boolean; username?: string }>()
 const holidayStatus = ref('')
@@ -94,6 +96,7 @@ function configure(value: Settings) {
 }
 const editing = ref<Entry>()
 const deleting = ref<Entry>()
+const changingStatus = ref<Entry>()
 const viewingWork = ref<Entry>()
 const workReturnDate = ref('')
 function openWorkDetail(entry: Entry) {
@@ -142,7 +145,7 @@ async function run(action: () => Promise<unknown>, success = '') {
   error.value = ''
   try {
     await action()
-    editing.value = deleting.value = undefined
+    editing.value = deleting.value = changingStatus.value = undefined
     notice.value = success
     await load()
   } catch (e) { error.value = message(e) }
@@ -153,6 +156,12 @@ function save(event: Entry) {
     await api(event.id ? 'calendar/event/'+event.id : 'calendar/event', event.id ? 'PUT' : 'POST', event)
     month.value = new Date(event.start+'T12:00:00')
   },'Event saved.')
+}
+function saveStatus(change: StatusChange) {
+  run(async () => {
+    await api('calendar/event/'+changingStatus.value?.id+'/status','PUT',change)
+    if (change.status === 'resched') month.value = new Date(change.start+'T12:00:00')
+  },'Status saved.')
 }
 onMounted(() => run(async () => {}))
 </script>
@@ -186,7 +195,7 @@ onMounted(() => run(async () => {}))
     <SettingsForm v-if="configuring" :years="holidayYears" @imported="imported" :initial="settings" :busy="busy" :error="error" @close="configuring=false; error=''" @save="configure"/>
     <PiketManageModal v-if="managingPiket" :piket="piket" :pic-names="picNames" :busy="busy" @close="managingPiket=false; error=''" @saved="piketSaved" />
     <p v-if="busy" role="status">Updating calendar…</p>
-    <p v-if="error && !editing && !deleting && !configuring && !managing && !managingPiket" role="alert">{{ error }}</p>
+    <p v-if="error && !editing && !deleting && !changingStatus && !configuring && !managing && !managingPiket" role="alert">{{ error }}</p>
     <p v-if="holidayStatus === 'unavailable'" role="status">Holidays and WFH dates are unavailable. {{ editable ? 'Import holidays for every year in the schedule using Calendar settings.' : 'Holiday data is incomplete.' }}</p>
     <GroupForm v-if="managing" :initial="groups" :busy="busy" :error="error" @close="managing=false; error=''" @save="saveGroups"/>
     <Modal v-if="activePiket" class="calendar-dialog piket-detail-dialog" :icon="Shield"
@@ -229,8 +238,9 @@ onMounted(() => run(async () => {}))
               <Clock :size="14" aria-hidden="true" />{{ e.startTime }}{{ e.endTime ? ' – '+e.endTime : '' }}
             </span>
           </small>
+          <EventStatusBadge :entry="e" />
           <template v-if="e.workDetails?.length">
-            <ul v-if="e.workDetails.length <= 3" class="work-preview-list">
+            <ul v-if="e.workDetails.length <= 2" class="work-preview-list">
               <li v-for="(item, idx) in e.workDetails" :key="idx" class="work-preview-item">
                 <span class="work-item-time">
                   <Clock :size="13" aria-hidden="true" />{{ item.startTime }} – {{ item.endTime }}
@@ -242,6 +252,7 @@ onMounted(() => run(async () => {}))
           </template>
         </div>
         <template v-if="editable && e.id">
+          <button v-if="usesWorkDetails(e.tag)" title="Ubah status" aria-label="Ubah status" @click="selected=''; changingStatus=e; error=''"><CircleCheck :size="16"/></button>
           <button title="Edit event" aria-label="Edit event" @click="selected=''; editing=e; error=''"><Pencil :size="16"/></button>
           <button title="Delete event" aria-label="Delete event" @click="selected=''; deleting=e; error=''"><Trash2 :size="16"/></button>
         </template>
@@ -257,6 +268,7 @@ onMounted(() => run(async () => {}))
         <small>{{ tags[viewingWork.tag] }}</small>
         <span class="event-when">{{ viewingWork.start }}{{ viewingWork.end !== viewingWork.start ? ' – '+viewingWork.end : '' }}</span>
       </div>
+      <EventStatusBadge :entry="viewingWork" />
       <ol class="work-detail-list">
         <li v-for="(item, idx) in viewingWork.workDetails" :key="idx" class="work-detail-card">
           <div class="work-detail-head">
@@ -274,6 +286,7 @@ onMounted(() => run(async () => {}))
       </div>
     </Modal>
     <EventForm v-if="editing" :initial="editing" :busy="busy" :error="error" @close="editing=undefined; error=''" @save="save"/>
+    <StatusForm v-if="changingStatus" :entry="changingStatus" :busy="busy" :error="error" @close="changingStatus=undefined; error=''" @save="saveStatus"/>
     <Modal v-if="deleting" title="Delete event?" :busy="busy" @cancel="deleting=undefined; error=''">
       <p>{{ deleting.description }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
