@@ -17,14 +17,15 @@ import Spaces from './Spaces.vue'
 import Trash from './Trash.vue'
 import Page from './Page.vue'
 import Tree from './Tree.vue'
-import { branch, canonicalHash, destinations, pageFromHash, pageHref, siblings, type Item, type PageMove } from './tree'
+import IconDialog from './IconDialog.vue'
+import { branch, canonicalHash, destinations, pageFromHash, pageHref, siblings, type IconTarget, type Item, type PageMove } from './tree'
 import { api, message } from './api'
 
 defineProps<{ username: string }>()
 const emit = defineEmits<{ passwordChanged: []; logout: []; dirty: [value: boolean] }>()
 const parent = ref<number | null>(null)
 type Document = { id: number; title: string; content: string; author: string; modified: string; visibility?: 'PRIVATE' | 'PUBLIC' }
-type Space = { id: number; name: string; slug: string }
+type Space = { id: number; name: string; slug: string; icon?: string | null }
 const spaces = ref<Space[]>([])
 const trashRevision = ref(0)
 function renamedSpace(space: Space) {
@@ -172,6 +173,21 @@ async function remove() {
   } finally { deleting.value = false }
 }
 
+const iconTarget = ref<IconTarget>()
+async function setIcon(icon: string | null) {
+  const target = iconTarget.value
+  if (!target || submitting.value) return
+  submitting.value = true
+  actionError.value = ''
+  try {
+    await api(`${target.kind}/${target.id}/icon`, 'PUT', { icon })
+    const row = (target.kind === 'spaces' ? spaces.value : pages.value).find(item => item.id === target.id)
+    if (row) row.icon = icon
+    iconTarget.value = undefined
+  } catch (e) { actionError.value = message(e) }
+  finally { submitting.value = false }
+}
+
 async function reorderSpace(id: number, before: number | null) {
   if (submitting.value) return
   submitting.value = true
@@ -281,7 +297,8 @@ onUnmounted(() => {
         :draft-space="dirty ? pages.find(p => p.id === current?.id)?.space : undefined"
         @renamed="renamedSpace" @removed="removedSpace">
         <Tree :pages="pages" :spaces="spaces" :active="current?.id" :username="username"
-          @reorder="reorderSpace" @move="movePage" @add="newPage" @space-actions="manageSpace" @actions="options = $event" />
+          @reorder="reorderSpace" @move="movePage" @add="newPage" @space-actions="manageSpace" @actions="options = $event"
+          @icon="actionError = ''; iconTarget = $event" />
       </Spaces>
     </template>
     <template #utilities>
@@ -356,6 +373,8 @@ onUnmounted(() => {
         </div>
       </form>
     </Modal>
+    <IconDialog v-if="iconTarget" :name="iconTarget.name" :icon="iconTarget.icon" :busy="submitting" :error="actionError"
+      @pick="setIcon" @close="iconTarget = undefined" />
     <UnsavedChangesModal v-if="pending" @stay="pending = undefined" @discard="discard" />
     <p v-if="error" role="alert">{{ error }}</p>
     <Users v-if="managingUsers" :username="username"/>

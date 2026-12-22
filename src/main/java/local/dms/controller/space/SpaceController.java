@@ -1,5 +1,6 @@
 package local.dms.controller.space;
 
+import local.dms.domain.dto.page.SidebarIcon;
 import local.dms.domain.dto.space.CreateSpace;
 import local.dms.domain.entity.Space;
 import local.dms.service.space.SpaceService;
@@ -38,6 +39,12 @@ public record SpaceController(SpaceService service) {
     @PutMapping("/{id}")
     public Space rename(@PathVariable long id, @RequestBody CreateSpace input) {
         return service.rename(id, input);
+    }
+
+    @PutMapping("/{id}/icon")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void icon(@PathVariable long id, @RequestBody SidebarIcon input) {
+        service.icon(id, input);
     }
 
     @DeleteMapping("/{id}")

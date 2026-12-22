@@ -12,12 +12,16 @@ export const ReaderTable = Table.extend({
     }
   },
   addNodeView() {
-    return ({ node, view, HTMLAttributes }) => {
+    return ({ node, view, getPos, HTMLAttributes }) => {
       if (!view.editable && node.attrs.interactive && hasHeader(node) && !TableMap.get(node).map.includes(0)) {
         const dom = document.createElement('div')
         dom.className = 'reader-table'
         dom.contentEditable = 'false'
-        const app = createApp(TableReader, { table: node, parentView: view })
+        let index = 0
+        view.state.doc.nodesBetween(0, getPos() ?? 0, other => {
+          if (other.type === node.type) index++
+        })
+        const app = createApp(TableReader, { table: node, parentView: view, index })
         app.mount(dom)
         return {
           dom, stopEvent: () => true, ignoreMutation: () => true,

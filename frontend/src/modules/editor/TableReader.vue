@@ -6,7 +6,7 @@ import type { Node } from '@tiptap/pm/model'
 import { ArrowDownAZ, ArrowUpAZ, Maximize, Minimize, RotateCcw, Search, X } from '@lucide/vue'
 import { compare, projectTable, tableData, type Filters, type Sort } from './tableData'
 
-const props = defineProps<{ table: Node; parentView: EditorView }>()
+const props = defineProps<{ table: Node; parentView: EditorView; index: number }>()
 const data = tableData(props.table)
 const query = ref('')
 const flat = ref(false)
@@ -61,7 +61,25 @@ function reset() {
   query.value = ''
   flat.value = false
   sort.value = undefined
+  root.value!.style.width = root.value!.style.height = ''
 }
+
+// shortcut: keyed by position on the page, so adding a table above shifts saved sizes; use a table id if that matters.
+const sizeKey = 'dms-table-size:' + location.hash + ':' + props.index
+function restoreSize() {
+  try {
+    const { width, height } = JSON.parse(localStorage.getItem(sizeKey) ?? '{}')
+    Object.assign(root.value!.style, { width: width ?? '', height: height ?? '' })
+  } catch { /* Keep the default size */ }
+}
+// The browser's resize handle writes the dragged size to the inline style.
+const sizeObserver = new MutationObserver(() => {
+  const { width, height } = root.value!.style
+  try {
+    if (width || height) localStorage.setItem(sizeKey, JSON.stringify({ width, height }))
+    else localStorage.removeItem(sizeKey)
+  } catch { /* Storage unavailable: the size lasts until reload */ }
+})
 function changed() { fullscreen.value = document.fullscreenElement === root.value }
 async function toggleFullscreen() {
   if (fullscreen.value) return document.exitFullscreen()
@@ -110,11 +128,14 @@ function render() {
 }
 onMounted(() => {
   render()
+  restoreSize()
+  sizeObserver.observe(root.value!, { attributeFilter: ['style'] })
   document.addEventListener('fullscreenchange', changed)
 })
 watch(projection, render)
 onBeforeUnmount(() => {
   reader?.destroy()
+  sizeObserver.disconnect()
   document.removeEventListener('fullscreenchange', changed)
 })
 </script>
@@ -155,9 +176,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.data-table { min-width:0; margin:1rem 0; background:var(--paper); color:var(--ink); }
-.data-table:fullscreen,.data-table.expanded { display:flex; flex-direction:column; margin:0; padding:1rem; overflow:auto; }
-.data-table.expanded { position:fixed; inset:0; z-index:1000; }
+.data-table { display:flex; flex-direction:column; min-width:min(100%,16rem); margin:1rem 0; padding-bottom:1rem; overflow:hidden; resize:both; background:var(--paper); color:var(--ink); }
+.data-table[style*=height] { min-height:12rem; }
+.data-table:fullscreen,.data-table.expanded { margin:0; padding:1rem; overflow:auto; resize:none; }
+.data-table.expanded { position:fixed; inset:0; z-index:1000; width:auto !important; height:auto !important; }
 .table-controls,.column-dialog :is(.title,.actions,label) { display:flex; gap:.45rem; align-items:center; }
 .table-controls { flex-wrap:wrap; padding:.45rem; background:var(--panel); border:1px solid var(--line); border-radius:.6rem .6rem 0 0; font-size:.86rem; }
 .table-controls label { display:flex; align-items:center; gap:.4rem; min-width:0; padding:0 .55rem; background:var(--paper); border:1px solid var(--line); border-radius:.45rem; }
@@ -167,8 +189,8 @@ onBeforeUnmount(() => {
 .workspace button.column-filter { display:inline-flex; float:right; justify-content:center; padding:.1rem .35rem; margin:0 .1rem; min-width:1.5rem; color:inherit; font-size:.88rem; }
 .tiptap[contenteditable=false] .sticky-table { max-height:65dvh; overflow:auto; }
 .tiptap[contenteditable=false] .sticky-table > table > tbody > tr:first-child { position:sticky; top:0; z-index:2; }
-.data-table:is(:fullscreen,.expanded) .table-result { flex:1; min-height:0; overflow:auto; }
-.data-table:is(:fullscreen,.expanded) .table-result > .ProseMirror > .tableWrapper { max-height:none; overflow:visible; }
+.data-table:is(:fullscreen,.expanded,[style*=height]) .table-result { flex:1; min-height:0; overflow:auto; }
+.data-table:is(:fullscreen,.expanded,[style*=height]) .table-result > .ProseMirror > .tableWrapper { max-height:none; overflow:visible; }
 .data-table .empty { text-align:center; color:var(--muted); }
 .column-dialog { position:fixed; inset:auto; margin:0; padding:0; width:min(18rem,calc(100vw - 1rem)); max-height:calc(100dvh - 1rem); background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:.75rem; box-shadow:0 .5rem 2rem #10284830; font-size:.9rem; }
 .column-dialog::backdrop { background:transparent; }

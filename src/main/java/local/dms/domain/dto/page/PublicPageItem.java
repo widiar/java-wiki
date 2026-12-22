@@ -9,4 +9,6 @@ public record PublicPageItem(
         Long parent,
         String title,
         String slug,
-        String spaceSlug) {}
+        String spaceSlug,
+        String icon,
+        String spaceIcon) {}

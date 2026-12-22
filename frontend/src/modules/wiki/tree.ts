@@ -1,4 +1,7 @@
-export type Item = { id: number; space: number; parent: number | null; title: string; slug?: string; spaceSlug?: string }
+export type Item = { id: number; space: number; parent: number | null; title: string; slug?: string; spaceSlug?: string; icon?: string | null }
+
+/** The sidebar row whose icon is being changed. `kind` is also its API path. */
+export type IconTarget = { kind: 'spaces' | 'pages'; id: number; name: string; icon?: string | null }
 
 export function pageHref(item: Item) {
   return item.slug && item.spaceSlug ? `#/${item.spaceSlug}/${item.slug}` : '#page-' + item.id

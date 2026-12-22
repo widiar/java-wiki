@@ -93,6 +93,10 @@ class GuestAccessTest extends SessionTestSupport {
             mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
         }
         mvc.perform(put("/api/spaces/1").with(csrf())).andExpect(status().isUnauthorized());
+        for (var path : new String[] {"/api/spaces/1/icon", "/api/pages/1/icon"}) {
+            mvc.perform(put(path).with(csrf())).andExpect(status().isUnauthorized());
+            mvc.perform(put(path).session(login("kla")).with(csrf())).andExpect(status().isForbidden());
+        }
         mvc.perform(delete("/api/spaces/1").with(csrf())).andExpect(status().isUnauthorized());
         mvc.perform(put("/api/spaces/1").session(session)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/spaces/1").session(session)).andExpect(status().isForbidden());

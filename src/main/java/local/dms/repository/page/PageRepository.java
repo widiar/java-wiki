@@ -146,7 +146,7 @@ public class PageRepository {
     public List<PageItem> list() {
         return db.query(
                 """
-                SELECT p.id, p.space_id, p.parent_id, p.title, p.slug, s.slug FROM wiki.dms_page p
+                SELECT p.id, p.space_id, p.parent_id, p.title, p.slug, s.slug, p.icon FROM wiki.dms_page p
                 JOIN wiki.dms_space s ON s.id = p.space_id WHERE p.deleted_at IS NULL ORDER BY s.sort_order, s.id, p.sort_order, p.id
                 """,
                 (r, n) ->
@@ -156,7 +156,8 @@ public class PageRepository {
                                 r.getObject(3, Long.class),
                                 r.getString(4),
                                 r.getString(5),
-                                r.getString(6)));
+                                r.getString(6),
+                                r.getString(7)));
     }
 
     /**
@@ -269,7 +270,7 @@ public class PageRepository {
     public List<PageTreeRow> publicTree() {
         return db.query(
                 """
-                SELECT p.id, p.space_id, s.name, p.parent_id, p.title, p.visibility = 'PUBLIC', p.slug, s.slug
+                SELECT p.id, p.space_id, s.name, p.parent_id, p.title, p.visibility = 'PUBLIC', p.slug, s.slug, p.icon, s.icon
                 FROM wiki.dms_page p JOIN wiki.dms_space s ON p.space_id=s.id
                 WHERE p.deleted_at IS NULL ORDER BY s.sort_order, s.id, p.sort_order, p.id
                 """,
@@ -282,7 +283,9 @@ public class PageRepository {
                                 r.getString(5),
                                 r.getBoolean(6),
                                 r.getString(7),
-                                r.getString(8)));
+                                r.getString(8),
+                                r.getString(9),
+                                r.getString(10)));
     }
 
     public List<PublicPage> publicPage(long id) {
@@ -331,20 +334,30 @@ public class PageRepository {
 
     public List<Space> spaces(boolean trashed) {
         return db.query(
-                "SELECT id, name, slug FROM wiki.dms_space WHERE (deleted_at IS NOT NULL) = ? ORDER BY sort_order, id",
-                (row, n) -> new Space(row.getLong(1), row.getString(2), row.getString(3)),
+                "SELECT id, name, slug, icon FROM wiki.dms_space WHERE (deleted_at IS NOT NULL) = ? ORDER BY sort_order, id",
+                (row, n) -> new Space(row.getLong(1), row.getString(2), row.getString(3), row.getString(4)),
                 trashed);
     }
 
-    /** Keeps the old space slug as a redirect (if it changes), then renames. */
-    public void renameSpace(long id, String name, String slug) {
+    /** Keeps the old space slug as a redirect (if it changes), then renames. Returns the space's icon. */
+    public String renameSpace(long id, String name, String slug) {
         db.update(
                 """
                 INSERT INTO wiki.dms_space_slug_history(slug, space_id)
                 SELECT slug, id FROM wiki.dms_space WHERE id = ? AND slug <> ?
                 ON CONFLICT (slug) DO NOTHING
                 """, id, slug);
-        db.update("UPDATE wiki.dms_space SET name = ?, slug = ? WHERE id = ?", name, slug, id);
+        return db.queryForObject(
+                "UPDATE wiki.dms_space SET name = ?, slug = ? WHERE id = ? RETURNING icon", String.class, name, slug, id);
+    }
+
+    public int spaceIcon(long id, String icon) {
+        return db.update("UPDATE wiki.dms_space SET icon = ? WHERE id = ? AND deleted_at IS NULL", icon, id);
+    }
+
+    /** Leaves {@code modified} alone so an open draft of the page can still be saved. */
+    public int pageIcon(long id, String icon) {
+        return db.update("UPDATE wiki.dms_page SET icon = ? WHERE id = ? AND id <> 0 AND deleted_at IS NULL", icon, id);
     }
 
     public boolean spaceHasPages(long id) {

@@ -4,7 +4,7 @@ import Modal from '../../shared/Modal.vue'
 import { onMounted, ref } from 'vue'
 import { api, message, RequestError } from './api'
 
-type Space = { id: number; name: string; slug: string }
+type Space = { id: number; name: string; slug: string; icon?: string | null }
 const spaces = defineModel<Space[]>({ required: true })
 defineProps<{ draftSpace?: number }>()
 const emit = defineEmits<{ reorder: [id: number, before: number | null]; notice: [text: string]; renamed: [space: Space]; removed: [id: number] }>()

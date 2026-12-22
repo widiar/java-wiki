@@ -10,4 +10,6 @@ public record PageTreeRow(
         String title,
         boolean visible,
         String slug,
-        String spaceSlug) {}
+        String spaceSlug,
+        String icon,
+        String spaceIcon) {}

@@ -5,6 +5,7 @@ import local.dms.domain.dto.page.MovePage;
 import local.dms.domain.dto.page.PageDetails;
 import local.dms.domain.dto.page.PageItem;
 import local.dms.domain.dto.page.SavePage;
+import local.dms.domain.dto.page.SidebarIcon;
 import local.dms.service.image.ImageService;
 import local.dms.service.page.PageService;
 
@@ -30,6 +31,12 @@ public record PageController(PageService service, ImageService images) {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void move(@PathVariable long id, @RequestBody MovePage target) {
         service.move(id, target);
+    }
+
+    @PutMapping("/{id}/icon")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void icon(@PathVariable long id, @RequestBody SidebarIcon input) {
+        service.icon(id, input);
     }
 
     @GetMapping

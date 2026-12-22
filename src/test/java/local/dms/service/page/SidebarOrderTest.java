@@ -53,7 +53,7 @@ class SidebarOrderTest {
     @Test
     void placesSpacesBeforeAnotherSpaceOrAtTheEnd() {
         var service = new SpaceService(db);
-        when(db.spaces(false)).thenReturn(List.of(new Space(1, "A", "a"), new Space(2, "B", "b")));
+        when(db.spaces(false)).thenReturn(List.of(new Space(1, "A", "a", null), new Space(2, "B", "b", null)));
         service.move(2, 1L);
         service.move(1, null);
         verify(db, times(2)).orderSpaces(List.of(2L, 1L));

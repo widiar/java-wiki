@@ -22,6 +22,8 @@ Admin dapat menyeret ruang atau halaman ke garis di atas atau di bawah baris lai
 
 Seret halaman ke tengah baris halaman lain untuk menjadikannya anak, atau ke nama ruang untuk menaruhnya di tingkat teratas. Menu **⋯ → Move** juga menyediakan pilihan ruang dan induk. Seluruh cabang ikut berpindah dengan status akses semula. URL lama dialihkan selama ruang asal masih ada.
 
+Admin dapat mengklik ikon di samping nama ruang atau halaman untuk memilih emoji. **Use default icon** mengembalikan ikon bawaan. Semua pembaca melihat ikon yang sama di sidebar.
+
 Arahkan kursor ke ruang lalu klik **+** untuk membuat halaman. Menu **⋯** pada halaman menyediakan **New child page**, **Move**, dan **Delete**. Di desktop, seret pembatas sidebar untuk menyesuaikan lebarnya atau fokuskan pembatas dan tekan panah kiri atau kanan.
 
 ## Mengubah Home

@@ -17,8 +17,8 @@ import type { Account } from '../identity/session'
 const props = defineProps<{account?:Account}>()
 defineEmits<{ login: []; passwordChanged: []; logout: [] }>()
 type Page = { id: number; title: string; content: string }
-const pages = ref<(Item & { spaceName: string })[]>([])
-const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, p.spaceName])), ([id, name]) => ({ id, name })))
+const pages = ref<(Item & { spaceName: string; spaceIcon?: string | null })[]>([])
+const spaces = computed(() => Array.from(new Map(pages.value.map(p => [p.space, p])), ([id, p]) => ({ id, name: p.spaceName, icon: p.spaceIcon })))
 const current = ref<Page>()
 const editor = shallowRef<Editor>()
 const error = ref('')

@@ -1,5 +1,6 @@
 package local.dms.service.space;
 
+import local.dms.domain.dto.page.SidebarIcon;
 import local.dms.domain.dto.space.CreateSpace;
 import local.dms.domain.entity.Space;
 import local.dms.repository.page.PageRepository;
@@ -46,11 +47,15 @@ public class SpaceService {
         try {
             PageTree.lockSpace(db, id);
             String slug = Slugs.forSpace(db, name, id);
-            db.renameSpace(id, name, slug);
-            return new Space(id, name, slug);
+            String icon = db.renameSpace(id, name, slug);
+            return new Space(id, name, slug, icon);
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+    }
+
+    public void icon(long id, SidebarIcon input) {
+        if (db.spaceIcon(id, input.icon()) != 1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
     /** Moves a space before {@code before} (or to the end) in the sidebar order. */
@@ -101,7 +106,7 @@ public class SpaceService {
         try {
             String slug = Slugs.forSpace(db, name, null);
             long id = db.createSpace(name, slug);
-            return new Space(id, name, slug);
+            return new Space(id, name, slug, null);
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }

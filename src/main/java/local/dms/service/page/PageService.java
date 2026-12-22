@@ -5,6 +5,7 @@ import local.dms.domain.dto.page.MovePage;
 import local.dms.domain.dto.page.PageDetails;
 import local.dms.domain.dto.page.PageItem;
 import local.dms.domain.dto.page.SavePage;
+import local.dms.domain.dto.page.SidebarIcon;
 import local.dms.repository.page.PageRepository;
 import local.dms.service.graph.GraphReferences;
 import local.dms.service.image.ImageService;
@@ -96,6 +97,10 @@ public class PageService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         db.orderPages(order);
+    }
+
+    public void icon(long id, SidebarIcon input) {
+        if (db.pageIcon(id, input.icon()) != 1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
     public List<PageItem> list() {

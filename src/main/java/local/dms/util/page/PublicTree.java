@@ -40,7 +40,9 @@ public final class PublicTree {
                             ancestor,
                             row.title(),
                             row.slug(),
-                            row.spaceSlug()));
+                            row.spaceSlug(),
+                            row.icon(),
+                            row.spaceIcon()));
         }
         return result;
     }

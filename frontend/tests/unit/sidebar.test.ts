@@ -233,3 +233,31 @@ it('keeps account actions available with the sidebar hidden and dismisses the me
   expect(view.emitted('logout')).toHaveLength(1)
   view.unmount()
 })
+
+it('changes a page or space icon from the picker and restores the default', async () => {
+  vi.mocked(api).mockImplementation(async path => {
+    if (path === 'spaces') return structuredClone(spaces)
+    if (path === 'pages') return structuredClone(pages)
+  })
+  const IconDialog = { name: 'IconDialog', props: ['name', 'icon'], emits: ['pick', 'close'], template: '<div />' }
+  const view = mount(Wiki, { props: { username: 'Ana' }, global: { stubs: { Page: true, IconDialog } } })
+  await flushPromises()
+  await view.findAll('.space-toggle')[0].trigger('click')
+  for (const [name, path] of [['Product', 'spaces/1/icon'], ['Overview', 'pages/1/icon']]) {
+    const button = view.get(`[aria-label="Change icon for ${name}"]`)
+    for (const icon of ['🚀', null]) {
+      await button.trigger('click')
+      view.getComponent(IconDialog).vm.$emit('pick', icon)
+      await flushPromises()
+      expect(api).toHaveBeenCalledWith(path, 'PUT', { icon })
+      expect(button.text()).toBe(icon ?? '')
+      expect(button.find('svg').exists()).toBe(!icon)
+      expect(view.findComponent(IconDialog).exists()).toBe(false)
+    }
+  }
+  view.unmount()
+  const guest = mount(Tree, { props: { spaces: [{ ...spaces[0], icon: '🚀' }], pages } })
+  expect(guest.get('.space-toggle').text()).toContain('🚀')
+  expect(guest.find('.tree-icon').exists()).toBe(false)
+  guest.unmount()
+})

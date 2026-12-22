@@ -115,3 +115,30 @@ it('does not reveal blurred text through search or option labels', () => {
   expect(projectTable(data, new Map(), 'private-code', undefined, false).childCount).toBe(1)
   editor.destroy()
 })
+
+it('remembers each resized table in this browser until it is reset', async () => {
+  const editor = new Editor({ extensions, content: html + html })
+  const doc = editor.getJSON()
+  for (const node of doc.content!) if (node.type === 'table') node.attrs!.interactive = true
+  editor.destroy()
+  const open = async () => {
+    const view = mount(Page, { props: { page: { id: 1, title: 'Test', author: '', modified: '', content: JSON.stringify(doc) } } })
+    await flushPromises()
+    return { view, tables: view.findAll<HTMLElement>('.data-table') }
+  }
+  let { view, tables } = await open()
+  expect(tables).toHaveLength(2)
+  Object.assign(tables[1].element.style, { width: '900px', height: '700px' })
+  await flushPromises()
+  view.unmount();
+  ({ view, tables } = await open())
+  expect(tables[0].element.style.height).toBe('')
+  expect(tables[1].element.style.width).toBe('900px')
+  expect(tables[1].element.style.height).toBe('700px')
+  await tables[1].get('[aria-label="Reset table"]').trigger('click')
+  await flushPromises()
+  view.unmount();
+  ({ view, tables } = await open())
+  expect(tables[1].element.style.height).toBe('')
+  view.unmount()
+})

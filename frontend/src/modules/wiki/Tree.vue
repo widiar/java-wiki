@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, h, nextTick, ref, watch, type Component } from 'vue'
 import { ChevronRight, Folder, FolderOpen, Ellipsis, Plus, FileText } from '@lucide/vue'
-import { branch, pageHref, pageDrop, type PageMove, type Item } from './tree'
+import { branch, pageHref, pageDrop, type IconTarget, type PageMove, type Item } from './tree'
 
-const props = defineProps<{ pages: Item[]; spaces: { id: number; name: string }[]; active?: number; username?: string }>()
-const emit = defineEmits<{ move: [target: PageMove]; reorder: [id: number, before: number | null]; add: [space: number]; actions: [page: Item]; spaceActions: [space: { id: number; name: string }] }>()
+type Space = { id: number; name: string; icon?: string | null }
+const props = defineProps<{ pages: Item[]; spaces: Space[]; active?: number; username?: string }>()
+const emit = defineEmits<{ move: [target: PageMove]; reorder: [id: number, before: number | null]; add: [space: number]; actions: [page: Item]; spaceActions: [space: { id: number; name: string }]; icon: [target: IconTarget] }>()
+const Glyph = ({ icon, fallback }: { icon?: string | null; fallback: Component }) =>
+  icon ? h('span', { class: 'emoji', 'aria-hidden': true }, icon) : h(fallback, { size: 16 })
+Glyph.props = ['icon', 'fallback']
 type Drag = { kind: 'page' | 'space'; id: number }
 const dragging = ref<Drag>()
 const hint = ref<{ key: string; zone: 'above' | 'inside' | 'below' }>()
@@ -112,9 +116,18 @@ function visible(space: number) {
       :data-drop="dragging?.kind === 'space' && hint?.key === 's'+space.id ? hint.zone : undefined">
       <div class="tree-row" :draggable="!!username" :data-drop="dragging?.kind === 'page' && hint?.key === 's'+space.id ? hint.zone : undefined"
         @dragstart="start($event, 'space', space.id)" @dragover="drag($event, space.id)" @drop="drag($event, space.id)">
+        <template v-if="username">
+          <button tabindex="-1" aria-hidden="true" :aria-expanded="open.has('s'+space.id)" @click="toggle('s'+space.id)"><ChevronRight class="caret" :size="14" /></button>
+          <button class="tree-icon" title="Change icon" :aria-label="'Change icon for '+space.name"
+            @click="$emit('icon', { kind: 'spaces', id: space.id, name: space.name, icon: space.icon })">
+            <Glyph :icon="space.icon" :fallback="open.has('s'+space.id) ? FolderOpen : Folder" />
+          </button>
+        </template>
         <button class="space-toggle" :aria-expanded="open.has('s'+space.id)" @click="toggle('s'+space.id)">
-          <ChevronRight class="caret" :size="14" />
-          <component :is="open.has('s'+space.id) ? FolderOpen : Folder" :size="16" />
+          <template v-if="!username">
+            <ChevronRight class="caret" :size="14" />
+            <Glyph :icon="space.icon" :fallback="open.has('s'+space.id) ? FolderOpen : Folder" />
+          </template>
           <span :title="space.name">{{ space.name }}</span>
         </button>
         <button v-if="username" class="row-action" title="New page" :aria-label="'New page in '+space.name" @click="$emit('add', space.id)"><Plus :size="16" /></button>
@@ -131,8 +144,12 @@ function visible(space: number) {
             <ChevronRight class="caret" :size="14" />
           </button>
           <span v-else class="spacer"></span>
+          <button v-if="username" class="tree-icon" title="Change icon" :aria-label="'Change icon for '+item.title"
+            @click="$emit('icon', { kind: 'pages', id: item.id, name: item.title, icon: item.icon })">
+            <Glyph :icon="item.icon" :fallback="FileText" />
+          </button>
           <a :draggable="username ? false : undefined" :href="pageHref(item)" :aria-current="active === item.id ? 'page' : undefined" :title="item.title">
-            <FileText :size="15" /><span>{{ item.title }}</span>
+            <Glyph v-if="!username" :icon="item.icon" :fallback="FileText" /><span>{{ item.title }}</span>
           </a>
           <button v-if="username" class="row-action" title="Page actions" :aria-label="'Actions for '+item.title" @click="$emit('actions', item)"><Ellipsis :size="16" /></button>
         </div>
@@ -142,7 +159,6 @@ function visible(space: number) {
 </template>
 
 <style scoped>
-.tree-row[draggable=true] :is(.space-toggle, a) { cursor: grab; }
 [data-drop=above] { box-shadow: 0 -3px var(--accent); }
 [data-drop=below] { box-shadow: 0 3px var(--accent); }
 .tree-row[data-drop=inside] { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--tint); }
@@ -154,6 +170,8 @@ function visible(space: number) {
 .space-toggle { font-weight: 600; }
 .tree-row svg { flex: none; color: var(--muted); }
 .tree-row span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.tree-row .emoji { flex: none; width: 16px; overflow: visible; text-align: center; line-height: 1; }
+.workspace .tree-row .tree-icon:hover { background: var(--line); }
 .spacer { flex: 0 0 25px; }
 [aria-expanded=true] .caret { transform: rotate(90deg); }
 small { display: block; padding: .4rem 1.7rem; color: var(--muted); }
