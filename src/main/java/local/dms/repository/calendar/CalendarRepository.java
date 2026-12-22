@@ -1,10 +1,12 @@
 package local.dms.repository.calendar;
 
 import local.dms.domain.dto.calendar.PiketEntry;
+import local.dms.domain.dto.calendar.WorkDetail;
 import local.dms.domain.entity.CalendarEntry;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -16,13 +18,15 @@ import java.util.*;
 @Repository
 public class CalendarRepository {
     private final JdbcTemplate db;
+    private final JsonMapper json;
 
-    public CalendarRepository(JdbcTemplate db) {
+    public CalendarRepository(JdbcTemplate db, JsonMapper json) {
         this.db = db;
+        this.json = json;
     }
 
     private static final String FIELDS =
-            "id, start_date, end_date, start_time, end_time, tag, description";
+            "id, start_date, end_date, start_time, end_time, tag, description, work_details::text";
 
     public List<Integer> holidayYears() {
         return db.queryForList(
@@ -87,14 +91,15 @@ public class CalendarRepository {
                                 r.getString(4),
                                 r.getString(5),
                                 r.getString(6),
-                                r.getString(7)));
+                                r.getString(7),
+                                List.of(json.readValue(r.getString(8), WorkDetail[].class))));
     }
 
     public long insertEvent(CalendarEntry entry) {
         return db.queryForObject(
                 """
-                INSERT INTO wiki.dms_calendar_event(start_date,end_date,start_time,end_time,tag,description)
-                VALUES (?,?,?,?,?,?) RETURNING id
+                INSERT INTO wiki.dms_calendar_event(start_date,end_date,start_time,end_time,tag,description,work_details)
+                VALUES (?,?,?,?,?,?,?::jsonb) RETURNING id
                 """,
                 Long.class,
                 entry.start(),
@@ -102,13 +107,14 @@ public class CalendarRepository {
                 entry.startTime(),
                 entry.endTime(),
                 entry.tag(),
-                entry.description().strip());
+                entry.description().strip(),
+                json.writeValueAsString(entry.workDetails()));
     }
 
     public int updateEvent(long id, CalendarEntry entry) {
         return db.update(
                 """
-                UPDATE wiki.dms_calendar_event SET start_date=?,end_date=?,start_time=?,end_time=?,tag=?,description=?
+                UPDATE wiki.dms_calendar_event SET start_date=?,end_date=?,start_time=?,end_time=?,tag=?,description=?,work_details=?::jsonb
                 WHERE id=? AND deleted_at IS NULL
                 """,
                 entry.start(),
@@ -117,6 +123,7 @@ public class CalendarRepository {
                 entry.endTime(),
                 entry.tag(),
                 entry.description().strip(),
+                json.writeValueAsString(entry.workDetails()),
                 id);
     }
 

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import local.dms.domain.dto.calendar.CalendarSettings;
 import local.dms.domain.dto.calendar.WfhGroups;
+import local.dms.domain.dto.calendar.WorkDetail;
 import local.dms.domain.entity.CalendarEntry;
 import local.dms.util.calendar.Schedule;
 
@@ -51,25 +52,70 @@ class ScheduleTest {
     }
 
     @Test
-    void rejectsReversedDatesAndInvalidImplementationTimes() {
+    void rejectsReversedDatesAndInvalidWorkDetailsOrTimes() {
         var date = LocalDate.of(2026, 6, 10);
         CalendarEventService.validate(
                 new CalendarEntry(null, date, date, "", "", "event", "Meeting"));
         CalendarEventService.validate(
-                new CalendarEntry(null, date, date, "", "", "support", "Support"));
+                new CalendarEntry(
+                        null,
+                        date,
+                        date,
+                        "",
+                        "",
+                        "support",
+                        "Support",
+                        List.of(new WorkDetail("09:00", "10:30", "- Cek log\n- Restart job"))));
+        CalendarEventService.validate(
+                new CalendarEntry(
+                        null,
+                        date,
+                        date.plusDays(1),
+                        "",
+                        "",
+                        "imple",
+                        "Overnight Release",
+                        List.of(new WorkDetail("23:00", "02:00", "1. Deploy\n2. Verifikasi"))));
         assertThrows(
                 ResponseStatusException.class,
                 () ->
                         CalendarEventService.validate(
                                 new CalendarEntry(null, date, date, "", "", "unknown", "Test")));
-        for (String time : List.of("", "24:00", "12:99", "13:00")) {
+        for (String tag : List.of("support", "imple")) {
             assertThrows(
                     ResponseStatusException.class,
                     () ->
                             CalendarEventService.validate(
                                     new CalendarEntry(
-                                            null, date, date, time, "12:00", "imple", "Release")));
+                                            null, date, date, "09:00", "10:00", tag, "Empty")));
         }
+        for (WorkDetail bad :
+                List.of(
+                        new WorkDetail("", "10:00", "Work"),
+                        new WorkDetail("24:00", "10:00", "Work"),
+                        new WorkDetail("09:00", "12:99", "Work"),
+                        new WorkDetail("13:00", "12:00", "Work"),
+                        new WorkDetail("09:00", "10:00", "   "))) {
+            assertThrows(
+                    ResponseStatusException.class,
+                    () ->
+                            CalendarEventService.validate(
+                                    new CalendarEntry(
+                                            null,
+                                            date,
+                                            date,
+                                            "",
+                                            "",
+                                            "imple",
+                                            "Release",
+                                            List.of(bad))));
+        }
+        assertThrows(
+                ResponseStatusException.class,
+                () ->
+                        CalendarEventService.validate(
+                                new CalendarEntry(
+                                        null, date, date, "13:00", "12:00", "event", "Meeting")));
         assertThrows(
                 ResponseStatusException.class,
                 () ->

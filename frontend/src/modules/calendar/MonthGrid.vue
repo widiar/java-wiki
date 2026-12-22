@@ -151,6 +151,7 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
   border:1px solid color-mix(in srgb, var(--tone,var(--accent)) 45%, transparent);
 }
 .workspace .groups .piket-badge:hover { outline:2px solid var(--accent); }
+.workspace .groups .piket-badge:not(:last-child) { margin-right:clamp(4px,0.8cqw,7px); }
 .workspace .groups .day-badge { display:grid; border-radius:50%; padding:0; width:clamp(14px,2.4cqw,20px); aspect-ratio:1; font-weight:700; font-size:clamp(10px,1.4cqw,12px); }
 .workspace .groups [data-group=A] { background:#ffce00; color:#684800; }
 .workspace .groups [data-group=B] { background:#00dcb1; color:#064c42; }
@@ -188,7 +189,8 @@ const blank = computed(() => new Date(props.month.getFullYear(),props.month.getM
 @container (max-width:600px) {
   .month-grid { margin-inline:0; }
   .month-grid:has(.day-badge:nth-child(2)) .date-cell { height:115px; }
-  .groups:has(.day-badge:nth-child(2)), .groups:has(.piket-badge):has(.day-badge) { top:26px; display:grid; grid-template-columns:repeat(2,1fr); }
+  .groups:has(.day-badge:nth-child(2)), .groups:has(.piket-badge):has(.day-badge) { top:26px; display:grid; grid-template-columns:repeat(2,1fr); gap:3px; }
+  .workspace .groups .piket-badge:not(:last-child) { margin-right:0; }
   .strip.first { left:1px; }
   .strip.last { right:1px; }
 }

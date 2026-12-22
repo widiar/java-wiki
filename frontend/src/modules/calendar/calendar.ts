@@ -16,6 +16,11 @@ export type PiketImportResult = { inserted: number; updated: number; unchanged: 
 export function piketForDate(entries: PiketEntry[], key: string): PiketEntry | undefined {
   return entries.find(p => p.start <= key && p.end >= key)
 }
+export type WorkDetail = {
+  startTime: string
+  endTime: string
+  description: string
+}
 export type Entry = {
   id: number | null
   description: string
@@ -24,6 +29,10 @@ export type Entry = {
   startTime: string
   endTime: string
   tag: keyof typeof tags
+  workDetails?: WorkDetail[]
+}
+export function usesWorkDetails(tag: Entry['tag']) {
+  return tag === 'support' || tag === 'imple'
 }
 export function dateKey(date: Date) {
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')

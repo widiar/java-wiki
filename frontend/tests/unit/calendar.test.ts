@@ -34,9 +34,22 @@ it('opens a day, creates an event, and confirms before deleting it', async () =>
   await view.findAll('[role=option]').find(option => option.text() === 'Support')!.trigger('click')
   expect(type.attributes('aria-expanded')).toBe('false')
   expect(type.text()).toBe('Support')
+  expect(view.find('.work-list').exists()).toBe(true)
+  expect(view.findAll('dialog input[type=time]')).toHaveLength(2)
+  const times = view.findAll<HTMLInputElement>('.work-card input[type=time]')
+  await times[0].setValue('09:00')
+  await times[1].setValue('10:30')
+  view.getComponent({ name: 'WorkDescriptionEditor' }).vm.$emit('update:modelValue', '- Cek log')
+  await flushPromises()
   await view.get('dialog form').trigger('submit')
   await flushPromises()
-  expect(api).toHaveBeenCalledWith('calendar/event','POST',expect.objectContaining({ description:'Demo', tag:'support' }))
+  expect(api).toHaveBeenCalledWith('calendar/event','POST',expect.objectContaining({
+    description:'Demo',
+    tag:'support',
+    startTime:'',
+    endTime:'',
+    workDetails:[{ startTime:'09:00', endTime:'10:30', description:'- Cek log' }],
+  }))
   expect(view.get('.date-cell .strip[data-tag=support]').text()).toContain('Demo')
   await view.get('.date-cell').trigger('click')
   await view.get('[aria-label="Delete event"]').trigger('click')
@@ -365,4 +378,102 @@ it('skips title rows above the header and trailing legend rows while still repor
   ])
   expect(withTypo.entries).toHaveLength(1)
   expect(withTypo.errors).toEqual(['Baris 4: tanggal mulai/selesai tidak valid.'])
+})
+
+it('round-trips bullet lists, numbered lists, and paragraphs for work descriptions', async () => {
+  const { parseDescriptionBlocks, parseDescriptionToDoc, serializeDocToDescription } =
+    await import('../../src/modules/calendar/workDescription')
+  const raw = 'Ringkasan\n- Cek DB\n- Restart service\n1. Smoke test\n2. Kabari user'
+  expect(parseDescriptionBlocks(raw)).toEqual([
+    { type: 'p', text: 'Ringkasan' },
+    { type: 'ul', items: ['Cek DB', 'Restart service'] },
+    { type: 'ol', start: 1, items: ['Smoke test', 'Kabari user'] },
+  ])
+  expect(serializeDocToDescription(parseDescriptionToDoc(raw))).toBe(raw)
+  expect(serializeDocToDescription(parseDescriptionToDoc(''))).toBe('')
+})
+
+it('switches EventForm between time fields and required multi-item work details with list toolbar', async () => {
+  const { default: EventForm } = await import('../../src/modules/calendar/EventForm.vue')
+  const view = mount(EventForm, {
+    props: {
+      initial: { id: null, description: 'Release', start: '2026-12-22', end: '2026-12-22', startTime: '', endTime: '', tag: 'event', workDetails: [] },
+      busy: false,
+      error: '',
+    },
+  })
+  expect(view.find('.work-list').exists()).toBe(false)
+  await view.get('[role=combobox] span').trigger('click')
+  await view.findAll('[role=option]').find(o => o.text() === 'Implementation')!.trigger('click')
+  expect(view.find('.work-list').exists()).toBe(true)
+  expect(view.find('label:has(input[type=time])').text()).toContain('Perkiraan start')
+  expect(view.find('[aria-label="Bullet list"]').exists()).toBe(true)
+  expect(view.find('[aria-label="Numbered list"]').exists()).toBe(true)
+  await view.get('.add-work').trigger('click')
+  expect(view.findAll('.work-card')).toHaveLength(2)
+  view.unmount()
+})
+
+it('expands day modal to XL only when more than 4 events and collapses >3 work details behind Lihat detail', async () => {
+  const base = { start: '2000-01-01', end: '2099-01-01', startTime: '', endTime: '' }
+  const fourEvents: Entry[] = Array.from({ length: 4 }, (_, i) => ({
+    ...base,
+    id: i + 1,
+    tag: 'event',
+    description: `Event ${i + 1}`,
+  }))
+  vi.mocked(api).mockClear().mockResolvedValue({ entries: fourEvents })
+  const view4 = mount(Calendar)
+  await flushPromises()
+  await view4.get('.date-cell').trigger('click')
+  expect(view4.get('dialog').classes()).not.toContain('calendar-dialog-xl')
+  view4.unmount()
+
+  const fiveEvents: Entry[] = [
+    ...fourEvents,
+    {
+      ...base,
+      id: 5,
+      tag: 'imple',
+      description: 'Big Deploy',
+      workDetails: [
+        { startTime: '01:00', endTime: '02:00', description: '- Backup DB' },
+        { startTime: '02:00', endTime: '03:00', description: '1. Migrate schema' },
+        { startTime: '03:00', endTime: '04:00', description: 'Deploy app' },
+        { startTime: '04:00', endTime: '05:00', description: 'Smoke test' },
+      ],
+    },
+    {
+      ...base,
+      id: 6,
+      tag: 'support',
+      description: 'Small Support',
+      workDetails: [
+        { startTime: '08:00', endTime: '09:00', description: '- Cek alert' },
+      ],
+    },
+  ]
+  vi.mocked(api).mockClear().mockResolvedValue({ entries: fiveEvents })
+  const view = mount(Calendar)
+  await flushPromises()
+  await view.get('.date-cell').trigger('click')
+  expect(view.get('dialog').classes()).toContain('calendar-dialog-xl')
+  const items = view.findAll('dialog .cal-item')
+  const bigDeploy = items.find(i => i.text().includes('Big Deploy'))!
+  expect(bigDeploy.find('.work-preview-list').exists()).toBe(false)
+  expect(bigDeploy.find('.work-detail-btn').text()).toBe('Lihat detail')
+  const smallSupport = items.find(i => i.text().includes('Small Support'))!
+  expect(smallSupport.find('.work-preview-list').exists()).toBe(true)
+  expect(smallSupport.find('ul li').text()).toBe('Cek alert')
+  expect(smallSupport.find('.work-detail-btn').exists()).toBe(false)
+
+  await bigDeploy.get('.work-detail-btn').trigger('click')
+  const detailModal = view.get('.work-detail-dialog')
+  expect(detailModal.text()).toContain('Big Deploy')
+  expect(detailModal.findAll('.work-detail-card')).toHaveLength(4)
+  expect(detailModal.find('ul li').text()).toBe('Backup DB')
+  expect(detailModal.find('ol li').text()).toBe('Migrate schema')
+  await detailModal.findAll('button').find(b => b.text() === 'Kembali')!.trigger('click')
+  expect(view.get('dialog').classes()).toContain('calendar-dialog-xl')
+  view.unmount()
 })

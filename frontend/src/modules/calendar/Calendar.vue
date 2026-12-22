@@ -9,6 +9,7 @@ import SettingsForm from './SettingsForm.vue'
 import GroupForm from './GroupForm.vue'
 import EventForm from './EventForm.vue'
 import PiketManageModal from './PiketManageModal.vue'
+import WorkDescriptionView from './WorkDescriptionView.vue'
 import { dateKey, tags, filterTags, type Entry, type FilterTag, type Settings, type Groups, type GroupKey, type PiketEntry, type PicNames } from './calendar'
 
 const props = defineProps<{ editable?: boolean; username?: string }>()
@@ -93,6 +94,23 @@ function configure(value: Settings) {
 }
 const editing = ref<Entry>()
 const deleting = ref<Entry>()
+const viewingWork = ref<Entry>()
+const workReturnDate = ref('')
+function openWorkDetail(entry: Entry) {
+  workReturnDate.value = selected.value
+  selected.value = ''
+  viewingWork.value = entry
+}
+function backToDay() {
+  const date = workReturnDate.value
+  viewingWork.value = undefined
+  workReturnDate.value = ''
+  if (date) selected.value = date
+}
+function closeWorkDetail() {
+  viewingWork.value = undefined
+  workReturnDate.value = ''
+}
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -102,7 +120,7 @@ function changeMonth(delta: number) {
 function add(day = dateKey(new Date()), end = day) {
   error.value = ''
   selected.value = ''
-  editing.value = { id:null, description:'', start:day, end, startTime:'', endTime:'', tag:'event' }
+  editing.value = { id:null, description:'', start:day, end, startTime:'', endTime:'', tag:'event', workDetails:[] }
 }
 async function load() {
   const [view, config] = await Promise.all([
@@ -199,17 +217,29 @@ onMounted(() => run(async () => {}))
     <MonthGrid @group="activeGroup=$event" @piket="openPiket" @turn="changeMonth" :editable="editable && !busy" @range="add"
       :entries="visible" :piket="piket" :show-piket="!hidden.includes('piket')" :month="month" @select="openDay" />
     <Toast :text="notice" @clear="notice=''" />
-    <Modal v-if="selected" class="calendar-dialog" :title="new Date(selected+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'})" @cancel="selected=''">
+    <Modal v-if="selected" :class="['calendar-dialog', { 'calendar-dialog-xl': details.length > 4 }]"
+      :title="new Date(selected+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'})" @cancel="selected=''">
       <p v-if="!details.length">No events scheduled.</p>
       <div v-for="(e,i) in details" :key="i" class="cal-item" :data-tag="e.tag">
-        <div><small>{{ tags[e.tag] }}</small><strong>{{ e.description }}</strong>
+        <div class="cal-item-main"><small>{{ tags[e.tag] }}</small><strong>{{ e.description }}</strong>
           <small class="event-when">
             <span>{{ e.start }}{{ e.end !== e.start ? ' – '+e.end : '' }}</span>
-            <span v-if="e.startTime" class="event-time">
+            <span v-if="!e.workDetails?.length && e.startTime" class="event-time">
               <span aria-hidden="true">|</span>
               <Clock :size="14" aria-hidden="true" />{{ e.startTime }}{{ e.endTime ? ' – '+e.endTime : '' }}
             </span>
           </small>
+          <template v-if="e.workDetails?.length">
+            <ul v-if="e.workDetails.length <= 3" class="work-preview-list">
+              <li v-for="(item, idx) in e.workDetails" :key="idx" class="work-preview-item">
+                <span class="work-item-time">
+                  <Clock :size="13" aria-hidden="true" />{{ item.startTime }} – {{ item.endTime }}
+                </span>
+                <WorkDescriptionView :text="item.description" />
+              </li>
+            </ul>
+            <button v-else type="button" class="work-detail-btn" @click="openWorkDetail(e)">Lihat detail</button>
+          </template>
         </div>
         <template v-if="editable && e.id">
           <button title="Edit event" aria-label="Edit event" @click="selected=''; editing=e; error=''"><Pencil :size="16"/></button>
@@ -219,6 +249,28 @@ onMounted(() => run(async () => {}))
       <div class="dms-actions">
         <button @click="selected=''">Close</button>
         <button v-if="editable" class="primary" @click="add(selected)">Add event</button>
+      </div>
+    </Modal>
+    <Modal v-if="viewingWork" class="calendar-dialog calendar-dialog-xl work-detail-dialog"
+      :title="viewingWork.description" @cancel="closeWorkDetail">
+      <div class="work-modal-meta" :data-tag="viewingWork.tag">
+        <small>{{ tags[viewingWork.tag] }}</small>
+        <span class="event-when">{{ viewingWork.start }}{{ viewingWork.end !== viewingWork.start ? ' – '+viewingWork.end : '' }}</span>
+      </div>
+      <ol class="work-detail-list">
+        <li v-for="(item, idx) in viewingWork.workDetails" :key="idx" class="work-detail-card">
+          <div class="work-detail-head">
+            <span class="work-detail-num">#{{ idx + 1 }}</span>
+            <span class="work-item-time">
+              <Clock :size="14" aria-hidden="true" />{{ item.startTime }} – {{ item.endTime }}
+            </span>
+          </div>
+          <WorkDescriptionView :text="item.description" />
+        </li>
+      </ol>
+      <div class="dms-actions">
+        <button v-if="workReturnDate" type="button" @click="backToDay">Kembali</button>
+        <button type="button" class="primary" @click="closeWorkDetail">Close</button>
       </div>
     </Modal>
     <EventForm v-if="editing" :initial="editing" :busy="busy" :error="error" @close="editing=undefined; error=''" @save="save"/>
@@ -287,13 +339,41 @@ onMounted(() => run(async () => {}))
 .workspace .calendar-bar button.primary { background:#5036ef; color:white; border-radius:.7rem; padding-inline:1rem; }
 .workspace .calendar-bar button.primary:hover { background:#4126d2; }
 .cal-item { padding:.7rem; border-left:3px solid var(--tone); background:var(--panel); margin-block:.65rem; border-radius:.25rem; }
-.cal-item div { flex:1; min-width:0; }
+.cal-item .cal-item-main { flex:1; min-width:0; }
 .cal-item small { display:block; color:var(--tone); }
 .cal-item .event-when, .event-time { display:flex; align-items:center; gap:.4rem; }
 .cal-item .event-when { flex-wrap:wrap; color:var(--muted); font-variant-numeric:tabular-nums; }
 .event-time { white-space:nowrap; }
 .cal-item strong { display:block; margin:.2rem 0; }
+.work-preview-list { list-style:none; margin:.5rem 0 0; padding:0; display:grid; gap:.4rem; }
+.work-preview-item {
+  padding:.45rem .6rem; border-radius:.35rem; background:var(--paper); border:1px solid var(--line);
+  display:grid; gap:.2rem;
+}
+.work-item-time {
+  display:inline-flex; align-items:center; gap:.3rem; font-size:.8rem; font-weight:600;
+  color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.workspace .work-detail-btn {
+  margin-top:.45rem; padding:.3rem .65rem; font-size:.82rem; font-weight:600;
+  border:1px solid var(--line); background:var(--paper); color:var(--accent); border-radius:.4rem;
+}
+.workspace .work-detail-btn:hover { background:var(--tint); border-color:var(--accent); }
+.work-modal-meta { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:-.35rem 0 .85rem; }
+.work-modal-meta small { color:var(--tone); font-weight:700; }
+.work-modal-meta .event-when { color:var(--muted); font-size:.88rem; font-variant-numeric:tabular-nums; }
+.work-detail-list { list-style:none; margin:0; padding:0; display:grid; gap:.6rem; }
+.work-detail-card {
+  padding:.75rem .85rem; border-radius:.55rem; background:var(--panel); border:1px solid var(--line);
+  display:grid; gap:.35rem;
+}
+.work-detail-head { display:flex; align-items:center; gap:.55rem; }
+.work-detail-num {
+  font-size:.76rem; font-weight:700; padding:.12rem .48rem; border-radius:1rem;
+  background:var(--tint); color:var(--accent);
+}
 .workspace .calendar-dialog { overflow:auto; max-height:90dvh; }
+.workspace .calendar-dialog-xl { width:min(56rem, 94vw); }
 .workspace .calendar-dialog form { display:grid; gap:.5rem; }
 .calendar-dialog textarea { display:block; width:100%; margin-top:.5rem; }
 .calendar-dialog label { display:block; font-size:.9rem; min-width:0; }
