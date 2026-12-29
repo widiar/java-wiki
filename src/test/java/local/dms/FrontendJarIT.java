@@ -27,6 +27,7 @@ class FrontendJarIT {
             var assets = Pattern.compile("(?:src|href)=\"(/assets/[^\"]+)\"").matcher(html);
             boolean hasScript = false;
             boolean graphEngine = false;
+            assertTrue(jar.stream().anyMatch(e -> e.getName().startsWith(root + "/assets/excalidraw/fonts/Excalifont/")));
             while (assets.find()) {
                 String path = assets.group(1);
                 assertNotNull(jar.getJarEntry(root + path), path);
@@ -34,7 +35,9 @@ class FrontendJarIT {
             }
             assertTrue(hasScript, "Expected a bundled JavaScript entry point");
             for (var script : jar.stream().filter(e -> e.getName().startsWith(root + "/assets/") && e.getName().endsWith(".js")).toList()) {
-                graphEngine |= new String(jar.getInputStream(script).readAllBytes(), StandardCharsets.UTF_8).contains("cinematic-flow");
+                String code = new String(jar.getInputStream(script).readAllBytes(), StandardCharsets.UTF_8);
+                graphEngine |= code.contains("cinematic-flow");
+                assertFalse(code.contains("https://esm.sh/"), script.getName());
             }
             assertTrue(graphEngine, "Missing local graph player");
             assertFalse(html.contains("src=\"https://"));

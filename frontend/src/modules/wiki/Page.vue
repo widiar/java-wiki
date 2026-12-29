@@ -16,6 +16,7 @@ import type { Editor } from '@tiptap/vue-3'
 import { draftFiles } from '../editor/images'
 import type { ExportedPage } from '../diagram/pages'
 import DiagramDialog from '../diagram/DiagramDialog.vue'
+import ExcalidrawDialog from '../excalidraw/ExcalidrawDialog.vue'
 import Modal from '../../shared/Modal.vue'
 import ImportDialog from '../cinematic-flow/converter/ImportDialog.vue'
 import type { SavedGraph } from '../cinematic-flow/graphModel'
@@ -58,6 +59,14 @@ function saveDiagram(xml: string, files: ExportedPage[]) {
   if (pos === undefined) editor.value?.commands.insertContent(node)
   else editor.value?.commands.insertContentAt({ from: pos, to: pos + 1 }, node)
   diagram.value = undefined
+}
+const drawing = ref<{ scene: string; pos?: number }>()
+function saveDrawing(scene: string, file: File) {
+  const pos = drawing.value?.pos
+  const node = { type: 'excalidraw', attrs: { scene, id: images.add(file, true) } }
+  if (pos === undefined) editor.value?.commands.insertContent(node)
+  else editor.value?.commands.insertContentAt({ from: pos, to: pos + 1 }, node)
+  drawing.value = undefined
 }
 const teams = ref<{ url: string; label: string; pos?: number }>()
 function openTeams() {
@@ -118,6 +127,7 @@ const actions = insertionActions({
   graph: () => { picking.value = true },
   teams: openTeams,
   diagram: () => { diagram.value = { xml: '' } },
+  excalidraw: () => { drawing.value = { scene: '' } },
 })
 const picker = ref<HTMLInputElement>()
 const headings = [Heading1, Heading2, Heading3] as const
@@ -181,6 +191,10 @@ const editor = useEditor({
     handleClickOn(view, _, node, pos, event) {
       if (view.editable && node.type.name === 'diagram') {
         diagram.value = { xml: node.attrs.xml, pos }
+        return true
+      }
+      if (view.editable && node.type.name === 'excalidraw') {
+        drawing.value = { scene: node.attrs.scene, pos }
         return true
       }
       if (view.editable && node.type.name === 'teamsLink') {
@@ -351,6 +365,7 @@ async function save() {
       </li>
     </ul>
     <DiagramDialog v-if="diagram" :xml="diagram.xml" @save="saveDiagram" @cancel="diagram = undefined" />
+    <ExcalidrawDialog v-if="drawing" :scene="drawing.scene" @save="saveDrawing" @cancel="drawing = undefined" />
     <GraphEditor v-if="editingGraph" :initial="editingGraph" @saved="graphSaved" @close="editingGraph = undefined" />
     <GraphLibrary v-if="picking" picking :diagrams="diagrams" @convert="picking = false; source = diagrams[$event]" @pick="insertGraph" @close="picking = false" />
     <InfrastructureDialog v-if="infrastructure" @save="insertInfrastructure" @cancel="infrastructure = false" />

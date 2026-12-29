@@ -3,9 +3,12 @@ package local.dms.util.page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
@@ -20,6 +23,7 @@ public final class DocumentValidator {
             Set.of(
                     "graph",
                     "diagram",
+                    "excalidraw",
                     "teamsLink",
                     "infrastructure",
                     "linkCard",
@@ -53,6 +57,9 @@ public final class DocumentValidator {
                     "textStyle",
                     "highlight",
                     "blur");
+
+    private static final int SCENE_LIMIT = 2097152;
+    private static final JsonMapper JSON = new JsonMapper();
 
     private DocumentValidator() {}
 
@@ -94,6 +101,10 @@ public final class DocumentValidator {
             }
             String xml = node.path("attrs").path("xml").asString("");
             require(xml.startsWith("<mxfile") || xml.startsWith("<mxGraphModel"));
+        }
+        if ("excalidraw".equals(type)) {
+            require(!node.has("content"));
+            validateScene(node.path("attrs").path("scene").asString(""));
         }
         if ("infrastructure".equals(type)) {
             require(!node.has("content") && !node.has("marks"));
@@ -175,6 +186,25 @@ public final class DocumentValidator {
         }
         require(!node.has("content") || node.path("content").isArray());
         for (var child : node.path("content")) validateNode(child, depth + 1);
+    }
+
+    /** An Excalidraw scene of at most 2 MiB, without images or embedded files. */
+    private static void validateScene(String scene) {
+        require(scene.getBytes(StandardCharsets.UTF_8).length <= SCENE_LIMIT);
+        JsonNode root;
+        try {
+            root = JSON.readTree(scene);
+        } catch (JacksonException invalid) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        require("excalidraw".equals(root.path("type").asString("")));
+        require(root.path("files").isEmpty());
+        var elements = root.path("elements");
+        require(elements.isArray() && !elements.isEmpty());
+        for (var element : elements) {
+            require(element.path("type").isString());
+            require(!"image".equals(element.path("type").asString()));
+        }
     }
 
     /** An absolute http(s) URL with a host and no user info. */

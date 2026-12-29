@@ -46,7 +46,7 @@ export function draftFiles() {
       function visit(node: JSONContent) {
         const id = node.attrs?.id
         const file = files.get(id)
-        if (file && (node.type === 'image' || node.type === 'diagram')) data.set(id, file)
+        if (file && ['image', 'diagram', 'excalidraw'].includes(node.type ?? '')) data.set(id, file)
         if (node.type === 'diagram') {
           for (const page of node.attrs?.pages ?? []) {
             const preview = files.get(page.id)
@@ -60,12 +60,21 @@ export function draftFiles() {
     },
     diagram: Node.create({
       name: 'diagram', group: 'block', atom: true, draggable: true,
-      addOptions: () => ({ previewUrl: url, editing: undefined as (() => boolean) | undefined }),
+      addOptions: () => ({ previewUrl: url, label: 'Draw.io diagram', editing: undefined as (() => boolean) | undefined }),
       addNodeView: () => VueNodeViewRenderer(DiagramView),
       addAttributes: () => ({ id: { default: null }, xml: { default: '' }, pages: { default: null } }),
       renderHTML: ({ node }) => ['figure', { class: 'diagram' },
         ['img', { src: url(node.attrs.id), alt: 'Draw.io diagram' }],
         ['figcaption', {}, 'Draw.io diagram']],
+    }),
+    excalidraw: Node.create({
+      name: 'excalidraw', group: 'block', atom: true, draggable: true,
+      addOptions: () => ({ previewUrl: url, label: 'Excalidraw drawing', editing: undefined as (() => boolean) | undefined }),
+      addNodeView: () => VueNodeViewRenderer(DiagramView),
+      addAttributes: () => ({ id: { default: null }, scene: { default: '' } }),
+      renderHTML: ({ node }) => ['figure', { class: 'diagram' },
+        ['img', { src: url(node.attrs.id), alt: 'Excalidraw drawing' }],
+        ['figcaption', {}, 'Excalidraw drawing']],
     }),
     extension: Node.create({
       name: 'image', group: 'block', atom: true, draggable: true,

@@ -84,7 +84,7 @@ Setelah backend siap, buka terminal kedua di root proyek. Jalankan Vite untuk pe
 npm --prefix frontend run dev
 ```
 
-Buka URL lokal yang dicetak Vite, biasanya [localhost:5173](http://localhost:5173/). Vite meneruskan /api dan /drawio ke backend pada port 8080. Hindari menjalankan build Maven bersamaan dengan Vite karena Maven memasang ulang node_modules.
+Buka URL lokal yang dicetak Vite, biasanya [localhost:5173](http://localhost:5173/). Vite meneruskan /api, /drawio dan /assets/excalidraw (font) ke backend pada port 8080. Hindari menjalankan build Maven bersamaan dengan Vite karena Maven memasang ulang node_modules.
 
 ### Berhenti dan mulai lagi
 
@@ -101,6 +101,7 @@ Antarmuka berbahasa Inggris, dengan tema terang atau gelap dari tombol tema.
 2. Pilih **Edit**. Gunakan toolbar untuk format teks, daftar, tabel, gambar dan **Teams link** (tautan HTTPS dengan nama tampilan). Tempel atau seret gambar. Gambar PNG, JPEG dan WebP maksimal 5 MiB per gambar dan 40 juta piksel.
 3. Tombol **Publish to public** / **Make private** di atas halaman mengubah visibilitas setelah konfirmasi (di mode edit ikut tersimpan saat **Save**). **Public**: guest tanpa login bisa membaca. **Private**: hanya Admin. **Edit**, **Move** dan **Delete** ada di tombol mengambang kanan bawah. Ketik `/` di editor untuk daftar perintah sisip. Guest hanya melihat pohon halaman dan gambar dari halaman Public.
 4. Untuk diagram, pilih **Draw.io**, buat bentuk lalu **Apply**. Klik gambar diagram saat menyunting untuk membuka kembali XML. Perubahan masih berupa draf sampai menekan **Save**. **Save** mengganti isi sebelumnya tanpa riwayat. Jika ada konflik, salin draf sebelum memuat ulang.
+   - Untuk sketsa, pilih **Excalidraw**. Alurnya sama: gambar, **Apply**, lalu **Save**. Klik sketsa saat menyunting untuk membukanya kembali. Gambar tidak bisa ditempel, dan satu sketsa maksimal 2 MiB. Tautan pada elemen tersimpan di sketsa tetapi tidak aktif di pratinjau. Huruf Mandarin memakai font sistem karena fontnya (13 MB) tidak dibundel.
 5. Cinematic Flow: **Tools → Cinematic Flow** untuk membuat, mengedit, memutar dan menyisipkan graph. Arahkan kursor ke node lalu seret titik biru ke node lain untuk membuat koneksi. Satu graph bisa dipakai banyak halaman. Guest bisa memutar graph selama ada halaman Public aktif yang memakainya, dan menyimpan graph publik meminta konfirmasi. **Import draw.io** mengonversi file `.drawio` atau `.xml` (maks 5 MiB, 20 MiB setelah dekompresi) menjadi graph baru. **Convert to Cinematic Flow** pada halaman mengonversi diagram yang ada. Diagram asli tetap ada setelah **Insert graph**.
 6. **Delete** memindahkan halaman ke Trash. Pindahkan atau hapus anak aktif terlebih dahulu. **Restore** untuk satu halaman mengembalikannya sebagai **Private**, ke akar ruang bila induknya sudah dihapus. Hapus permanen meminta judul halaman dan tidak bisa dibatalkan.
 7. Gambar disimpan di PostgreSQL (`BYTEA`, skema `wiki`). Database menghapus gambar saat referensi terakhir dari halaman aktif maupun Trash hilang. Tidak ada direktori gambar atau NAS. Dokumen di Teams tetap di Microsoft 365.

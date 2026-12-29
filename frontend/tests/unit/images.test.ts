@@ -21,10 +21,12 @@ it('submits only live image and diagram references, never unrelated block IDs', 
   const file = new File(['png'], 'preview.png', { type: 'image/png' })
   const original = drafts.add(file)
   const preview = drafts.add(file)
+  const drawing = drafts.add(new File(['<svg/>'], 'drawing.svg', { type: 'image/svg+xml' }), true)
   const form = drafts.prepare({ content: { type: 'doc', content: [
     { type: 'paragraph', attrs: { id: original } },
     { type: 'diagram', attrs: { id: preview } },
     { type: 'image', attrs: { id: preview } },
+    { type: 'excalidraw', attrs: { id: drawing, scene: '{}' } },
   ] } })
-  expect([...form.keys()]).toEqual(['page', preview])
+  expect([...form.keys()]).toEqual(['page', preview, drawing])
 })

@@ -180,10 +180,10 @@ public class PageService {
         return slug;
     }
 
-    /** Finds every image/diagram node (including each page of a multi-page diagram). */
+    /** Finds every image/diagram/excalidraw node (including each page of a multi-page diagram). */
     private void resolveImages(
             JsonNode node, Map<String, ImageService.Upload> drafts, Map<String, UUID> refs) {
-        if (java.util.Set.of("image", "diagram").contains(node.path("type").asString(""))) {
+        if (java.util.Set.of("image", "diagram", "excalidraw").contains(node.path("type").asString(""))) {
             DocumentValidator.require(node.path("attrs").isObject());
             if ("image".equals(node.path("type").asString(""))) {
                 DocumentValidator.require(!node.path("attrs").path("id").asString("").startsWith("draft-svg-"));

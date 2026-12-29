@@ -44,7 +44,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', changed))
         @pointerdown="!editing && down($event)" @pointermove="drag" @pointerup="up" @pointercancel="up" @lostpointercapture="up">
         <img :key="id" ref="image" loading="lazy" :draggable="editing" :src="options.previewUrl(id)"
           :style="{ transform: 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')' }"
-          :alt="selected ? 'Draw.io diagram — ' + selected.name : 'Draw.io diagram'" />
+          :alt="selected ? options.label + ' — ' + selected.name : options.label" />
       </div>
       <div v-if="pages.length > 1" class="diagram-pages" role="group" aria-label="Diagram pages"
         @mousedown.stop @click.stop @keydown.stop>
@@ -52,7 +52,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', changed))
           @click="index = i">{{ page.name }}</button>
       </div>
       <div v-if="!editing" class="controls" role="group" aria-label="Diagram controls" @mousedown.stop @click.stop>
-        <small>Draw.io diagram</small>
+        <small>{{ options.label }}</small>
         <button type="button" aria-label="Zoom out" title="Zoom out" :disabled="scale <= 1" @click="zoom(.8)"><Minus :size="16" /></button>
         <output>{{ Math.round(scale * 100) }}%</output>
         <button type="button" aria-label="Zoom in" title="Zoom in" :disabled="scale >= 16" @click="zoom(1.25)"><Plus :size="16" /></button>

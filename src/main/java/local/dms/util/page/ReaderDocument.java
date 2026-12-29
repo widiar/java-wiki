@@ -40,7 +40,7 @@ public final class ReaderDocument {
         }
         Set<String> allowed =
                 switch (type) {
-                    case "graph", "diagram", "image" -> Set.of("id");
+                    case "graph", "diagram", "excalidraw", "image" -> Set.of("id");
                     case "linkCard" -> Set.of("title", "description");
                     case "teamsLink" -> Set.of("url", "label");
                     case "callout" -> Set.of("color");

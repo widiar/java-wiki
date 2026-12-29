@@ -13,6 +13,7 @@ it('mempertahankan teks, gambar, tautan dan diagram ketika dibuka ulang', () => 
     { type: 'image', attrs: { id: 'image-id' } },
     { type: 'teamsLink', attrs: { url: 'https://tim.sharepoint.com/file?x=1', label: 'File' } },
     { type: 'diagram', attrs: { id: 'preview-id', xml: '<mxfile/>' } },
+    { type: 'excalidraw', attrs: { id: 'drawing-id', scene: '{"type":"excalidraw"}' } },
   ] }, { errorOnInvalidContent: true })
   b.commands.setContent(a.getJSON(), { errorOnInvalidContent: true })
   b.commands.insertContentAt({ from: 1, to: 6 }, 'Isi B')
@@ -21,6 +22,8 @@ it('mempertahankan teks, gambar, tautan dan diagram ketika dibuka ulang', () => 
   expect(html).not.toContain('Isi A')
   expect(html).toContain('/api/images/image-id')
   expect(html).toContain('/api/images/preview-id')
+  expect(html).toContain('/api/images/drawing-id')
+  expect(b.getJSON().content?.find(node => node.type === 'excalidraw')?.attrs?.scene).toBe('{"type":"excalidraw"}')
   expect(html).toContain('https://tim.sharepoint.com/file?x=1')
   expect(JSON.stringify(b.getJSON())).toContain('<mxfile/>')
   a.destroy()

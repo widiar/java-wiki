@@ -26,6 +26,28 @@ class DocumentTest {
         assertThrows(ResponseStatusException.class, () -> check(block.replace("#123abc", "invalid")));
     }
 
+    @Test
+    void acceptsExcalidrawScenesWithoutImagesAndHidesThemFromReaders() {
+        String good = scene("{\"type\":\"excalidraw\",\"elements\":[{\"type\":\"text\",\"text\":\"secret\"}],\"files\":{}}");
+        check(good);
+        var reader = ReaderDocument.project(good);
+        assertTrue(reader.contains("preview"));
+        assertFalse(reader.contains("secret"));
+        for (String bad : new String[] {"", "{", "null", "{\"type\":\"other\",\"elements\":[{\"type\":\"text\"}]}",
+                "{\"type\":\"excalidraw\",\"elements\":[]}",
+                "{\"type\":\"excalidraw\",\"elements\":[{\"type\":\"image\"}]}",
+                "{\"type\":\"excalidraw\",\"elements\":[{\"type\":\"text\"}],\"files\":{\"a\":{}}}",
+                "{\"type\":\"excalidraw\",\"elements\":[{\"type\":\"text\",\"text\":\"" + "x".repeat(2097152) + "\"}]}"}) {
+            assertThrows(ResponseStatusException.class, () -> check(scene(bad)));
+        }
+    }
+
+    private static String scene(String value) {
+        var node = new JsonMapper().createObjectNode().put("type", "excalidraw");
+        node.putObject("attrs").put("id", "preview").put("scene", value);
+        return node.toString();
+    }
+
     void check(String block) {
         DocumentValidator.validate(
                 new JsonMapper().readTree("{\"type\":\"doc\",\"content\":[" + block + "]}"));
