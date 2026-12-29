@@ -3,7 +3,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { RotateCw, ShieldAlert } from '@lucide/vue'
+import { ClipboardPaste, Copy, RotateCw, ShieldAlert } from '@lucide/vue'
+import { useCopy } from '../editor/useCopy'
 import { api, message } from '../wiki/api'
 import type { OpenTarget } from './ssh'
 
@@ -71,12 +72,43 @@ async function trust() {
   } catch (e) { problem.value = message(e) }
 }
 
+const menu = ref<{ x: number; y: number; text: string }>()
+const menuBox = ref<HTMLElement>()
+const { copy, status } = useCopy()
+const pasteHint = ref('')
+async function openMenu(event: MouseEvent) {
+  pasteHint.value = ''
+  menu.value = { x: event.clientX, y: event.clientY, text: term.getSelection() }
+  await nextTick()
+  const el = menuBox.value
+  if (!el) return
+  el.style.left = Math.max(4, Math.min(event.clientX, innerWidth - el.offsetWidth - 8)) + 'px'
+  el.style.top = Math.max(4, Math.min(event.clientY, innerHeight - el.offsetHeight - 8)) + 'px'
+  ;(el.querySelector<HTMLElement>('button:enabled') ?? el).focus({ preventScroll: true })
+}
+function closeMenu() {
+  menu.value = undefined
+  term.focus()
+}
+function copySelection() {
+  const text = menu.value!.text
+  closeMenu()
+  copy(text)
+}
+async function paste() {
+  closeMenu()
+  try { term.paste(await navigator.clipboard.readText()) }
+  // Browsers offer clipboard reading only on HTTPS or localhost, and the user can deny it.
+  catch { pasteHint.value = 'The browser blocked paste. Press Shift+Insert.' }
+}
+
 function resize() {
   if (!props.active || !box.value?.offsetWidth) return
   fit.fit()
 }
 const observer = new ResizeObserver(resize)
 term.onData(data => {
+  pasteHint.value = ''
   if (socket?.readyState !== WebSocket.OPEN) return
   // The server accepts binary frames up to 64 KB; large pastes go in 32 KB pieces.
   const bytes = encoder.encode(data)
@@ -107,7 +139,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="ssh-terminal">
-    <div class="frame"><div ref="box" class="screen" /></div>
+    <div class="frame" @contextmenu.capture.prevent.stop="openMenu"><div ref="box" class="screen" /></div>
+    <div v-if="menu" ref="menuBox" class="terminal-menu" role="group" aria-label="Terminal actions" tabindex="-1"
+      :style="{ left: menu.x + 'px', top: menu.y + 'px' }" @contextmenu.prevent @mousedown.prevent
+      @keydown.esc="closeMenu" @focusout="!menuBox?.contains($event.relatedTarget as Node) && (menu = undefined)">
+      <button type="button" :disabled="!menu.text" @click="copySelection"><Copy :size="16" aria-hidden="true" />Copy<kbd>Ctrl+Insert</kbd></button>
+      <button type="button" :disabled="closed" @click="paste"><ClipboardPaste :size="16" aria-hidden="true" />Paste<kbd>Shift+Insert</kbd></button>
+    </div>
+    <p v-if="pasteHint || status" class="notice" role="status">{{ pasteHint || status }}</p>
     <div v-if="closed" class="ended" role="alert">
       <template v-if="fingerprint">
         <p><ShieldAlert :size="18" aria-hidden="true" />{{ problem }}</p>
@@ -128,6 +167,13 @@ onBeforeUnmount(() => {
 .ended { position: absolute; inset: auto 1rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
   padding: .8rem 1rem; border: 1px solid #3a4658; border-radius: .6rem; background: #161d27; color: #e6effc; }
 .ended p { display: flex; gap: .4rem; align-items: center; flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+.terminal-menu { position: fixed; z-index: 100; display: grid; min-width: 13rem; padding: .3rem; outline: 0;
+  border: 1px solid #3a4658; border-radius: .65rem; background: #161d27; color: #e6effc; box-shadow: 0 6px 24px #0008; }
+.workspace .terminal-menu button { gap: .6rem; padding: .55rem .7rem; color: #e6effc; }
+.workspace .terminal-menu button:is(:hover, :focus-visible):enabled { background: #2a3546; color: #e6effc; }
+.terminal-menu kbd { margin-left: auto; color: #b1c1d8; font-size: .75rem; }
+.notice { position: absolute; inset: 1rem 1.5rem auto auto; margin: 0; padding: .4rem .7rem; border: 1px solid #3a4658;
+  border-radius: .5rem; background: #161d27; color: #e6effc; font-size: .85rem; pointer-events: none; }
 .ended code { font-size: .8rem; }
 .workspace .ended button { color: #e6effc; border: 1px solid #3a4658; }
 </style>

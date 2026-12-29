@@ -16,6 +16,7 @@
 .workspace .pane { flex: 1; min-width: 0; }
 .workspace header, .wordmark { display: flex; align-items: center; gap: .7rem; min-height: 4rem; }
 .wordmark { padding: 0 .5rem; font-size: 1.25rem; letter-spacing: -.03em; }
+.wordmark img { object-fit: contain; }
 .workspace header { border-bottom: 1px solid var(--line); padding: 0 1rem; }
 .workspace .theme { margin-left: auto; }
 .workspace button, .workspace .home {

@@ -64,11 +64,7 @@ function toggleTheme() {
         @keydown.left.prevent="resize(width-16)" @keydown.right.prevent="resize(width+16)"
         @pointerdown.prevent="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)" @pointermove="drag" />
       <strong class="wordmark">
-        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-          <path fill="#a7ceff" d="M2 5Q8 3 16 8V29Q9 24 2 26Z"/>
-          <path fill="#4382d2" d="M30 5Q24 3 16 8V29Q23 24 30 26Z"/>
-          <path fill="currentColor" d="M20 2h6v13l-3-3-3 3Z"/>
-        </svg>DMS
+        <img src="../../assets/logo.png" width="32" height="32" alt="" />DMS
       </strong>
       <button class="search-pages" @click="searching=true"><Search :size="16" />Search<kbd>Ctrl K</kbd></button>
       <a href="#" class="home" :aria-current="active === 0 ? 'page' : undefined"><House :size="16" />Home</a>
