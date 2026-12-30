@@ -236,7 +236,7 @@ onMounted(() => {
 .webssh { display: flex; height: calc(100dvh - 4rem); min-height: 24rem; overflow: hidden; }
 .workspace form.ssh-password { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ssh-password label { font-size: .85rem; color: var(--muted); }
-.ssh-side { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(var(--ssh-side-width), 50vw); flex: none; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; }
+.ssh-side { position: relative; box-sizing: border-box; padding: 0; display: flex; flex-direction: column; width: min(var(--ssh-side-width), 50vw); flex: none; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; }
 .side-head { display: flex; align-items: center; justify-content: space-between; padding: .8rem .8rem .4rem; }
 .side-head small { color: var(--muted); letter-spacing: .06em; }
 .sessions { list-style: none; margin: 0; padding: .3rem .5rem; overflow: auto; }

@@ -5,7 +5,7 @@ import Modal from '../../shared/Modal.vue'
 import ContextMenu from './ContextMenu.vue'
 import { api, request } from '../wiki/api'
 import { EDIT_LIMIT } from './editor'
-import { UPLOAD_LIMIT, connectionPath, copyName, join, modifiedTime, parent, resolvePath, sftpMessage, size, sortEntries, type SftpEntry, type SortKey } from './ssh'
+import { UPLOAD_LIMIT, columns, connectionPath, copyName, join, modifiedTime, parent, resizeColumn, resolvePath, sftpMessage, size, sortEntries, type SftpEntry, type SortKey } from './ssh'
 
 const props = defineProps<{ connection: string; label: string; home: string }>()
 const emit = defineEmits<{ edit: [entry: SftpEntry] }>()
@@ -62,9 +62,20 @@ async function jump() {
   await load(resolvePath(typedPath.value.trim(), cwd.value, props.home))
   if (!error.value) typedPath.value = cwd.value
 }
-/** Same key flips the direction; a new key starts at A-Z or newest first. */
+/** Same key flips the direction; a new key starts at A-Z, largest or newest first. */
 function sortBy(by: SortKey) {
-  sort.value = { by, desc: sort.value.by === by ? !sort.value.desc : by === 'modified' }
+  sort.value = { by, desc: sort.value.by === by ? !sort.value.desc : by !== 'name' }
+}
+const headers = [{ by: 'name', text: 'Name' }, { by: 'size', text: 'Size' }, { by: 'modified', text: 'Modified' }] as const
+let dragFrom = 0
+function columnGrab(event: PointerEvent) {
+  const handle = event.currentTarget as HTMLElement
+  handle.setPointerCapture(event.pointerId)
+  // Starts from the visible width, which is below the stored one when the sidebar is narrow.
+  dragFrom = handle.parentElement!.offsetWidth - event.clientX
+}
+function columnDrag(event: PointerEvent, column: keyof typeof columns) {
+  if ((event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) resizeColumn(column, dragFrom + event.clientX)
 }
 function clearFilter() {
   filter.value = ''
@@ -232,7 +243,7 @@ function drop(event: DragEvent, dir: string) {
 </script>
 
 <template>
-  <section class="ssh-files" aria-label="Files">
+  <section class="ssh-files" aria-label="Files" :style="{ '--name-width': columns.name + 'px', '--size-width': columns.size + 'px' }">
     <div class="files-head">
       <small>FILES · {{ label }}</small>
       <input v-model="typedPath" class="path" :title="cwd" aria-label="Current directory" spellcheck="false" autocomplete="off"
@@ -252,22 +263,26 @@ function drop(event: DragEvent, dir: string) {
       <input ref="picker" type="file" multiple hidden @change="picked" />
       <input ref="filterBox" v-model="filter" type="search" aria-label="Search this folder" placeholder="Search this folder" autocomplete="off"
         @keydown.esc.prevent="clearFilter" />
-      <div class="sort" role="group" aria-label="Sort by">
-        <button v-for="by in (['name', 'modified'] as const)" :key="by" :aria-pressed="sort.by === by"
-          :title="sort.by === by ? (sort.desc ? 'Descending' : 'Ascending') : undefined" @click="sortBy(by)">
-          {{ by === 'name' ? 'Name' : 'Modified' }}
-          <component :is="sort.desc ? ArrowDown : ArrowUp" v-if="sort.by === by" :size="13" :aria-label="sort.desc ? 'descending' : 'ascending'" />
-        </button>
-      </div>
     </div>
     <p v-if="status" role="status" class="note">{{ status }}</p>
     <p v-if="error" role="alert" class="note error">{{ error }}</p>
+    <div class="columns" role="group" aria-label="Sort by">
+      <div v-for="{ by, text } in headers" :key="by" :class="by">
+        <button :aria-pressed="sort.by === by" :title="text" @click="sortBy(by)">
+          <span>{{ text }}</span>
+          <component :is="sort.desc ? ArrowDown : ArrowUp" v-if="sort.by === by" :size="13" :aria-label="sort.desc ? 'descending' : 'ascending'" />
+        </button>
+        <div v-if="by !== 'modified'" role="separator" tabindex="0" class="resize-side" aria-orientation="vertical" :aria-label="text + ' column width'"
+          :aria-valuenow="columns[by]" @keydown.left.prevent="resizeColumn(by, columns[by] - 8)" @keydown.right.prevent="resizeColumn(by, columns[by] + 8)"
+          @pointerdown.prevent="columnGrab" @pointermove="columnDrag($event, by)" />
+      </div>
+    </div>
     <ul ref="list" class="list" tabindex="-1" aria-label="Folder contents" @contextmenu.prevent="openMenu($event)" :class="{ dropping: dropTarget === cwd }" @keydown="shortcut" @dragover="dragOver($event, cwd)"
       @dragleave.self="dropTarget = undefined" @drop="drop($event, cwd)">
       <li v-if="cwd !== '/'">
         <button class="row dir" :class="{ dropping: dropTarget === parent(cwd) }" @click="load(parent(cwd))"
           @dragover.stop="dragOver($event, parent(cwd))" @drop.stop="drop($event, parent(cwd))">
-          <CornerLeftUp :size="15" aria-hidden="true" /><span>../</span>
+          <span class="name"><CornerLeftUp :size="15" aria-hidden="true" /><span>../</span></span>
         </button>
       </li>
       <li v-for="entry in visible" :key="entry.path">
@@ -276,10 +291,12 @@ function drop(event: DragEvent, dir: string) {
           @contextmenu.prevent.stop="openMenu($event, entry)" @keydown.enter.prevent="open(entry)" @dragstart="dragStart($event, entry)"
           @dragover.stop="dragOver($event, entry.dir ? entry.path : cwd)"
           @drop.stop="drop($event, entry.dir ? entry.path : cwd)">
-          <component :is="entry.dir ? Folder : File" :size="15" aria-hidden="true" />
-          <span>{{ entry.name }}{{ entry.dir ? '/' : '' }}
-            <small>{{ modifiedTime(entry.modified) }}{{ entry.dir ? '' : ' · ' + size(entry.size) }}</small>
+          <span class="name">
+            <component :is="entry.dir ? Folder : File" :size="15" aria-hidden="true" />
+            <span>{{ entry.name }}{{ entry.dir ? '/' : '' }}</span>
           </span>
+          <small class="size">{{ entry.dir ? '–' : size(entry.size) }}</small>
+          <small :title="modifiedTime(entry.modified)">{{ modifiedTime(entry.modified) }}</small>
         </button>
       </li>
       <li v-if="!entries.length && !error" class="empty">Empty folder. Drop files here to upload.</li>
@@ -334,19 +351,30 @@ function drop(event: DragEvent, dir: string) {
 .files-head small { color: var(--muted); letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .files-head input { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; padding: .35rem .5rem; font-size: .82rem; }
 .files-head .path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-overflow: ellipsis; }
-.sort { display: flex; gap: .3rem; }
-.workspace .sort button { display: flex; align-items: center; gap: .25rem; padding: .2rem .5rem; font-size: .78rem; color: var(--muted); }
-.workspace .sort button[aria-pressed=true] { color: var(--accent); }
+/* Name and size grow to their set width first; modified gets what is left and is cut off first. */
+.columns, .workspace .row { display: grid; grid-template-columns: minmax(80px, var(--name-width)) minmax(40px, var(--size-width)) minmax(0, 1fr); gap: .5rem; align-items: center; }
+/* Side padding = list border + list padding + row padding; the gutter matches the list's scrollbar. */
+.columns { flex: none; padding: .2rem calc(.9rem + 2px); border-bottom: 1px solid var(--line); overflow: hidden; scrollbar-gutter: stable; }
+.columns > div { position: relative; min-width: 0; display: flex; }
+.columns > .size { justify-content: end; }
+.workspace .columns button { min-width: 0; gap: .15rem; padding: .2rem 0; font-size: .78rem; color: var(--muted); }
+.workspace .columns button[aria-pressed=true] { color: var(--accent); }
+.columns button svg { flex: none; }
+.columns button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.columns .resize-side:not(:hover, :focus-visible, :active) { background: linear-gradient(var(--line), var(--line)) center / 1px 70% no-repeat; }
 .tools { display: flex; gap: .3rem; }
 .workspace .tools button { border: 1px solid var(--line); padding: .35rem .5rem; }
 .note { margin: .4rem .8rem 0; font-size: .82rem; color: var(--muted); }
 .note.error { color: #c43c3c; }
-.list { list-style: none; margin: 0; padding: .4rem .4rem 3rem; outline: 0; overflow: auto; flex: 1; border: 2px dashed transparent; }
+.list { list-style: none; margin: 0; padding: .4rem .4rem 3rem; outline: 0; overflow: auto; scrollbar-gutter: stable; flex: 1; border: 2px dashed transparent; }
 .list.dropping { border-color: var(--accent); }
-.workspace .row { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left; padding: .35rem .5rem;
+.workspace .row { width: 100%; text-align: left; padding: .35rem .5rem;
   font: .82rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.row .name { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.row .name svg { flex: none; }
+.row .name span, .row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row small { color: var(--muted); }
+.row .size { text-align: right; }
 .row.dir { color: var(--accent); }
 .workspace .row[aria-pressed=true], .workspace .row.dropping { background: var(--tint); }
 .row.dropping { outline: 1px dashed var(--accent); }

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Files from '../../src/modules/webssh/Files.vue'
-import { resolvePath, sortEntries, type SftpEntry } from '../../src/modules/webssh/ssh'
+import { columns, modifiedTime, resizeColumn, resolvePath, sortEntries, type SftpEntry } from '../../src/modules/webssh/ssh'
 
 const api = vi.hoisted(() => vi.fn())
 vi.mock('../../src/modules/wiki/api', async original => ({ ...await original<object>(), api }))
@@ -38,14 +38,34 @@ it('resolves typed directories', () => {
   expect(at('')).toBe('/var/www')
 })
 
+it('formats modified time at a fixed width', () => {
+  expect(modifiedTime(new Date(2026, 0, 5, 9, 7).getTime())).toBe('2026-01-05 09:07')
+  expect(modifiedTime(0)).toBe('–')
+})
+
 it('sorts folders first in both directions', () => {
   expect(names(sortEntries(listing, 'name', true))).toEqual(['src', 'logs', 'c.txt', 'b.txt', 'a.txt'])
   expect(names(sortEntries(listing, 'modified', true))).toEqual(['src', 'logs', 'b.txt', 'c.txt', 'a.txt'])
   expect(names(sortEntries(listing, 'modified', false))).toEqual(['logs', 'src', 'a.txt', 'c.txt', 'b.txt'])
 })
 
+it('sorts by size, largest first, leaving folders in name order', async () => {
+  const sized = listing.map((e, i) => ({ ...e, size: [1, 4096, 20, 300, 5][i] }))
+  expect(names(sortEntries(sized, 'size', true))).toEqual(['logs', 'src', 'b.txt', 'a.txt', 'c.txt'])
+  expect(names(sortEntries(sized, 'size', false))).toEqual(['logs', 'src', 'c.txt', 'a.txt', 'b.txt'])
+})
+
+it('resizes columns within limits and remembers the width', async () => {
+  const handle = view.get('[aria-label="Size column width"]')
+  await handle.trigger('keydown', { key: 'ArrowRight' })
+  expect(view.get('.ssh-files').attributes('style')).toContain('--size-width: 58px')
+  expect(localStorage.getItem('dms-ssh-size-width')).toBe('58')
+  resizeColumn('size', 1)
+  expect(columns.size).toBe(40)
+})
+
 it('sorts by modified time, newest first, then flips', async () => {
-  const button = view.findAll('.sort button')[1]
+  const button = view.findAll('.columns button')[2]
   await button.trigger('click')
   expect(rows()).toEqual(['src', 'logs', 'b.txt', 'c.txt', 'a.txt'])
   await button.trigger('click')

@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { RequestError, message } from '../wiki/api'
 
 export type SshSession = { id: string; name: string; host: string; port: number; username: string; savedPassword: boolean }
@@ -56,16 +57,31 @@ export function resolvePath(input: string, cwd: string, home: string) {
   return '/' + parts.join('/')
 }
 
-export type SortKey = 'name' | 'modified'
-/** Folders first, then by the chosen key. `entries` must be in the server's name order, which also breaks time ties. */
+export type SortKey = 'name' | 'size' | 'modified'
+/** Folders first, then by the chosen key. `entries` must be in the server's name order, which also breaks ties. */
 export function sortEntries(entries: SftpEntry[], by: SortKey, desc: boolean) {
   const base = by === 'name' && desc ? [...entries].reverse() : [...entries]
+  // Folders show no size, so sorting by size leaves them in name order.
+  const value = (e: SftpEntry) => by === 'name' || (by === 'size' && e.dir) ? 0 : e[by]
   return base.sort((a, b) => Number(b.dir) - Number(a.dir)
-    || (by === 'modified' ? (a.modified - b.modified) * (desc ? -1 : 1) : 0))
+    || (value(a) - value(b)) * (desc ? -1 : 1))
 }
 
+const COLUMN_LIMITS = { name: [80, 600], size: [40, 160] } as const
+/** File list column widths in px, shared by all open connections and remembered per browser. */
+export const columns = reactive({
+  name: Number(localStorage.getItem('dms-ssh-name-width')) || 140,
+  size: Number(localStorage.getItem('dms-ssh-size-width')) || 50,
+})
+export function resizeColumn(column: keyof typeof columns, width: number) {
+  const [min, max] = COLUMN_LIMITS[column]
+  columns[column] = Math.min(max, Math.max(min, Math.round(width)))
+  localStorage.setItem('dms-ssh-' + column + '-width', String(columns[column]))
+}
+
+/** Local time as "2026-12-30 14:05" (the sv-SE format): fixed width, so the column lines up. */
 export function modifiedTime(millis: number) {
-  return millis ? new Date(millis).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }) : '–'
+  return millis ? new Date(millis).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) : '–'
 }
 
 export function connectionPath(id: string, action: string, path?: string) {
