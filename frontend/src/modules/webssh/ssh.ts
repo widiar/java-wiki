@@ -45,6 +45,29 @@ export function parent(path: string) {
   return cut <= 0 ? '/' : path.slice(0, cut)
 }
 
+/** Typed directory to a clean absolute path; accepts "~", ".." and paths relative to `cwd`. */
+export function resolvePath(input: string, cwd: string, home: string) {
+  const full = /^~(\/|$)/.test(input) ? home + input.slice(1) : input.startsWith('/') ? input : join(cwd, input)
+  const parts: string[] = []
+  for (const part of full.split('/')) {
+    if (part === '..') parts.pop()
+    else if (part && part !== '.') parts.push(part)
+  }
+  return '/' + parts.join('/')
+}
+
+export type SortKey = 'name' | 'modified'
+/** Folders first, then by the chosen key. `entries` must be in the server's name order, which also breaks time ties. */
+export function sortEntries(entries: SftpEntry[], by: SortKey, desc: boolean) {
+  const base = by === 'name' && desc ? [...entries].reverse() : [...entries]
+  return base.sort((a, b) => Number(b.dir) - Number(a.dir)
+    || (by === 'modified' ? (a.modified - b.modified) * (desc ? -1 : 1) : 0))
+}
+
+export function modifiedTime(millis: number) {
+  return millis ? new Date(millis).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }) : '–'
+}
+
 export function connectionPath(id: string, action: string, path?: string) {
   return 'ssh/connections/' + encodeURIComponent(id) + '/' + action + (path === undefined ? '' : '?path=' + encodeURIComponent(path))
 }

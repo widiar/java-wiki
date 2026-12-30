@@ -4,6 +4,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { ClipboardPaste, Copy, RotateCw, ShieldAlert } from '@lucide/vue'
+import ContextMenu from './ContextMenu.vue'
 import { useCopy } from '../editor/useCopy'
 import { api, message } from '../wiki/api'
 import type { OpenTarget } from './ssh'
@@ -73,18 +74,11 @@ async function trust() {
 }
 
 const menu = ref<{ x: number; y: number; text: string }>()
-const menuBox = ref<HTMLElement>()
 const { copy, status } = useCopy()
 const pasteHint = ref('')
-async function openMenu(event: MouseEvent) {
+function openMenu(event: MouseEvent) {
   pasteHint.value = ''
   menu.value = { x: event.clientX, y: event.clientY, text: term.getSelection() }
-  await nextTick()
-  const el = menuBox.value
-  if (!el) return
-  el.style.left = Math.max(4, Math.min(event.clientX, innerWidth - el.offsetWidth - 8)) + 'px'
-  el.style.top = Math.max(4, Math.min(event.clientY, innerHeight - el.offsetHeight - 8)) + 'px'
-  ;(el.querySelector<HTMLElement>('button:enabled') ?? el).focus({ preventScroll: true })
 }
 function closeMenu() {
   menu.value = undefined
@@ -140,12 +134,11 @@ onBeforeUnmount(() => {
 <template>
   <div class="ssh-terminal">
     <div class="frame" @contextmenu.capture.prevent.stop="openMenu"><div ref="box" class="screen" /></div>
-    <div v-if="menu" ref="menuBox" class="terminal-menu" role="group" aria-label="Terminal actions" tabindex="-1"
-      :style="{ left: menu.x + 'px', top: menu.y + 'px' }" @contextmenu.prevent @mousedown.prevent
-      @keydown.esc="closeMenu" @focusout="!menuBox?.contains($event.relatedTarget as Node) && (menu = undefined)">
+    <ContextMenu v-if="menu" class="terminal-menu" aria-label="Terminal actions" :x="menu.x" :y="menu.y"
+      @cancel="closeMenu" @close="menu = undefined">
       <button type="button" :disabled="!menu.text" @click="copySelection"><Copy :size="16" aria-hidden="true" />Copy<kbd>Ctrl+Insert</kbd></button>
       <button type="button" :disabled="closed" @click="paste"><ClipboardPaste :size="16" aria-hidden="true" />Paste<kbd>Shift+Insert</kbd></button>
-    </div>
+    </ContextMenu>
     <p v-if="pasteHint || status" class="notice" role="status">{{ pasteHint || status }}</p>
     <div v-if="closed" class="ended" role="alert">
       <template v-if="fingerprint">
@@ -167,9 +160,8 @@ onBeforeUnmount(() => {
 .ended { position: absolute; inset: auto 1rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
   padding: .8rem 1rem; border: 1px solid #3a4658; border-radius: .6rem; background: #161d27; color: #e6effc; }
 .ended p { display: flex; gap: .4rem; align-items: center; flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
-.terminal-menu { position: fixed; z-index: 100; display: grid; min-width: 13rem; padding: .3rem; outline: 0;
-  border: 1px solid #3a4658; border-radius: .65rem; background: #161d27; color: #e6effc; box-shadow: 0 6px 24px #0008; }
-.workspace .terminal-menu button { gap: .6rem; padding: .55rem .7rem; color: #e6effc; }
+.ssh-terminal .terminal-menu { border-color: #3a4658; background: #161d27; color: #e6effc; box-shadow: 0 6px 24px #0008; }
+.workspace .terminal-menu button { color: #e6effc; }
 .workspace .terminal-menu button:is(:hover, :focus-visible):enabled { background: #2a3546; color: #e6effc; }
 .terminal-menu kbd { margin-left: auto; color: #b1c1d8; font-size: .75rem; }
 .notice { position: absolute; inset: 1rem 1.5rem auto auto; margin: 0; padding: .4rem .7rem; border: 1px solid #3a4658;

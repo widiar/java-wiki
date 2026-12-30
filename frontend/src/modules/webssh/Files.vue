@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { Upload, Download, FolderPlus, RefreshCw, Folder, File, CornerLeftUp, Copy, Scissors, ClipboardPaste, Trash2 } from '@lucide/vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { Upload, Download, FolderPlus, RefreshCw, Folder, File, CornerLeftUp, Copy, Scissors, ClipboardPaste, Trash2, ArrowUp, ArrowDown } from '@lucide/vue'
 import Modal from '../../shared/Modal.vue'
+import ContextMenu from './ContextMenu.vue'
 import { api, request } from '../wiki/api'
 import { EDIT_LIMIT } from './editor'
-import { UPLOAD_LIMIT, connectionPath, copyName, join, parent, sftpMessage, size, type SftpEntry } from './ssh'
+import { UPLOAD_LIMIT, connectionPath, copyName, join, modifiedTime, parent, resolvePath, sftpMessage, size, sortEntries, type SftpEntry, type SortKey } from './ssh'
 
 const props = defineProps<{ connection: string; label: string; home: string }>()
 const emit = defineEmits<{ edit: [entry: SftpEntry] }>()
@@ -22,7 +23,18 @@ const dropTarget = ref<string>()
 const MOVE = 'application/x-dms-sftp-path'
 /** Error whose message is already final (shown as-is instead of mapped through sftpMessage). */
 class Partial extends Error {}
-const chosen = computed(() => entries.value.find(e => e.path === selected.value))
+const list = ref<HTMLElement>()
+const typedPath = ref(props.home)
+const filter = ref('')
+const filterBox = ref<HTMLInputElement>()
+const sort = ref<{ by: SortKey; desc: boolean }>({ by: 'name', desc: false })
+const visible = computed(() => {
+  const text = filter.value.trim().toLowerCase()
+  return sortEntries(entries.value, sort.value.by, sort.value.desc).filter(e => e.name.toLowerCase().includes(text))
+})
+watch(cwd, dir => { typedPath.value = dir; filter.value = '' })
+// Only a visible entry can be acted on: a filtered-out selection must not be deleted by accident.
+const chosen = computed(() => visible.value.find(e => e.path === selected.value))
 const clipboard = ref<{ entry: SftpEntry; cut: boolean }>()
 const removing = ref<SftpEntry>()
 
@@ -34,12 +46,49 @@ async function load(dir = cwd.value) {
   try {
     const result = await api<SftpEntry[]>(connectionPath(props.connection, 'files', dir))
     if (token !== listing) return
+    const focused = list.value?.contains(document.activeElement)
     entries.value = result
     cwd.value = dir
     selected.value = undefined
+    await nextTick()
+    // The focused row may be gone; keep focus in the list so typing and shortcuts still work.
+    if (focused && !list.value?.contains(document.activeElement)) list.value?.focus({ preventScroll: true })
   } catch (e) { if (token === listing) error.value = sftpMessage(e) }
 }
 watch(() => props.connection, () => load(props.home), { immediate: true })
+
+/** Jumps to the typed directory; on failure the text stays so it can be corrected. */
+async function jump() {
+  await load(resolvePath(typedPath.value.trim(), cwd.value, props.home))
+  if (!error.value) typedPath.value = cwd.value
+}
+/** Same key flips the direction; a new key starts at A-Z or newest first. */
+function sortBy(by: SortKey) {
+  sort.value = { by, desc: sort.value.by === by ? !sort.value.desc : by === 'modified' }
+}
+function clearFilter() {
+  filter.value = ''
+  list.value?.focus({ preventScroll: true })
+}
+
+const menu = ref<{ x: number; y: number; entry?: SftpEntry }>()
+function openMenu(event: MouseEvent, entry?: SftpEntry) {
+  if (entry) selected.value = entry.path
+  menu.value = { x: event.clientX, y: event.clientY, entry }
+}
+function closeMenu() {
+  menu.value = undefined
+  list.value?.focus({ preventScroll: true })
+}
+/** Closes the menu first, so a dialog opened by the action returns focus to the list. */
+function pick(action: () => void) {
+  closeMenu()
+  action()
+}
+function newFolder() {
+  folderName.value = ''
+  naming.value = true
+}
 
 /** Runs one file operation at a time with a status label, then refreshes the listing. */
 async function run(label: string, action: () => Promise<unknown>) {
@@ -132,6 +181,11 @@ function remove() {
   run('Deleting…', () => api(connectionPath(props.connection, 'delete'), 'POST', { path: entry.path }))
 }
 function shortcut(event: KeyboardEvent) {
+  // Typing in the list searches: the key press lands in the box that just got focus. Space still selects.
+  if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    filterBox.value?.focus()
+    return
+  }
   const key = event.key.toLowerCase()
   if (key === 'delete' && chosen.value) removing.value = chosen.value
   else if (!(event.ctrlKey || event.metaKey)) return
@@ -181,11 +235,12 @@ function drop(event: DragEvent, dir: string) {
   <section class="ssh-files" aria-label="Files">
     <div class="files-head">
       <small>FILES · {{ label }}</small>
-      <code :title="cwd">{{ cwd }}</code>
+      <input v-model="typedPath" class="path" :title="cwd" aria-label="Current directory" spellcheck="false" autocomplete="off"
+        @keydown.enter.prevent="jump" @keydown.esc="typedPath = cwd" @blur="typedPath = cwd" />
       <div class="tools">
         <button :disabled="busy" aria-label="Upload" title="Upload" @click="picker?.click()"><Upload :size="16" /></button>
         <button :disabled="busy || !chosen || chosen.dir" aria-label="Download" title="Download" @click="download()"><Download :size="16" /></button>
-        <button :disabled="busy" aria-label="New folder" title="New folder" @click="folderName = ''; naming = true"><FolderPlus :size="16" /></button>
+        <button :disabled="busy" aria-label="New folder" title="New folder" @click="newFolder"><FolderPlus :size="16" /></button>
         <button :disabled="busy" aria-label="Refresh" title="Refresh" @click="load()"><RefreshCw :size="16" /></button>
       </div>
       <div class="tools">
@@ -195,10 +250,19 @@ function drop(event: DragEvent, dir: string) {
         <button :disabled="busy || !chosen" aria-label="Delete" title="Delete (Del)" @click="removing = chosen"><Trash2 :size="16" /></button>
       </div>
       <input ref="picker" type="file" multiple hidden @change="picked" />
+      <input ref="filterBox" v-model="filter" type="search" aria-label="Search this folder" placeholder="Search this folder" autocomplete="off"
+        @keydown.esc.prevent="clearFilter" />
+      <div class="sort" role="group" aria-label="Sort by">
+        <button v-for="by in (['name', 'modified'] as const)" :key="by" :aria-pressed="sort.by === by"
+          :title="sort.by === by ? (sort.desc ? 'Descending' : 'Ascending') : undefined" @click="sortBy(by)">
+          {{ by === 'name' ? 'Name' : 'Modified' }}
+          <component :is="sort.desc ? ArrowDown : ArrowUp" v-if="sort.by === by" :size="13" :aria-label="sort.desc ? 'descending' : 'ascending'" />
+        </button>
+      </div>
     </div>
     <p v-if="status" role="status" class="note">{{ status }}</p>
     <p v-if="error" role="alert" class="note error">{{ error }}</p>
-    <ul class="list" :class="{ dropping: dropTarget === cwd }" @keydown="shortcut" @dragover="dragOver($event, cwd)"
+    <ul ref="list" class="list" tabindex="-1" aria-label="Folder contents" @contextmenu.prevent="openMenu($event)" :class="{ dropping: dropTarget === cwd }" @keydown="shortcut" @dragover="dragOver($event, cwd)"
       @dragleave.self="dropTarget = undefined" @drop="drop($event, cwd)">
       <li v-if="cwd !== '/'">
         <button class="row dir" :class="{ dropping: dropTarget === parent(cwd) }" @click="load(parent(cwd))"
@@ -206,19 +270,35 @@ function drop(event: DragEvent, dir: string) {
           <CornerLeftUp :size="15" aria-hidden="true" /><span>../</span>
         </button>
       </li>
-      <li v-for="entry in entries" :key="entry.path">
+      <li v-for="entry in visible" :key="entry.path">
         <button class="row" :title="entry.name" :class="{ dir: entry.dir, dropping: dropTarget === entry.path, cut: clipboard?.cut && clipboard.entry.path === entry.path }" draggable="true"
           :aria-pressed="selected === entry.path" @click="selected = entry.path" @dblclick="open(entry)"
-          @keydown.enter.prevent="open(entry)" @dragstart="dragStart($event, entry)"
+          @contextmenu.prevent.stop="openMenu($event, entry)" @keydown.enter.prevent="open(entry)" @dragstart="dragStart($event, entry)"
           @dragover.stop="dragOver($event, entry.dir ? entry.path : cwd)"
           @drop.stop="drop($event, entry.dir ? entry.path : cwd)">
           <component :is="entry.dir ? Folder : File" :size="15" aria-hidden="true" />
-          <span>{{ entry.name }}{{ entry.dir ? '/' : '' }}</span>
-          <small>{{ entry.dir ? '–' : size(entry.size) }}</small>
+          <span>{{ entry.name }}{{ entry.dir ? '/' : '' }}
+            <small>{{ modifiedTime(entry.modified) }}{{ entry.dir ? '' : ' · ' + size(entry.size) }}</small>
+          </span>
         </button>
       </li>
       <li v-if="!entries.length && !error" class="empty">Empty folder. Drop files here to upload.</li>
+      <li v-else-if="!visible.length && entries.length" class="empty">No file or folder here matches “{{ filter.trim() }}”.</li>
     </ul>
+    <ContextMenu v-if="menu" :aria-label="menu.entry ? 'Actions for ' + menu.entry.name : 'Folder actions'" :x="menu.x" :y="menu.y"
+      @cancel="closeMenu" @close="menu = undefined">
+      <template v-if="menu.entry">
+        <button type="button" :disabled="busy || !chosen" @click="pick(() => clip(false))"><Copy :size="16" aria-hidden="true" />Copy</button>
+        <button type="button" :disabled="busy || !chosen" @click="pick(() => clip(true))"><Scissors :size="16" aria-hidden="true" />Cut</button>
+        <button type="button" :disabled="busy || !chosen || chosen.dir" @click="pick(download)"><Download :size="16" aria-hidden="true" />Download</button>
+        <button type="button" :disabled="busy || !chosen" @click="pick(() => { removing = chosen })"><Trash2 :size="16" aria-hidden="true" />Delete</button>
+      </template>
+      <template v-else>
+        <button type="button" :disabled="busy || !clipboard" @click="pick(paste)"><ClipboardPaste :size="16" aria-hidden="true" />Paste</button>
+        <button type="button" :disabled="busy" @click="pick(() => picker?.click())"><Upload :size="16" aria-hidden="true" />Upload</button>
+        <button type="button" :disabled="busy" @click="pick(newFolder)"><FolderPlus :size="16" aria-hidden="true" />New folder</button>
+      </template>
+    </ContextMenu>
     <Modal v-if="naming" :icon="FolderPlus" title="New folder" @cancel="naming = false">
       <form @submit.prevent="createFolder">
         <input v-model="folderName" autofocus aria-label="Folder name" placeholder="Folder name" maxlength="255" pattern="[^/]+" required />
@@ -252,17 +332,21 @@ function drop(event: DragEvent, dir: string) {
 .ssh-files { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .files-head { display: grid; gap: .3rem; padding: .8rem .8rem .5rem; border-bottom: 1px solid var(--line); }
 .files-head small { color: var(--muted); letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.files-head code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
+.files-head input { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; padding: .35rem .5rem; font-size: .82rem; }
+.files-head .path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-overflow: ellipsis; }
+.sort { display: flex; gap: .3rem; }
+.workspace .sort button { display: flex; align-items: center; gap: .25rem; padding: .2rem .5rem; font-size: .78rem; color: var(--muted); }
+.workspace .sort button[aria-pressed=true] { color: var(--accent); }
 .tools { display: flex; gap: .3rem; }
 .workspace .tools button { border: 1px solid var(--line); padding: .35rem .5rem; }
 .note { margin: .4rem .8rem 0; font-size: .82rem; color: var(--muted); }
 .note.error { color: #c43c3c; }
-.list { list-style: none; margin: 0; padding: .4rem; overflow: auto; flex: 1; border: 2px dashed transparent; }
+.list { list-style: none; margin: 0; padding: .4rem .4rem 3rem; outline: 0; overflow: auto; flex: 1; border: 2px dashed transparent; }
 .list.dropping { border-color: var(--accent); }
 .workspace .row { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left; padding: .35rem .5rem;
   font: .82rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row small { color: var(--muted); }
+.row small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .row.dir { color: var(--accent); }
 .workspace .row[aria-pressed=true], .workspace .row.dropping { background: var(--tint); }
 .row.dropping { outline: 1px dashed var(--accent); }

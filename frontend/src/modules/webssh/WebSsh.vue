@@ -22,6 +22,16 @@ const asking = ref<{ session: SshSession; tab?: Tab }>()
 const typed = ref('')
 const error = ref('')
 let serial = 0
+const clamp = (n: number) => Math.min(640, Math.max(240, n))
+const width = ref(clamp(Number(localStorage.getItem('dms-ssh-sidebar-width')) || 305))
+function resize(n: number) {
+  width.value = clamp(n)
+  localStorage.setItem('dms-ssh-sidebar-width', String(width.value))
+}
+function drag(event: PointerEvent) {
+  const handle = event.currentTarget as HTMLElement
+  if (handle.hasPointerCapture(event.pointerId)) resize(Math.round(event.clientX - handle.parentElement!.getBoundingClientRect().left))
+}
 const current = computed(() => tabs.value.find(t => t.key === active.value))
 // Editor tabs sit next to terminal tabs; owner is the terminal tab whose connection opened the file.
 type EditorTab = { key: number; owner: number; connection: string; path: string; name: string; dirty: boolean; saving: boolean }
@@ -128,7 +138,11 @@ onMounted(() => {
 
 <template>
   <div class="webssh">
-    <aside class="ssh-side">
+    <aside class="ssh-side" :style="{ '--ssh-side-width': width + 'px' }">
+      <div role="separator" tabindex="0" class="resize-side" aria-orientation="vertical" aria-label="SSH sidebar width"
+        :aria-valuenow="width" aria-valuemin="240" aria-valuemax="640"
+        @keydown.left.prevent="resize(width - 16)" @keydown.right.prevent="resize(width + 16)"
+        @pointerdown.prevent="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)" @pointermove="drag" />
       <template v-for="tab in tabs" :key="tab.key">
         <Files v-if="tab.info" v-show="tab.key === side?.key" :connection="tab.info.id" :label="tab.title" :home="tab.info.home" @edit="edit(tab, $event)" />
       </template>
@@ -222,7 +236,7 @@ onMounted(() => {
 .webssh { display: flex; height: calc(100dvh - 4rem); min-height: 24rem; overflow: hidden; }
 .workspace form.ssh-password { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ssh-password label { font-size: .85rem; color: var(--muted); }
-.ssh-side { display: flex; flex-direction: column; width: 17rem; flex: none; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; }
+.ssh-side { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: min(var(--ssh-side-width), 50vw); flex: none; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; }
 .side-head { display: flex; align-items: center; justify-content: space-between; padding: .8rem .8rem .4rem; }
 .side-head small { color: var(--muted); letter-spacing: .06em; }
 .sessions { list-style: none; margin: 0; padding: .3rem .5rem; overflow: auto; }
